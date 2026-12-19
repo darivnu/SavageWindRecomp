@@ -44,6 +44,7 @@ extern "C" {
 #include "../nvn/output_scale.h"
 #include "../problem_report.h"
 #include "../motion.h"
+#include "../dualsense/ds_haptics_out.h"
 #include "../settings.h"
 #include "../services/save_convert.h"
 bool rtr_supported(void);  // (nvn/vulkan/raytrace.h)
@@ -281,6 +282,10 @@ static_assert(k_deadzone[DEADZONE_DEFAULT] == (int)(STICK_DEADZONE_DEFAULT * 100
 constexpr int k_rumble_strength[] = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100};  // vibration strength %
 constexpr int RUMBLE_STRENGTH_DEFAULT_INDEX = 9;
 static_assert(k_rumble_strength[RUMBLE_STRENGTH_DEFAULT_INDEX] == 100);
+const char *const k_vibration_mode[VIBRATION_MODE_COUNT] = {"Classic", "DualSense haptics"};  // (settings.h)
+constexpr int k_haptics_strength[] = {0, 25, 50, 75, 100, 125, 150, 175, 200};  // DualSense haptics strength %
+constexpr int HAPTICS_STRENGTH_DEFAULT_INDEX = 4;
+static_assert(k_haptics_strength[HAPTICS_STRENGTH_DEFAULT_INDEX] == HAPTICS_STRENGTH_DEFAULT);
 const char *const k_invert[] = {"Off", "Up and down", "Left and right", "Both"};  // (MOTION_INVERT_* bits)
 constexpr int k_motion_sens_y[] = MOTION_SENS_Y_CHOICES;  // vertical motion aiming, % of the motion sensitivity
 constexpr int MOTION_SENS_Y_DEFAULT = 5;
@@ -1569,6 +1574,33 @@ void build_items(void) {
                             RUMBLE_STRENGTH_DEFAULT_INDEX);
     it_rumble.value_off = [](const Item &, int) { return !g_settings.rumble; };
     v.push_back(it_rumble);
+    // a USB DualSense's haptic actuators play the game's HD rumble (runtime/dualsense/ds_haptics_out.c); what is in
+    // use now goes in the description
+    Item it_vib_mode = choice(P_CONTROLS, "Vibration mode", "Classic: the controller's motors.",
+                              [](const Item &) { return N(k_vibration_mode); },
+                              [](const Item &, int x) { return tr(k_vibration_mode[x]); },
+                              [](const Item &) { return g_settings.vibration_mode; },
+                              [](const Item &, int x) { g_settings.vibration_mode = x; }, VIBRATION_MODE_HAPTICS);
+    it_vib_mode.desc_fn = [](const Item &) {
+        static char buf[256];
+        snprintf(buf, sizeof buf, "%s %s", tr("DualSense haptics: a DualSense connected by USB plays the game's HD rumble on its haptic actuators; otherwise the motors. Now:"),
+                 ds_haptics_out_status());
+        return (const char *)buf;
+    };
+    it_vib_mode.value_off = [](const Item &, int) { return !g_settings.rumble; };
+    v.push_back(it_vib_mode);
+    Item it_haptics = choice(P_CONTROLS, "Haptics strength", "DualSense haptics only. 100% is the game's own.",
+                             [](const Item &) { return N(k_haptics_strength); },
+                             [](const Item &, int x) {
+                                 static std::string str;
+                                 str = x ? pct(k_haptics_strength[x]) : std::string(tr("Off"));
+                                 return str.c_str();
+                             },
+                             [](const Item &) { return nearest(k_haptics_strength, N(k_haptics_strength), (float)g_settings.haptics_strength); },
+                             [](const Item &, int x) { g_settings.haptics_strength = k_haptics_strength[x]; },
+                             HAPTICS_STRENGTH_DEFAULT_INDEX);
+    it_haptics.value_off = [](const Item &, int) { return !g_settings.rumble || g_settings.vibration_mode != VIBRATION_MODE_HAPTICS; };
+    v.push_back(it_haptics);
     v.push_back(toggle(P_CONTROLS, "Free camera with both sticks",
                        "Clicking both sticks together turns the free camera on and off. Home on the keyboard always does. "
                        "While it's on: F8 or d-pad up changes the filter, [ and ] or d-pad left and right the hour, F7 or "

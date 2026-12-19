@@ -4,8 +4,11 @@
 #include <time.h>
 #include "../runtime/hle/vibration.c"
 #include "../runtime/services/hid_set.c"
+#include "../runtime/dualsense/ds_haptics_out.c"
 
-Settings g_settings = {.rumble = true, .rumble_strength = 100};
+Settings g_settings = {.rumble = true, .rumble_strength = 100, .vibration_mode = VIBRATION_MODE_HAPTICS,
+                       .haptics_strength = 100, .haptics_map = {2, 3}, .haptics_low_gain = 1, .haptics_high_gain = 1,
+                       .haptics_side_gain = {1, 1}};  // (settings.c's defaults)
 
 static uint64_t now;
 static unsigned calls;
@@ -33,6 +36,88 @@ static void update_sync(SDL_Gamepad *pad, bool focused) {
     vibration_flush();
 }
 const char *SDL_GetError(void) { return "test"; }
+
+// A fake SDL for the DualSense haptics output (runtime/dualsense/ds_haptics_out.c): controllers and audio devices.
+static SDL_Gamepad *const ds_pad = (SDL_Gamepad *)(uintptr_t)2;  // a DualSense; pad 1 is some other controller
+static bool ds_wireless;
+Uint16 SDL_GetGamepadVendor(SDL_Gamepad *p) { return p == ds_pad ? 0x054c : 0x045e; }
+Uint16 SDL_GetGamepadProduct(SDL_Gamepad *p) { return p == ds_pad ? 0x0ce6 : 0x0b13; }
+SDL_GamepadType SDL_GetGamepadType(SDL_Gamepad *p) { return p == ds_pad ? SDL_GAMEPAD_TYPE_PS5 : SDL_GAMEPAD_TYPE_XBOXONE; }
+SDL_JoystickConnectionState SDL_GetGamepadConnectionState(SDL_Gamepad *p) {
+    (void)p;
+    return ds_wireless ? SDL_JOYSTICK_CONNECTION_WIRELESS : SDL_JOYSTICK_CONNECTION_WIRED;
+}
+typedef struct { SDL_AudioDeviceID id; const char *name; int channels; } FakeDevice;
+static FakeDevice devices[4];
+static int ndevices, audio_refs;
+static bool open_fails;
+static SDL_AudioStream *const fake_stream = (SDL_AudioStream *)(uintptr_t)0x5d;
+static SDL_AudioStreamCallback stream_cb;
+static SDL_AudioSpec stream_spec;
+static SDL_AudioDeviceID stream_dev;
+static int streams_open;
+static float pcm[48000 * 4];
+static int pcm_floats;
+bool SDL_InitSubSystem(SDL_InitFlags f) { assert(f == SDL_INIT_AUDIO); audio_refs++; return true; }
+void SDL_QuitSubSystem(SDL_InitFlags f) { assert(f == SDL_INIT_AUDIO); audio_refs--; assert(audio_refs >= 0); }
+SDL_AudioDeviceID *SDL_GetAudioPlaybackDevices(int *count) {
+    assert(audio_refs > 0);
+    SDL_AudioDeviceID *ids = malloc(sizeof *ids * (ndevices + 1));
+    for (int i = 0; i < ndevices; i++) ids[i] = devices[i].id;
+    ids[ndevices] = 0;
+    *count = ndevices;
+    return ids;
+}
+void SDL_free(void *p) { free(p); }
+static FakeDevice *fake_device(SDL_AudioDeviceID id) {
+    for (int i = 0; i < ndevices; i++)
+        if (devices[i].id == id) return &devices[i];
+    return NULL;
+}
+const char *SDL_GetAudioDeviceName(SDL_AudioDeviceID id) { FakeDevice *d = fake_device(id); return d ? d->name : NULL; }
+bool SDL_GetAudioDeviceFormat(SDL_AudioDeviceID id, SDL_AudioSpec *spec, int *frames) {
+    FakeDevice *d = fake_device(id);
+    if (!d) return false;
+    *spec = (SDL_AudioSpec){SDL_AUDIO_F32, d->channels, 48000};
+    *frames = 256;
+    return true;
+}
+static char hint[32];
+const char *SDL_GetHint(const char *name) { (void)name; return hint[0] ? hint : NULL; }
+bool SDL_SetHint(const char *name, const char *value) {
+    assert(!strcmp(name, SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES));
+    snprintf(hint, sizeof hint, "%s", value ? value : "");
+    return true;
+}
+SDL_AudioStream *SDL_OpenAudioDeviceStream(SDL_AudioDeviceID id, const SDL_AudioSpec *spec, SDL_AudioStreamCallback cb, void *ud) {
+    (void)ud;
+    assert(!strcmp(hint, "256"));  // (a short device period, only while this device opens)
+    if (open_fails) return NULL;
+    assert(streams_open == 0);
+    streams_open++;
+    stream_dev = id; stream_spec = *spec; stream_cb = cb;
+    return fake_stream;
+}
+bool SDL_ResumeAudioStreamDevice(SDL_AudioStream *st) { assert(st == fake_stream); return true; }
+void SDL_DestroyAudioStream(SDL_AudioStream *st) { assert(st == fake_stream && streams_open == 1); streams_open--; stream_cb = NULL; }
+bool SDL_PutAudioStreamData(SDL_AudioStream *st, const void *buf, int len) {
+    assert(st == fake_stream && pcm_floats * 4 + len <= (int)sizeof pcm);
+    memcpy(pcm + pcm_floats, buf, (size_t)len);
+    pcm_floats += len / 4;
+    return true;
+}
+// The device asks for frames: render them, then the peak of each channel over the last half (past the ramps).
+static void pull(int frames, float peak[4]) {
+    assert(stream_cb);
+    pcm_floats = 0;
+    stream_cb(NULL, fake_stream, frames * 16, frames * 16);
+    assert(pcm_floats == frames * 4);
+    for (int c = 0; c < 4; c++) {
+        peak[c] = 0;
+        for (int i = frames / 2; i < frames; i++) peak[c] = fmaxf(peak[c], fabsf(pcm[i * 4 + c]));
+    }
+}
+static bool near(float a, float b) { return fabsf(a - b) < .01f; }
 
 // Unrelated HID / settings dependencies. Keep the returned vibration object callable.
 static Service returned_service;
@@ -165,6 +250,157 @@ int main(void) {
     vibration_pad_closed(pad);
     rumble_delay_ms = 0;
 
+    // ---- DualSense haptics (runtime/dualsense/ds_haptics_out.c), with a fake SDL: no hardware.
+    assert(ds_haptics_device_matches("Speakers (DualSense Wireless Controller)", 4));
+    assert(ds_haptics_device_matches("Altavoces (3- DUALSENSE wireless controller)", 4));
+    assert(ds_haptics_device_matches("Wireless Controller", 4));
+    assert(!ds_haptics_device_matches("Speakers (DualSense Wireless Controller)", 2));
+    assert(!ds_haptics_device_matches("MacBook Pro Speakers", 4));
+    assert(!ds_haptics_device_matches(NULL, 4));
+    DsHapticsPad usb_ds = {true, true, false}, bt_ds = {true, true, true}, xbox = {true, false, false}, none = {0};
+    assert(ds_haptics_pad_state(VIBRATION_MODE_HAPTICS, usb_ds) == DS_HAPTICS_OFF_NO_ENDPOINT);  // (then: find it)
+    assert(ds_haptics_pad_state(VIBRATION_MODE_HAPTICS, bt_ds) == DS_HAPTICS_OFF_BLUETOOTH);
+    assert(ds_haptics_pad_state(VIBRATION_MODE_HAPTICS, xbox) == DS_HAPTICS_OFF_NOT_DUALSENSE);
+    assert(ds_haptics_pad_state(VIBRATION_MODE_HAPTICS, none) == DS_HAPTICS_OFF_NO_PAD);
+    assert(ds_haptics_pad_state(VIBRATION_MODE_CLASSIC, usb_ds) == DS_HAPTICS_OFF_SETTING);
+
+    // Another controller: the motors, and no audio device is even looked at.
+    vibration_reset();
+    now = 10000;
+    update_sync(pad, true);
+    assert(!ds_haptics_out_active() && audio_refs == 0 && strstr(ds_haptics_out_status(), "not a DualSense"));
+
+    // A USB DualSense whose audio endpoint is not there (yet): the motors.
+    devices[ndevices++] = (FakeDevice){10, "MacBook Pro Speakers", 2};
+    value = (VibrationValue){.5f, 160, 0, 320};
+    vibration_send(left, &value);
+    update_sync(ds_pad, true);
+    assert(!ds_haptics_out_active() && streams_open == 0 && audio_refs == 0);
+    assert(motor_low == 32768 && strstr(ds_haptics_out_status(), "no 4-channel"));
+    // ... it appears (hot-plug): picked up at the next scan, and the motors stop (no double vibration).
+    devices[ndevices++] = (FakeDevice){11, "DualSense Wireless Controller", 4};
+    now += 500; update_sync(ds_pad, true);
+    assert(!ds_haptics_out_active());  // (not before the rescan delay)
+    now += 2000; update_sync(ds_pad, true);
+    assert(ds_haptics_out_active() && streams_open == 1 && stream_dev == 11 && audio_refs == 1);
+    assert(stream_spec.format == SDL_AUDIO_F32 && stream_spec.channels == 4 && stream_spec.freq == 48000);
+    assert(hint[0] == 0);  // (the hint is put back)
+    assert(motor_low == 0 && motor_high == 0);
+    assert(strstr(ds_haptics_out_status(), "DualSense haptics (DualSense Wireless Controller)"));
+
+    // Routing: the left Joy-Con on channel 3, the right on channel 4 (0-based 2, 3); 1 and 2 stay silent.
+    float pk[4];
+    pull(4800, pk);
+    assert(pk[0] == 0 && pk[1] == 0 && near(pk[2], .25f) && pk[3] == 0);  // (.5 amplitude x gain .5)
+    VibrationValue right_only = {0, 160, .8f, 320};
+    vibration_send(right, &right_only);
+    value = (VibrationValue){0, 160, 0, 320};
+    vibration_send(left, &value);
+    pull(4800, pk);
+    assert(pk[0] == 0 && pk[1] == 0 && pk[2] == 0 && near(pk[3], .4f));
+    // The channel map comes from the settings (haptics_channel_map): swapped.
+    g_settings.haptics_map[0] = 3; g_settings.haptics_map[1] = 2;
+    update_sync(ds_pad, true);
+    pull(4800, pk);
+    assert(pk[2] > .3f && pk[3] == 0);
+    g_settings.haptics_map[0] = 2; g_settings.haptics_map[1] = 3;
+    update_sync(ds_pad, true);
+
+    // Strength: Rumble strength and Haptics strength both scale the gain.
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    vibration_send(right, &(VibrationValue){0, 160, 0, 320});
+    g_settings.rumble_strength = 50; update_sync(ds_pad, true);
+    pull(4800, pk); assert(near(pk[2], .125f));
+    g_settings.rumble_strength = 100; g_settings.haptics_strength = 200; update_sync(ds_pad, true);
+    pull(4800, pk); assert(pk[2] > .4f && pk[2] <= 1);
+    g_settings.haptics_strength = 0; update_sync(ds_pad, true);
+    pull(4800, pk); assert(pk[2] == 0);
+    g_settings.haptics_strength = 100; update_sync(ds_pad, true);
+    pull(4800, pk); assert(near(pk[2], .25f));
+
+    // Permission, the player's toggle and focus silence the haptics as they do the motors.
+    allow = 0; command(204, &allow, 1); update_sync(ds_pad, true);
+    pull(4800, pk); assert(pk[2] == 0 && pk[3] == 0);
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});  // (refused while not permitted)
+    pull(4800, pk); assert(pk[2] == 0);
+    allow = 1; command(204, &allow, 1); update_sync(ds_pad, true);
+    pull(4800, pk); assert(pk[2] == 0);  // (no old effect comes back)
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    pull(4800, pk); assert(near(pk[2], .25f));  // (straight from the HID command, before the event loop runs)
+    g_settings.rumble = false; update_sync(ds_pad, true);
+    pull(4800, pk); assert(pk[2] == 0);
+    g_settings.rumble = true; update_sync(ds_pad, true);
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    update_sync(ds_pad, false);
+    pull(4800, pk); assert(pk[2] == 0 && motor_low == 0);
+    update_sync(ds_pad, true);
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    pull(4800, pk); assert(near(pk[2], .25f));
+
+    // The lease: a stalled event loop (no refresh for more than 100 ms) fades the actuators out on the audio thread.
+    now += 150;
+    pull(4800, pk); assert(pk[2] == 0);
+    update_sync(ds_pad, true);  // (alive again: the game's value still stands, as for the motors)
+    pull(4800, pk); assert(near(pk[2], .25f));
+
+    // Vibration mode: Classic closes the stream and gives the motors back.
+    g_settings.vibration_mode = VIBRATION_MODE_CLASSIC;
+    update_sync(ds_pad, true);
+    assert(!ds_haptics_out_active() && streams_open == 0 && audio_refs == 0 && motor_low == 32768);
+    assert(strstr(ds_haptics_out_status(), "Classic"));
+    g_settings.vibration_mode = VIBRATION_MODE_HAPTICS;
+    now += 10; update_sync(ds_pad, true);
+    assert(ds_haptics_out_active() && streams_open == 1 && motor_low == 0);
+
+    // The endpoint goes away (cable pulled before the controller is seen gone): closed, motors, then back on hot-plug.
+    ndevices = 1;
+    now += 1000; update_sync(ds_pad, true);
+    assert(!ds_haptics_out_active() && streams_open == 0 && audio_refs == 0 && motor_low == 32768);
+    devices[ndevices++] = (FakeDevice){12, "DualSense Wireless Controller", 4};
+    now += 300; update_sync(ds_pad, true);
+    assert(ds_haptics_out_active() && stream_dev == 12);
+
+    // The controller disconnects: the stream closes with it.
+    vibration_pad_closed(ds_pad);
+    assert(streams_open == 0 && audio_refs == 0 && strstr(ds_haptics_out_status(), "no controller"));
+    update_sync(NULL, false);
+
+    // Bluetooth DualSense: no haptics audio, the motors.
+    ds_wireless = true;
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    now += 3000; update_sync(ds_pad, true);
+    assert(!ds_haptics_out_active() && streams_open == 0 && audio_refs == 0 && strstr(ds_haptics_out_status(), "Bluetooth"));
+    assert(motor_low == 32768);
+    ds_wireless = false;
+
+    // The device fails to open: the motors, and a retry later.
+    open_fails = true;
+    now += 3000; update_sync(ds_pad, true);
+    assert(!ds_haptics_out_active() && audio_refs == 0 && strstr(ds_haptics_out_status(), "did not open"));
+    assert(motor_low == 32768);
+    open_fails = false;
+    now += 3000; update_sync(ds_pad, true);
+    assert(ds_haptics_out_active() && motor_low == 0);
+
+    // The ini's tuning keys reach the core when the device opens.
+    g_settings.haptics_low_gain = 1; g_settings.haptics_high_gain = 3;
+    g_settings.haptics_side_gain[0] = 1; g_settings.haptics_side_gain[1] = .4f;
+    g_settings.haptics_curve_points = 2;
+    g_settings.haptics_curve_hz[0] = 80; g_settings.haptics_curve_gain[0] = 1;
+    g_settings.haptics_curve_hz[1] = 320; g_settings.haptics_curve_gain[1] = .5f;
+    vibration_pad_closed(ds_pad);
+    now += 3000; update_sync(ds_pad, true);
+    assert(ds_haptics_out_active() && haptics.p.high_gain == 3 && haptics.p.side_gain[1] == .4f && haptics.p.curve_points == 2);
+    vibration_send(right, &(VibrationValue){.5f, 80, 0, 320});
+    vibration_send(left, &(VibrationValue){.5f, 80, 0, 320});
+    pull(4800, pk); assert(near(pk[2], .25f) && near(pk[3], .1f));  // (the right side at .4)
+
+    // Switching to another controller closes the DualSense's stream; that one gets the motors.
+    update_sync(pad, true);
+    assert(!ds_haptics_out_active() && streams_open == 0 && audio_refs == 0 && motor_low == 32768);
+    vibration_pad_closed(pad);
+
     puts("vibration: HID packets, batching, motors, focus, disconnect, async rumble and reboot checks passed");
+    puts("vibration: DualSense haptics routing, permission, strength, lease, channel map, hot-plug and fallback checks passed");
     return 0;
 }

@@ -49,6 +49,7 @@ extern "C" {
 #include "../hle.h"
 #include "../items.h"
 #include "../motion.h"
+#include "../dualsense/ds_haptics_out.h"
 #include "../settings.h"
 bool rtr_supported(void);  // (nvn/vulkan/raytrace.h)
 bool rtr_started_with(void);
@@ -2510,6 +2511,19 @@ static void tab_about(void) {
         if (opt_slider("Rumble strength", &r, RUMBLE_STRENGTH_MIN, RUMBLE_STRENGTH_MAX, 10, RUMBLE_STRENGTH_DEFAULT, "%g%%",
                        "100% is the game's own."))
             g_settings.rumble_strength = (int)r;
+        static const char *const vib_modes[VIBRATION_MODE_COUNT] = {"Classic", "DualSense haptics"};
+        static char vib_desc[256];
+        snprintf(vib_desc, sizeof vib_desc, "%s %s",
+                 tr("DualSense haptics: a DualSense connected by USB plays the game's HD rumble on its haptic actuators; otherwise the motors. Now:"),
+                 ds_haptics_out_status());
+        opt_choice("Vibration mode", &g_settings.vibration_mode, vib_modes, VIBRATION_MODE_COUNT, VIBRATION_MODE_HAPTICS,
+                   vib_desc, false);
+        if (g_settings.vibration_mode == VIBRATION_MODE_HAPTICS) {
+            float h = (float)g_settings.haptics_strength;
+            if (opt_slider("Haptics strength", &h, HAPTICS_STRENGTH_MIN, HAPTICS_STRENGTH_MAX, 25, HAPTICS_STRENGTH_DEFAULT,
+                           "%g%%", "DualSense haptics only. 100% is the game's own."))
+                g_settings.haptics_strength = (int)h;
+        }
     }
     opt_toggle("Free camera with both sticks", &g_settings.freecam_sticks, true,
                "Clicking both sticks together turns the free camera on and off. Home on the keyboard always does. "

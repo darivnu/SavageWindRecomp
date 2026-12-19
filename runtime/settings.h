@@ -110,6 +110,7 @@ enum { STARS_ORIGINAL, STARS_BRIGHT, STARS_BRIGHTER, STARS_BRIGHTEST, STARS_COUN
 // Tilink Beats' playlist until the player sets another (Options > Audio > Tilink Beats)
 #define TILINKBEATS_DEFAULT_PLAYLIST "https://music.youtube.com/playlist?list=PLV0c9yRz6Qq0"
 
+#define HAPTICS_CURVE_MAX 16  // (HD_HAPTICS_CURVE_MAX)
 typedef struct {
     bool fullscreen;
     int fullscreen_mode;     // FSMODE_*
@@ -163,6 +164,14 @@ typedef struct {
     int vsync;           // VSYNC_*
     bool rumble;         // controller vibration
     int rumble_strength; // vibration intensity percent: 10..100 (default 100)
+    int vibration_mode;  // VIBRATION_MODE_*: the motors only, or a USB DualSense's haptic actuators when it has them
+    int haptics_strength;  // DualSense haptics intensity percent: 0..200 (default 100), on top of rumble_strength
+    int haptics_map[2];  // output channel (0-based) of the left / right actuator; ini only (haptics_channel_map = 2,3)
+    // DualSense haptics tuning, ini only, read when the device opens (runtime/dualsense/hd_haptics.h's parameters):
+    float haptics_low_gain, haptics_high_gain;  // per band (haptics_low_gain / haptics_high_gain = 1)
+    float haptics_side_gain[2];                 // per actuator (haptics_side_gain = 1,1)
+    int haptics_curve_points;                   // frequency response correction (haptics_curve = 40:1,160:.5,...;
+    float haptics_curve_hz[HAPTICS_CURVE_MAX], haptics_curve_gain[HAPTICS_CURVE_MAX];  // empty: flat)
     bool freecam_sticks; // both stick clicks together turn the free camera on and off (hle/input.c)
     bool guide_menu_button; // controller's Guide / Home button opens the Savage Wind menu (ui/menu.mm)
     bool controller_unfocused; // Controls: the controller keeps working with the window in the background (hle/input.c)
@@ -374,6 +383,12 @@ typedef struct {
 #define RUMBLE_STRENGTH_MIN 10
 #define RUMBLE_STRENGTH_MAX 100
 #define RUMBLE_STRENGTH_DEFAULT 100
+enum { VIBRATION_MODE_CLASSIC, VIBRATION_MODE_HAPTICS, VIBRATION_MODE_COUNT };  // (runtime/dualsense/ds_haptics_out.h)
+#define HAPTICS_STRENGTH_MIN 0
+#define HAPTICS_STRENGTH_MAX 200
+#define HAPTICS_STRENGTH_DEFAULT 100
+#define HAPTICS_MAP_LEFT_DEFAULT 2   // (a USB DualSense's audio channels 3 and 4)
+#define HAPTICS_MAP_RIGHT_DEFAULT 3
 #define STICK_CAM_MIN 100      // (Controller camera speed, percent, in steps of 25; 200 to start with)
 #define STICK_CAM_MAX 600
 #define STICK_CAM_DEFAULT 200

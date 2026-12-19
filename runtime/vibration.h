@@ -14,3 +14,5 @@ void vibration_clear(void);
 void vibration_update(SDL_Gamepad *pad, bool focused);
 void vibration_pad_closed(SDL_Gamepad *pad);
 void vibration_flush(void);
+// The DualSense haptics' gain at Rumble strength and Haptics strength 100% (hd_haptics' default: the game's own).
+#define VIBRATION_HAPTICS_GAIN 0.5f

@@ -1,8 +1,8 @@
 # Motor de hápticos: HD rumble → audio de 4 canales
 
 Núcleo de la feature #5. Convierte los `VibrationValue` que el juego manda por Joy-Con en audio para los actuadores
-de bobina del DualSense por USB. Es un módulo C sin SDL ni E/S: `runtime/dualsense/hd_haptics.{h,c}`. **Aún no está
-conectado al runtime**: eso es la #7.
+de bobina del DualSense por USB. Es un módulo C sin SDL ni E/S: `runtime/dualsense/hd_haptics.{h,c}`. La #7 lo conecta al
+runtime: ver [Integración en el runtime](#integración-en-el-runtime-7).
 
 ## Qué entra y qué sale
 
@@ -42,7 +42,7 @@ hd_haptics_init(&h, &p);                // o NULL para los valores por defecto
 hd_haptics_set(&h, HD_HAPTICS_LEFT, &value, now_s);
 
 // bucle de eventos: silencia un lado sin noticias en 100 ms
-hd_haptics_expire(&h, now_s, 0.1);
+hd_haptics_expire(&h, now_s, 0.1);       // o, desde el hilo de audio, hd_haptics_try_expire (no espera nunca)
 
 // menú: fuerza de la vibración, en caliente
 hd_haptics_set_gain(&h, 0.5f * strength / 100);
@@ -53,7 +53,7 @@ hd_haptics_render(&h, out, frames, 4, HD_HAPTICS_MAP_DUALSENSE);   // {2, 3}: ca
 
 - `HdHapticsMap {left, right}`: canal (desde 0) de cada actuador. El orden real lo mide la #4; por eso es un
   parámetro y no una constante. `-1` o un canal que el búfer no tiene deja ese lado fuera.
-- `HdHapticsParams`: `sample_rate`, `ramp_ms`, `gain`, `low_gain`, `high_gain`, la curva (`curve_points`,
+- `HdHapticsParams`: `sample_rate`, `ramp_ms`, `gain`, `low_gain`, `high_gain`, `side_gain[2]` (por actuador), la curva (`curve_points`,
   `curve_hz[]`, `curve_gain[]`, hasta 16 puntos, interpolada en log2 de la frecuencia y plana fuera de los extremos) y
   `limit`. `hd_haptics_configure` los sanea: un valor no finito o negativo vuelve al de defecto, y una curva
   desordenada o con valores raros pasa a ser plana.
@@ -99,7 +99,7 @@ quitadas, el mismo test ve el clic (> 0.2).
 |---|---|
 | Del `set` a que `render` lo lee | ≤ 1 ms (lectura por milisegundo) |
 | Rampa hasta el valor pleno | 4 ms (la mitad a los 2 ms) |
-| Búfer del dispositivo de audio (SDL) | lo que pida la #7; 256–512 muestras = 5–11 ms |
+| Búfer del dispositivo de audio (SDL) | la #7 pide 256 muestras (5,3 ms); WASAPI en el PC da 480 (10 ms) |
 | USB audio y actuador | por medir con el mando (#4 / #8) |
 
 En total, unos 10–20 ms más el dispositivo, por debajo de un fotograma a 30 FPS (33 ms) y del orden de uno a 60 FPS.
@@ -144,18 +144,92 @@ juego, ni el mando, ni un dispositivo de audio. Comprueba:
   nada.
 - Escritores concurrentes contra `render`: salida finita y acotada.
 
-## Qué falta para la #7 (integración)
+## Integración en el runtime (#7)
 
-1. Abrir con SDL3 el dispositivo de audio del DualSense a 4 canales (48 kHz) y llamar a `hd_haptics_render` desde su
-   callback o stream, con el mapa que mida la #4.
-2. En `vibration_send` (`runtime/hle/vibration.c`), además de guardar el valor, llamar a `hd_haptics_set` con el lado
-   que ya calcula `device()` (bit 16 del handle) y el reloj del runtime. Respetar `vibration_permit`, `vibration_clear`,
-   el reset (`RT_ON_RESET`) y `g_settings.rumble`: en todos esos casos, un `set` a amplitud 0.
-3. En `vibration_update`, `hd_haptics_expire(now, 0.1)` como hace hoy la duración de 100 ms de `SDL_RumbleGamepad`, y
-   silencio sin foco (respetando `controller_unfocused`).
-4. Elegir la ruta: audio háptico si hay un DualSense por USB con su dispositivo de audio, y `SDL_RumbleGamepad` como
-   ahora en cualquier otro caso (Bluetooth, otros mandos). No mandar las dos a la vez.
-5. Menú: la fuerza (`rumble_strength`) a `hd_haptics_set_gain`; quizá un interruptor «hápticos HD».
-6. Ajuste con Daniel (#8): la curva por frecuencia y las ganancias por banda, que hoy son planas. El actuador del
-   DualSense no responde igual que el LRA del Joy-Con, sobre todo en los graves (< 80 Hz) y en los agudos de la banda
-   alta.
+```
+juego ──HID 201/206──► vibration_send (runtime/hle/vibration.c, hilo del juego)
+                          │  guarda el valor (como antes) y, si los hápticos están en marcha,
+                          │  ds_haptics_out_feed → hd_haptics_set del lado (device(): bit 16 del handle)
+                          ▼
+bucle de eventos ──► vibration_update(pad, foco)
+                          │  ds_haptics_out_update(pad): abre / mantiene / cierra el dispositivo
+                          │  hápticos activos → motores a 0 (nunca las dos cosas) y refresco de los dos lados
+                          │  hápticos no    → SDL_RumbleGamepad como siempre
+                          ▼
+hilo de audio de SDL ──► fill(): hd_haptics_try_expire + hd_haptics_render → SDL_PutAudioStreamData
+```
+
+Código nuevo en `runtime/dualsense/ds_haptics_out.{h,c}`; `hid_set.c` no cambia.
+
+- **Cuándo hay hápticos.** Con «Vibration mode» en «DualSense haptics» (el valor por defecto), el mando en uso es un
+  DualSense (tipo PS5 de SDL, o 054C:0CE6 / 0DF2) conectado por cable, y existe un dispositivo de reproducción cuyo
+  nombre contiene «DualSense» o «Wireless Controller» (sin mayúsculas) y tiene exactamente 4 canales (en el PC:
+  «Altavoces (3- DualSense Wireless Controller)»). Si hay varios, el primero.
+- **Salida.** Un `SDL_AudioStream` propio sobre ese dispositivo (48 kHz, float, 4 canales) con callback. Se pide un
+  periodo de 256 muestras (`SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES`, solo mientras se abre ese dispositivo; luego se
+  restaura). El callback rinde en bloques de 256 lo que pida el dispositivo, sin cola extra. Canales 1 y 2 a 0.
+- **No es el audio del juego.** `SAVAGEWIND_NO_AUDIO`, el volumen y «Mute in background» no lo tocan: el subsistema de
+  audio de SDL se arranca aquí si hace falta (con su propia referencia, que se suelta al cerrar). Lo que sí manda es el
+  foco del mando (`controller_unfocused`), igual que para los motores.
+- **Reglas.** Las mismas que los motores: `rumble` apagado, `vibration_permit(false)`, `vibration_clear` (cmd 210 y el
+  reset) o sin foco → los dos lados en reposo. La ganancia es `0.5 × rumble_strength/100 × haptics_strength/100`.
+- **Concesión (lease).** `vibration_update` refresca los dos lados en cada llamada; el callback de audio caduca un lado
+  sin refrescar en 100 ms (`hd_haptics_try_expire`, que no espera nunca: si hay un escritor a medias lo deja para el
+  siguiente callback). Si el bucle de eventos se atasca, los actuadores se apagan solos como los motores.
+- **Hot-plug.** Sin dispositivo, se vuelve a buscar cada 2 s; con él abierto, cada segundo se comprueba que sigue en la
+  lista y, si no, se cierra (vuelven los motores) y se busca otra vez. Cambiar de mando o desconectarlo cierra el stream
+  (`vibration_pad_closed` → `ds_haptics_out_pad_closed`).
+- **Fallback.** Cualquier otro caso (Bluetooth, otro mando, sin dispositivo, fallo al abrir, modo «Classic») → la ruta
+  de siempre con `SDL_RumbleGamepad`, sin cambios.
+
+### Ajustes
+
+En Options > Controls (los dos menús, el del juego y el F1), dentro de «Controller rumble»:
+
+| Opción | Clave del `savagewind.ini` | Valores |
+|---|---|---|
+| Vibration mode | `vibration_mode` | `haptics` (por defecto) / `classic` |
+| Haptics strength | `haptics_strength` | 0–200, por defecto 100 |
+
+Solo en el ini (se leen al abrir el dispositivo; para la #8, sin recompilar):
+
+| Clave | Por defecto | Qué es |
+|---|---|---|
+| `haptics_channel_map` | `2,3` | canal (desde 0) del actuador izquierdo y del derecho; `-1` deja fuera ese lado |
+| `haptics_low_gain`, `haptics_high_gain` | `1` | ganancia por banda |
+| `haptics_side_gain` | `1,1` | ganancia por actuador (izquierdo, derecho); la #4 midió el canal 4 unas 2,6 veces más fuerte |
+| `haptics_curve` | vacío (plana) | corrección por frecuencia: `hz:ganancia,...` en Hz crecientes, hasta 16 puntos; mal formada → plana |
+
+La descripción de «Vibration mode» dice qué se usa ahora y por qué («Now: classic rumble (the DualSense is on
+Bluetooth…)»).
+
+### Logs
+
+```
+[haptics] mode: classic rumble (the controller is not a DualSense)
+[haptics] opened 'DualSense Wireless Controller': 48000 Hz, 4 channels, 256-frame device buffer, actuators on channels 3 and 4
+[haptics] tuning: band gains 1 / 1, side gains 1 / 1, curve 0 points
+[haptics] mode: DualSense haptics on 'DualSense Wireless Controller'
+[haptics] closed 'DualSense Wireless Controller' (device removed)
+```
+
+Una línea `mode:` por cada cambio de estado o de mando. `SAVAGEWIND_VIBRATION=1` sigue registrando los valores del
+juego (`[vibration] handle …`).
+
+### Tests de la integración
+
+```sh
+make test-vibration                                      # ruta, permisos, fuerza, lease, mapa, hot-plug, fallback
+make test-hd-haptics                                     # núcleo (más side_gain y try_expire)
+LIBRARY_PATH=/opt/homebrew/lib make test-haptics-settings  # ajustes: valores por defecto, ida y vuelta, valores malos
+```
+
+`test-vibration` usa un SDL falso (mandos y dispositivos de audio inventados): no necesita el mando.
+
+## Pendiente (#8)
+
+- Confirmar a mano qué canal es el izquierdo (el mapa por defecto `{2,3}` sale de la #4: orden SDL FL FR BL BR).
+- Ajustar con Daniel la curva y las ganancias: el actuador responde fuerte a 40–80 Hz, a la mitad a 80–160 Hz y a ~1/7
+  por encima de 160 Hz, así que con la curva plana la banda alta del Joy-Con (reposo 320 Hz) se notará floja.
+- La diferencia entre canales (×2,6 medida en el canal 4) puede ser la posición del IMU; `haptics_side_gain` para
+  compensarla si se confirma.
