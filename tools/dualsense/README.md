@@ -82,4 +82,41 @@ schtasks /Delete /TN SWDSProbe /F
 
 ## Results
 
-Pending the first run on the PC.
+First run on the PC, 2026-12-19: Windows 11, SDL 3.4.22, WASAPI, DualSense on USB (`054C:0CE6`), lying still on a desk, nobody touching it.
+
+### Audio device
+
+`Altavoces (3- DualSense Wireless Controller)`: 4 channels, 48000 Hz, `SDL_AUDIO_F32LE`, 480-frame device buffer (1024 when only listed). SDL reports no custom channel map, so the default 4-channel order FL FR BL BR applies: channel 3 is index 2 and channel 4 is index 3.
+
+### haptic
+
+Accelerometer RMS (m/s², DC removed, 250 Hz sampling); `xsil` = RMS over the mean of the silent segments.
+
+| Segment | acc RMS | x | y | z | xsil | gyro RMS |
+|---|---|---|---|---|---|---|
+| silence 1 | 0.134 | 0.074 | 0.026 | 0.109 | 2.2 | 0.0023 |
+| 120 Hz, channel 3 only | 1.542 | 1.475 | 0.214 | 0.399 | 25.2 | 0.0529 |
+| silence 2 | 0.056 | 0.024 | 0.023 | 0.046 | 0.9 | 0.0017 |
+| 120 Hz, channel 4 only | 4.053 | 1.959 | 1.007 | 3.402 | 66.2 | 0.0601 |
+| silence 3 | 0.035 | 0.018 | 0.020 | 0.023 | 0.6 | 0.0016 |
+| 120 Hz, channels 3 and 4 | 4.045 | 0.286 | 1.401 | 3.784 | 66.1 | 0.0098 |
+| silence 4 | 0.046 | 0.027 | 0.034 | 0.017 | 0.8 | 0.0017 |
+| sweep 40–80 Hz | 8.880 | 0.378 | 4.970 | 7.349 | 145.0 | 0.1327 |
+| sweep 80–160 Hz | 4.722 | 0.240 | 2.146 | 4.199 | 77.1 | 0.0268 |
+| sweep 160–320 Hz | 1.302 | 0.078 | 0.489 | 1.205 | 21.3 | 0.0113 |
+| sweep 320–600 Hz | 1.158 | 0.115 | 0.673 | 0.935 | 18.9 | 0.0136 |
+| silence 5 | 0.034 | 0.017 | 0.026 | 0.014 | 0.6 | 0.0015 |
+
+Findings:
+
+- **Channels 3 and 4 each drive their own actuator.** Each one alone moves the controller 25× and 66× above silence. Channels 1 and 2 are not needed for haptics.
+- **The two actuators are mirror images.** Alone, each one turns the controller (gyro RMS 0.053 and 0.060 rad/s). Played together in phase, the rotation cancels (0.010) and so does most of the x-axis motion (1.5–2.0 → 0.29), while z adds up. That is what two actuators on opposite sides of the body produce. So the mapping channel 3 = left, channel 4 = right is consistent with the data. The sensors alone cannot prove which side is which, so a quick check by hand is still worth doing.
+- **Channel 4 is stronger** at the same amplitude (about 2.6× channel 3 at 120 Hz). This could be the actuators themselves or how the controller sits on the desk. The engine may need a per-side gain; it is worth repeating with the controller in hand.
+- **Frequency response:** strongest in 40–80 Hz, about half in 80–160 Hz, and around 1/7 above 160 Hz. Above roughly 125 Hz the accelerometer aliases, so those bands show energy, not frequency.
+- `silence 1` sits at 2.2× the other silences: the actuators settle for a moment after the stream opens. Ignore it, or open the stream a little before the first effect.
+
+### triggers
+
+All six `SDL_SendGamepadEffect` calls returned no error (`trigger sends with error: 0`), including the cleanup at exit. With the triggers at rest the accelerometer and gyroscope show nothing above silence for any effect (xsil 0.8–1.1), including both trigger vibration modes: the trigger motors only make themselves felt with a finger on the trigger. L2max and R2max stayed at 0. Resistance, weapon and vibration force have to be checked by hand.
+
+On exit the program sent triggers off (`05`) and closed the audio. The controller was left with no effects.
