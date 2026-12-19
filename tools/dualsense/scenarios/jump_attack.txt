@@ -1,0 +1,16 @@
+# Jump attack without a target: jump (X), attack (Y) in the air, twice.
+sleep 5
+stick l 0 1 90
+sleep 3
+press y 6
+sleep 2
+press x 4
+sleep 0.25
+press y 6
+sleep 0.4
+shot build/vib_capture/jump_attack.png
+sleep 3
+press x 4
+sleep 0.25
+press y 6
+sleep 4

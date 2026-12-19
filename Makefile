@@ -85,6 +85,7 @@ RT_SRC   := $(filter-out runtime/control.c runtime/control_game.c,$(wildcard run
             runtime/control.c runtime/control_game.c $(wildcard runtime/hle/*.c) $(wildcard runtime/services/*.c) \
             $(wildcard runtime/nvn/*.c) $(wildcard runtime/nvn/maxwell/*.c) runtime/platform/$(PLATFORM).c
 RT_SRC   += runtime/dualsense/hd_haptics.c runtime/dualsense/ds_haptics_out.c  # (DualSense haptics output)
+RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
             $(wildcard runtime/dualsense/*.h) \
             $(wildcard runtime/nvn/maxwell/*.h) $(wildcard runtime/nvn/vulkan/*.h) \
@@ -728,9 +729,11 @@ test-sheikah-cursor: $(B)/test_sheikah_cursor
 .PHONY: test-sheikah-cursor
 
 $(B)/test_vibration: tools/test_vibration.c runtime/hle/vibration.c runtime/vibration.h runtime/settings.h runtime/services/hid_set.c \
-                     runtime/dualsense/ds_haptics_out.c runtime/dualsense/ds_haptics_out.h runtime/dualsense/hd_haptics.c runtime/dualsense/hd_haptics.h
+                     runtime/dualsense/ds_haptics_out.c runtime/dualsense/ds_haptics_out.h runtime/dualsense/hd_haptics.c runtime/dualsense/hd_haptics.h \
+                     runtime/dualsense/vib_capture.c runtime/dualsense/vib_capture.h
 	@mkdir -p $(B)
-	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ tools/test_vibration.c runtime/dualsense/hd_haptics.c -lpthread -lm
+	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ tools/test_vibration.c runtime/dualsense/hd_haptics.c \
+	    runtime/dualsense/vib_capture.c -lpthread -lm
 
 test-vibration: $(B)/test_vibration
 	$(B)/test_vibration
@@ -1147,6 +1150,16 @@ test-haptics-settings: $(B)/test_haptics_settings
 	@set -e; tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; $(B)/test_haptics_settings "$$tmp"
 
 .PHONY: test-haptics-settings
+
+# HD rumble capture to CSV (runtime/dualsense/vib_capture.c, SAVAGEWIND_VIB_CAPTURE): format, change-only rows,
+# keep-alive, flush; no game files
+$(B)/test_vib_capture: tests/test_vib_capture.c runtime/dualsense/vib_capture.c runtime/dualsense/vib_capture.h runtime/vibration.h
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Wextra -Werror -o $@ tests/test_vib_capture.c runtime/dualsense/vib_capture.c -lpthread -lm
+
+test-vib-capture: $(B)/test_vib_capture
+	$(B)/test_vib_capture
+.PHONY: test-vib-capture
 
 $(B)/test_movie_stop: tests/test_movie_stop.c runtime/hle/movie.c runtime/mods.c runtime/mods.h runtime/hle.h runtime/kernel.h runtime/settings.h
 	@mkdir -p $(B)

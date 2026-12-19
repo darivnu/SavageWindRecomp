@@ -1,0 +1,11 @@
+# Charged spin attack: draw (Y), then hold Y to charge, release to spin. Away from the horse first.
+sleep 5
+stick l 0 1 90
+sleep 3
+press y 6
+sleep 2
+hold y
+sleep 3
+shot build/vib_capture/spin_attack.png
+release y
+sleep 4
