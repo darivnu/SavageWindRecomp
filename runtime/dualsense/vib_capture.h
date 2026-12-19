@@ -21,8 +21,10 @@
 void vib_capture_send(uint32_t handle, const VibrationValue *value);
 
 // The writer itself, with explicit times: what the game hook drives, and what tests/test_vib_capture.c checks.
+// unix_ms_at_zero > 0 adds "# t0_unix_ms=<ms>" to the header: the wall clock at t_ms 0, to line a capture up with a
+// script's steps (tools/dualsense/vib_capture_run.sh writes them next to it).
 typedef struct VibCapture VibCapture;
-VibCapture *vib_capture_open(const char *path, double keepalive_ms);
+VibCapture *vib_capture_open(const char *path, double keepalive_ms, double unix_ms_at_zero);
 // Queues one value if it is a change for that side or a keep-alive is due; returns whether it was queued.
 bool vib_capture_push(VibCapture *c, double t_ms, int side, const VibrationValue *value);
 void vib_capture_flush(VibCapture *c);    // waits until everything queued so far is in the file

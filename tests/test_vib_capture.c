@@ -44,7 +44,7 @@ static int read_rows(const char *path, Row *rows, int max, int *comments) {
 static char path[256];
 
 static int test_format_and_change_only(void) {
-    VibCapture *c = vib_capture_open(path, 1000);
+    VibCapture *c = vib_capture_open(path, 1000, 0);
     CHECK(c, "open %s", path);
     VibrationValue idle = {0, 160, 0, 320}, hit = {0.8f, 180, 0.5f, 360}, hit2 = {0.4f, 180, 0.25f, 360};
     CHECK(vib_capture_push(c, 0, 0, &idle), "first value of the left side is written");
@@ -73,7 +73,7 @@ static int test_format_and_change_only(void) {
 }
 
 static int test_keepalive(void) {
-    VibCapture *c = vib_capture_open(path, 100);
+    VibCapture *c = vib_capture_open(path, 100, 0);
     CHECK(c, "open");
     VibrationValue v = {0.3f, 120, 0.1f, 240};
     int written = 0;
@@ -90,7 +90,7 @@ static int test_keepalive(void) {
 }
 
 static int test_flush_while_open(void) {
-    VibCapture *c = vib_capture_open(path, 1000);
+    VibCapture *c = vib_capture_open(path, 1000, 0);
     CHECK(c, "open");
     VibrationValue v = {0.5f, 160, 0.5f, 320};
     for (int i = 0; i < 100; i++) {
@@ -112,7 +112,7 @@ static int test_flush_while_open(void) {
 }
 
 static int test_many_values(void) {  // more than the ring holds, as fast as possible: nothing lost or reordered
-    VibCapture *c = vib_capture_open(path, 1000);
+    VibCapture *c = vib_capture_open(path, 1000, 0);
     CHECK(c, "open");
     int queued = 0;
     for (int i = 0; i < 50000; i++) {
@@ -155,6 +155,7 @@ static int test_game_hook(void) {  // the env-driven path hid_set.c calls, with 
     CHECK(n == 2, "2 rows from the hook, got %d", n);
     CHECK(r[0].side == 1 && r[0].t >= 0 && r[0].t < 5, "first row at ~0 ms, right side (t %.3f)", r[0].t);
     CHECK(r[1].t >= 15, "monotonic clock moves (t %.3f)", r[1].t);
+    CHECK(comments == 2, "the hook's header has the wall clock anchor (t0_unix_ms), got %d comments", comments);
     return 0;  // (closed by the atexit handler)
 }
 

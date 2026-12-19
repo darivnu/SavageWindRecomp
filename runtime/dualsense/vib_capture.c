@@ -64,7 +64,7 @@ static void *writer_main(void *arg) {
     return NULL;
 }
 
-VibCapture *vib_capture_open(const char *path, double keepalive_ms) {
+VibCapture *vib_capture_open(const char *path, double keepalive_ms, double unix_ms_at_zero) {
     FILE *f = fopen(path, "w");
     if (!f) return NULL;
     VibCapture *c = calloc(1, sizeof *c);
@@ -75,6 +75,7 @@ VibCapture *vib_capture_open(const char *path, double keepalive_ms) {
     pthread_cond_init(&c->wake, NULL);
     pthread_cond_init(&c->done, NULL);
     fprintf(f, "# Savage Wind HD rumble capture (SAVAGEWIND_VIB_CAPTURE); keep-alive %.0f ms\n", c->keepalive_ms);
+    if (unix_ms_at_zero > 0) fprintf(f, "# t0_unix_ms=%.3f\n", unix_ms_at_zero);
     fputs("t_ms,side,low_amp,low_freq,high_amp,high_freq\n", f);
     fflush(f);
     if (pthread_create(&c->writer, NULL, writer_main, c) != 0) {
@@ -172,9 +173,11 @@ static void open_game_capture(void) {
         const char *path = getenv("SAVAGEWIND_VIB_CAPTURE");
         const char *ka = getenv("SAVAGEWIND_VIB_CAPTURE_KEEPALIVE_MS");
         if (path && *path) {
-            game_capture = vib_capture_open(path, ka ? atof(ka) : 1000);
+            struct timespec wall;
+            clock_gettime(CLOCK_MONOTONIC, &t0);
+            clock_gettime(CLOCK_REALTIME, &wall);
+            game_capture = vib_capture_open(path, ka ? atof(ka) : 1000, (double)wall.tv_sec * 1000.0 + (double)wall.tv_nsec / 1e6);
             if (game_capture) {
-                clock_gettime(CLOCK_MONOTONIC, &t0);
                 atexit(close_at_exit);
                 fprintf(stderr, "[vib_capture] writing %s\n", path);
             } else {
