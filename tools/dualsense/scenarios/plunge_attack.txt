@@ -1,0 +1,12 @@
+# Plunge attack: lifted 25 m, attack (Y) while falling.
+sleep 5
+stick l 0 1 90
+sleep 3
+press y 6
+sleep 2
+rise 25
+sleep 0.6
+press y 6
+sleep 0.5
+shot build/vib_capture/plunge_attack.png
+sleep 5

@@ -1,0 +1,8 @@
+# Cutscene: the blood moon (the game's own, through the "bloodmoon" control command).
+sleep 5
+stick l 0 1 90
+sleep 3
+bloodmoon
+sleep 10
+shot build/vib_capture/blood_moon.png
+sleep 25
