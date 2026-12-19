@@ -1,5 +1,6 @@
 // The SDK mixes its vibration nodes itself, then sends HID commands 201 / 206. SDL's two motors cannot reproduce
-// HD rumble frequencies: use the strongest low / high band across the two device values instead.
+// HD rumble frequencies: use the strongest low / high band across the two device values instead. A DualSense on USB
+// plays both sides' values, frequencies included, on its haptic actuators instead (runtime/dualsense/ds_haptics_out.h).
 #include <SDL3/SDL.h>
 #include <math.h>
 #include <pthread.h>
@@ -8,10 +9,13 @@
 #include "../hle.h"
 #include "../vibration.h"
 #include "../settings.h"
+#include "../dualsense/ds_haptics_out.h"
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static VibrationValue values[2] = {{0, 160, 0, 320}, {0, 160, 0, 320}};
 static bool permitted = true;
+static bool haptics_live;  // (under lock) the haptics play the values now: each one goes to them as it comes
+static const VibrationValue rest = {0, 160, 0, 320};
 
 // These are the handles returned by hid_vibration_handles (input.c), for our one player or handheld mode.
 static int device(uint32_t handle) {
@@ -33,6 +37,7 @@ void vibration_send(uint32_t handle, const VibrationValue *value) {
         if ((previous.low_amplitude != values[i].low_amplitude || previous.high_amplitude != values[i].high_amplitude) &&
             getenv("SAVAGEWIND_VIBRATION"))
             LOG("[vibration] handle %#x low %.3f high %.3f\n", handle, values[i].low_amplitude, values[i].high_amplitude);
+        if (haptics_live) ds_haptics_out_feed(i, &values[i]);
     }
     pthread_mutex_unlock(&lock);
 }
@@ -48,14 +53,18 @@ VibrationValue vibration_get(uint32_t handle) {
 
 void vibration_clear(void) {
     pthread_mutex_lock(&lock);
-    for (int i = 0; i < 2; i++) values[i] = (VibrationValue){0, 160, 0, 320};
+    for (int i = 0; i < 2; i++) values[i] = rest;
+    ds_haptics_out_silence();
     pthread_mutex_unlock(&lock);
 }
 
 void vibration_permit(bool allow) {
     pthread_mutex_lock(&lock);
     permitted = allow;
-    if (!allow) memset(values, 0, sizeof values);
+    if (!allow) {
+        memset(values, 0, sizeof values);
+        ds_haptics_out_silence();
+    }
     pthread_mutex_unlock(&lock);
 }
 
@@ -123,6 +132,7 @@ void vibration_pad_closed(SDL_Gamepad *gone) {
     if (failed_pad == gone) failed_pad = NULL;
     while (inflight_pad == gone) pthread_cond_wait(&rumble_done_cond, &rumble_lock);
     pthread_mutex_unlock(&rumble_lock);
+    ds_haptics_out_pad_closed(gone);
 }
 
 void vibration_flush(void) {
@@ -142,11 +152,25 @@ void vibration_update(SDL_Gamepad *pad, bool focused) {
         last_low = last_high = 0;
         last_ms = 0;
     }
-    if (!pad) return;
+    // A USB DualSense's haptics take the vibration (and the motors stay still: no double vibration); otherwise, or
+    // when they fail, the motors. Opening / closing its audio stream follows the pad here.
+    bool haptics = ds_haptics_out_update(pad);
+    if (!pad) {
+        pthread_mutex_lock(&lock);
+        haptics_live = false;
+        pthread_mutex_unlock(&lock);
+        return;
+    }
     pthread_mutex_lock(&lock);
     float scale = (float)g_settings.rumble_strength / 100.0f;
-    uint16_t low = focused && permitted && g_settings.rumble ? (uint16_t)lroundf(fmaxf(values[0].low_amplitude, values[1].low_amplitude) * scale * 65535) : 0;
-    uint16_t high = focused && permitted && g_settings.rumble ? (uint16_t)lroundf(fmaxf(values[0].high_amplitude, values[1].high_amplitude) * scale * 65535) : 0;
+    bool on = focused && permitted && g_settings.rumble;
+    uint16_t low = on && !haptics ? (uint16_t)lroundf(fmaxf(values[0].low_amplitude, values[1].low_amplitude) * scale * 65535) : 0;
+    uint16_t high = on && !haptics ? (uint16_t)lroundf(fmaxf(values[0].high_amplitude, values[1].high_amplitude) * scale * 65535) : 0;
+    haptics_live = haptics && on;
+    if (haptics) {  // (refreshed on every call, so they last as long as the event loop runs: the lease, as for the motors)
+        ds_haptics_out_set_gain(VIBRATION_HAPTICS_GAIN * scale * (float)g_settings.haptics_strength / 100.0f);
+        for (int i = 0; i < 2; i++) ds_haptics_out_feed(i, haptics_live ? &values[i] : &rest);
+    }
     pthread_mutex_unlock(&lock);
     uint64_t now = SDL_GetTicks();
     // A short lease stops the motors if the event loop stalls; refresh unchanged effects while it is alive.

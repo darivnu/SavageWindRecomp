@@ -84,7 +84,9 @@ GEN_OBJ  := $(patsubst %.c,$(B)/obj/%.o,$(patsubst $(GEN)/%,%,$(GEN_SRC))) $(B)/
 RT_SRC   := $(filter-out runtime/control.c runtime/control_game.c,$(wildcard runtime/*.c)) \
             runtime/control.c runtime/control_game.c $(wildcard runtime/hle/*.c) $(wildcard runtime/services/*.c) \
             $(wildcard runtime/nvn/*.c) $(wildcard runtime/nvn/maxwell/*.c) runtime/platform/$(PLATFORM).c
+RT_SRC   += runtime/dualsense/hd_haptics.c runtime/dualsense/ds_haptics_out.c  # (DualSense haptics output)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
+            $(wildcard runtime/dualsense/*.h) \
             $(wildcard runtime/nvn/maxwell/*.h) $(wildcard runtime/nvn/vulkan/*.h) \
             $(wildcard runtime/nvn/vulkan/exec/*.h) $(wildcard runtime/ui/*.h) \
             $(wildcard runtime/services/*.h)
@@ -725,9 +727,10 @@ test-sheikah-cursor: $(B)/test_sheikah_cursor
 
 .PHONY: test-sheikah-cursor
 
-$(B)/test_vibration: tools/test_vibration.c runtime/hle/vibration.c runtime/vibration.h runtime/settings.h runtime/services/hid_set.c
+$(B)/test_vibration: tools/test_vibration.c runtime/hle/vibration.c runtime/vibration.h runtime/settings.h runtime/services/hid_set.c \
+                     runtime/dualsense/ds_haptics_out.c runtime/dualsense/ds_haptics_out.h runtime/dualsense/hd_haptics.c runtime/dualsense/hd_haptics.h
 	@mkdir -p $(B)
-	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ tools/test_vibration.c -lpthread -lm
+	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ tools/test_vibration.c runtime/dualsense/hd_haptics.c -lpthread -lm
 
 test-vibration: $(B)/test_vibration
 	$(B)/test_vibration
@@ -1134,6 +1137,16 @@ test-hd-haptics: $(B)/test_hd_haptics $(B)/hd_haptics_wav
 	 $(B)/hd_haptics_wav $$f $(B)/hd_haptics/$$(basename $$f .csv).wav || exit 1; done
 
 .PHONY: test-hd-haptics
+
+# The DualSense haptics settings saved and read back (needs SDL3 to link: LIBRARY_PATH=/opt/homebrew/lib on a Mac)
+$(B)/test_haptics_settings: tests/test_haptics_settings.c runtime/settings.c runtime/settings.h runtime/hle/bindings.c
+	@mkdir -p $(dir $@)
+	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ $< -lSDL3 -lm
+
+test-haptics-settings: $(B)/test_haptics_settings
+	@set -e; tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; $(B)/test_haptics_settings "$$tmp"
+
+.PHONY: test-haptics-settings
 
 $(B)/test_movie_stop: tests/test_movie_stop.c runtime/hle/movie.c runtime/mods.c runtime/mods.h runtime/hle.h runtime/kernel.h runtime/settings.h
 	@mkdir -p $(B)

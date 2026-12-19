@@ -35,6 +35,10 @@ Settings g_settings = {
     .tilinkbeats_volume = 40,
     .rumble = true,
     .rumble_strength = RUMBLE_STRENGTH_DEFAULT,
+    .vibration_mode = VIBRATION_MODE_HAPTICS,
+    .haptics_strength = HAPTICS_STRENGTH_DEFAULT,
+    .haptics_map = {HAPTICS_MAP_LEFT_DEFAULT, HAPTICS_MAP_RIGHT_DEFAULT},
+    .haptics_low_gain = 1, .haptics_high_gain = 1, .haptics_side_gain = {1, 1},
     .freecam_sticks = true,
     .guide_menu_button = true,
     .controller_unfocused = false,
@@ -553,6 +557,37 @@ void settings_load(void) {
         }
         else if (!strcmp(key, "rumble")) g_settings.rumble = atoi(val) != 0;
         else if (!strcmp(key, "rumble_strength")) g_settings.rumble_strength = atoi(val);
+        else if (!strcmp(key, "vibration_mode")) {  // (classic | haptics)
+            if (!strcmp(val, "classic")) g_settings.vibration_mode = VIBRATION_MODE_CLASSIC;
+            else if (!strcmp(val, "haptics")) g_settings.vibration_mode = VIBRATION_MODE_HAPTICS;
+        }
+        else if (!strcmp(key, "haptics_strength")) g_settings.haptics_strength = atoi(val);
+        else if (!strcmp(key, "haptics_low_gain")) g_settings.haptics_low_gain = (float)atof(val);
+        else if (!strcmp(key, "haptics_high_gain")) g_settings.haptics_high_gain = (float)atof(val);
+        else if (!strcmp(key, "haptics_side_gain")) {  // ("left,right")
+            float l, r;
+            if (sscanf(val, "%f , %f", &l, &r) == 2) g_settings.haptics_side_gain[0] = l, g_settings.haptics_side_gain[1] = r;
+        }
+        else if (!strcmp(key, "haptics_curve")) {  // ("hz:gain,hz:gain,...", ascending Hz; empty or bad: flat)
+            int n = 0, at = 0;
+            float hz, gain;
+            const char *p = val;
+            while (n < HAPTICS_CURVE_MAX && sscanf(p, " %f : %f %n", &hz, &gain, &at) == 2) {
+                g_settings.haptics_curve_hz[n] = hz;
+                g_settings.haptics_curve_gain[n++] = gain;
+                p += at;
+                if (*p != ',') break;
+                p++;
+            }
+            g_settings.haptics_curve_points = n;
+        }
+        else if (!strcmp(key, "haptics_channel_map")) {  // ("left,right", 0-based; -1 leaves that side out)
+            int l, r;
+            if (sscanf(val, "%d , %d", &l, &r) == 2 && l >= -1 && l < 4 && r >= -1 && r < 4) {
+                g_settings.haptics_map[0] = l;
+                g_settings.haptics_map[1] = r;
+            }
+        }
         else if (!strcmp(key, "freecam_sticks")) g_settings.freecam_sticks = atoi(val) != 0;
         else if (!strcmp(key, "guide_menu_button")) g_settings.guide_menu_button = atoi(val) != 0;
         else if (!strcmp(key, "controller_unfocused")) g_settings.controller_unfocused = atoi(val) != 0;
@@ -1018,6 +1053,7 @@ void settings_load(void) {
     g_settings.stick_cam_y = CLAMP(g_settings.stick_cam_y, STICK_CAM_MIN, STICK_CAM_MAX);
     g_settings.menu_text_size = CLAMP(g_settings.menu_text_size, 80, 150);
     g_settings.rumble_strength = CLAMP(g_settings.rumble_strength, RUMBLE_STRENGTH_MIN, RUMBLE_STRENGTH_MAX);
+    g_settings.haptics_strength = CLAMP(g_settings.haptics_strength, HAPTICS_STRENGTH_MIN, HAPTICS_STRENGTH_MAX);
     g_settings.weapon_wear = CLAMP(g_settings.weapon_wear, WEAPON_WEAR_MIN, WEAPON_WEAR_MAX);
     if (g_settings.no_weapon_wear) g_settings.weapon_wear = 0;  // (Unbreakable weapons is Weapon wear's Fairy, 0x)
     if (g_settings.perfect_dodge_window < 100 || g_settings.perfect_dodge_window > PERFECT_DODGE_WINDOW_MAX)
@@ -1108,6 +1144,16 @@ bool settings_save_to(const char *path) {
     fprintf(f, "reflex = %d\n", g_settings.reflex > REFLEX_OFF && g_settings.reflex < REFLEX_COUNT ? g_settings.reflex : REFLEX_OFF);
     fprintf(f, "rumble = %d\n", g_settings.rumble);
     fprintf(f, "rumble_strength = %d\n", g_settings.rumble_strength);
+    fprintf(f, "vibration_mode = %s\n", g_settings.vibration_mode == VIBRATION_MODE_CLASSIC ? "classic" : "haptics");
+    fprintf(f, "haptics_strength = %d\n", g_settings.haptics_strength);
+    fprintf(f, "haptics_channel_map = %d,%d\n", g_settings.haptics_map[0], g_settings.haptics_map[1]);
+    fprintf(f, "haptics_low_gain = %g\n", g_settings.haptics_low_gain);
+    fprintf(f, "haptics_high_gain = %g\n", g_settings.haptics_high_gain);
+    fprintf(f, "haptics_side_gain = %g,%g\n", g_settings.haptics_side_gain[0], g_settings.haptics_side_gain[1]);
+    fprintf(f, "haptics_curve =");
+    for (int i = 0; i < g_settings.haptics_curve_points && i < HAPTICS_CURVE_MAX; i++)
+        fprintf(f, "%s%g:%g", i ? "," : " ", g_settings.haptics_curve_hz[i], g_settings.haptics_curve_gain[i]);
+    fprintf(f, "\n");
     fprintf(f, "freecam_sticks = %d\n", g_settings.freecam_sticks);
     fprintf(f, "guide_menu_button = %d\n", g_settings.guide_menu_button);
     fprintf(f, "controller_unfocused = %d\n", g_settings.controller_unfocused);

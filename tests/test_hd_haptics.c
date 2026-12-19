@@ -216,6 +216,14 @@ static int test_silence(void) {
     for (int i = ramp; i < RATE / 10; i++) CHECK(buf[i * CH + 2] == 0, "stale left still on");
     channel(buf, RATE / 10, 3, mono);
     CHECK(rms(mono, RATE / 10) > .1, "fresh right expired");
+    // The audio thread's expiry never waits: with a writer in the middle it gives up, and works once it is gone.
+    hd_haptics_set(&h, HD_HAPTICS_RIGHT, &on, 20.0);
+    atomic_flag_test_and_set(&h.writer);
+    CHECK(!hd_haptics_try_expire(&h, 30.0, .1), "try_expire waited for or ignored a writer");
+    atomic_flag_clear(&h.writer);
+    CHECK(hd_haptics_try_expire(&h, 30.0, .1), "try_expire failed with no writer");
+    hd_haptics_render(&h, buf, RATE / 10, CH, HD_HAPTICS_MAP_DUALSENSE);
+    for (int i = ramp; i < RATE / 10; i++) CHECK(buf[i * CH + 3] == 0, "try_expire left the stale right on");
     return 0;
 }
 
@@ -273,6 +281,20 @@ static int test_sanitize(void) {
     p.curve_points = 2, p.curve_hz[0] = 300, p.curve_hz[1] = 100;  // descending
     hd_haptics_init(&h, &p);
     CHECK(h.p.curve_points == 0, "unordered curve kept");
+    // Per-side gain: the right actuator at half, the left untouched; garbage falls back to 1.
+    hd_haptics_default_params(&p);
+    p.side_gain[1] = .5f;
+    hd_haptics_init(&h, &p);
+    tone(&h, HD_HAPTICS_LEFT, .8f, 160, 0, 320);
+    tone(&h, HD_HAPTICS_RIGHT, .8f, 160, 0, 320);
+    hd_haptics_render(&h, buf, RATE / 10, CH, HD_HAPTICS_MAP_DUALSENSE);
+    hd_haptics_render(&h, buf, RATE / 10, CH, HD_HAPTICS_MAP_DUALSENSE);
+    float pl = 0, pr = 0;
+    for (int i = 0; i < RATE / 10; i++) pl = fmaxf(pl, fabsf(buf[i * CH + 2])), pr = fmaxf(pr, fabsf(buf[i * CH + 3]));
+    CHECK(fabsf(pl - .4f) < .01f && fabsf(pr - .2f) < .01f, "side gain: left %.3f right %.3f", pl, pr);
+    p.side_gain[0] = NAN, p.side_gain[1] = -1;
+    hd_haptics_init(&h, &p);
+    CHECK(h.p.side_gain[0] == 1 && h.p.side_gain[1] == 1, "side gain not sanitized");
     // Full scale on both bands, both sides, with a big gain: the limiter keeps it finite and under the limit.
     hd_haptics_default_params(&p);
     p.gain = 20;
