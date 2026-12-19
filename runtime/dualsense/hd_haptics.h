@@ -9,6 +9,7 @@
 // only while nothing else uses the state.
 #pragma once
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "../vibration.h"
@@ -28,6 +29,7 @@ typedef struct {
     float ramp_ms;      // time a new target takes to reach the output, amplitude and frequency alike (4 ms)
     float gain;         // global gain before the limiter (0.5: both bands at full amplitude peak at 1.0)
     float low_gain, high_gain;  // per band (1, 1)
+    float side_gain[2];         // per actuator, left / right (1, 1): evens out actuators that feel unequal
     // Frequency response correction (DualSense actuator vs. Joy-Con LRA): gain at each point, interpolated linearly on
     // a log2 frequency axis, held flat past the ends. curve_points 0 = flat (the default). Points in ascending Hz.
     int curve_points;
@@ -74,6 +76,8 @@ void hd_haptics_set(HdHaptics *h, int side, const VibrationValue *value, double 
 // Silences each side whose last hd_haptics_set is older than now - lease (same clock): a stalled game or event loop
 // must not leave the actuators buzzing, as SDL_RumbleGamepad's 100 ms duration does for motors.
 void hd_haptics_expire(HdHaptics *h, double now, double lease);
+// The same, but gives up at once (false) while a writer holds the state: for the audio thread, which never waits.
+bool hd_haptics_try_expire(HdHaptics *h, double now, double lease);
 
 // Fills frames * channels interleaved floats: the two actuators on map's channels, every other channel 0. Ramps each
 // change over ramp_ms with continuous phase; at amplitude 0 (after the ramp) the output is exactly 0.

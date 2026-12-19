@@ -31,7 +31,8 @@ static float frequency(float hz, int band) {
 static float positive(float v, float fallback) { return isfinite(v) && v >= 0 ? v : fallback; }
 
 void hd_haptics_default_params(HdHapticsParams *p) {
-    *p = (HdHapticsParams){.sample_rate = 48000, .ramp_ms = 4, .gain = .5f, .low_gain = 1, .high_gain = 1, .limit = 1};
+    *p = (HdHapticsParams){.sample_rate = 48000, .ramp_ms = 4, .gain = .5f, .low_gain = 1, .high_gain = 1,
+                            .side_gain = {1, 1}, .limit = 1};
 }
 
 void hd_haptics_configure(HdHaptics *h, const HdHapticsParams *params) {
@@ -44,6 +45,7 @@ void hd_haptics_configure(HdHaptics *h, const HdHapticsParams *params) {
     p.gain = positive(p.gain, d.gain);
     p.low_gain = positive(p.low_gain, d.low_gain);
     p.high_gain = positive(p.high_gain, d.high_gain);
+    for (int s = 0; s < 2; s++) p.side_gain[s] = positive(p.side_gain[s], d.side_gain[s]);
     p.limit = isfinite(p.limit) && p.limit > 0 ? p.limit : d.limit;
     // A curve that is not usable as a whole (bad count, non-finite or unordered points) is dropped: flat.
     if (p.curve_points < 0 || p.curve_points > HD_HAPTICS_CURVE_MAX) p.curve_points = 0;
@@ -103,8 +105,7 @@ void hd_haptics_set(HdHaptics *h, int side, const VibrationValue *value, double 
     unlock_writers(h);
 }
 
-void hd_haptics_expire(HdHaptics *h, double now, double lease) {
-    lock_writers(h);
+static void expire_locked(HdHaptics *h, double now, double lease) {
     for (int s = 0; s < 2; s++) {
         HdHapticsTarget *t = &h->target[s];
         float amp_low = bits_float(atomic_load_explicit(&t->bits[0], memory_order_relaxed));
@@ -115,7 +116,19 @@ void hd_haptics_expire(HdHaptics *h, double now, double lease) {
             publish(t, v, NULL);  // (keeps the frequencies: no glide while fading out)
         }
     }
+}
+
+void hd_haptics_expire(HdHaptics *h, double now, double lease) {
+    lock_writers(h);
+    expire_locked(h, now, lease);
     unlock_writers(h);
+}
+
+bool hd_haptics_try_expire(HdHaptics *h, double now, double lease) {
+    if (atomic_flag_test_and_set_explicit(&h->writer, memory_order_acquire)) return false;
+    expire_locked(h, now, lease);
+    unlock_writers(h);
+    return true;
 }
 
 // Reader side of the sequence lock: false while a writer is in the middle, and the voice keeps its previous target.
@@ -199,7 +212,7 @@ void hd_haptics_render(HdHaptics *h, float *out, int frames, int channels, HdHap
             HdHapticsVoice *v = &h->voice[s];
             float t[4];
             if (read_target(&h->target[s], t) && memcmp(t, v->target, sizeof t)) retarget(h, v, t);
-            render_side(h, v, gain, out + (long)done * channels, n, channels, ch[s]);
+            render_side(h, v, gain * h->p.side_gain[s], out + (long)done * channels, n, channels, ch[s]);
         }
         done += n;
     }
