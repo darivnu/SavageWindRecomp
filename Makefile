@@ -1116,6 +1116,25 @@ test-audio-mix: $(B)/test_audio_mix
 
 .PHONY: test-audio-mix
 
+# HD rumble -> DualSense haptic audio (runtime/dualsense/): unit checks, then the synthetic example sequences rendered
+# to 4-channel .wav files in $(B)/hd_haptics/ (docs/dualsense/motor.md)
+HD_HAPTICS := runtime/dualsense/hd_haptics.c runtime/dualsense/hd_haptics.h runtime/vibration.h
+$(B)/test_hd_haptics: tests/test_hd_haptics.c $(HD_HAPTICS)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Wextra -Werror -o $@ tests/test_hd_haptics.c runtime/dualsense/hd_haptics.c -lpthread -lm
+
+$(B)/hd_haptics_wav: tools/dualsense/hd_haptics_wav.c $(HD_HAPTICS)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Wextra -Werror -o $@ tools/dualsense/hd_haptics_wav.c runtime/dualsense/hd_haptics.c -lm
+
+test-hd-haptics: $(B)/test_hd_haptics $(B)/hd_haptics_wav
+	$(B)/test_hd_haptics
+	@mkdir -p $(B)/hd_haptics
+	for f in tools/dualsense/sequences/*.csv; do \
+	 $(B)/hd_haptics_wav $$f $(B)/hd_haptics/$$(basename $$f .csv).wav || exit 1; done
+
+.PHONY: test-hd-haptics
+
 $(B)/test_movie_stop: tests/test_movie_stop.c runtime/hle/movie.c runtime/mods.c runtime/mods.h runtime/hle.h runtime/kernel.h runtime/settings.h
 	@mkdir -p $(B)
 	$(CC) -O1 -Wall -Wno-unused-function $(OSFLAGS) $(DEPINC) -Iruntime -o $@ $< $(if $(DEPS),-L$(DEPS)/lib) -lavformat -lavcodec -lavutil -lswscale -lpthread -lm
