@@ -5,6 +5,7 @@
 #include "../ipc.h"
 #include "../language.h"
 #include "../vibration.h"
+#include "../dualsense/vib_capture.h"
 
 static uint32_t new_event_handle(void) {
     uint32_t w, r;
@@ -41,6 +42,7 @@ SERVICE("hid", hid) {
         if (req->data_size < 32) break;
         VibrationValue v;
         memcpy(&v, req->data + 4, sizeof v);
+        vib_capture_send(IN(uint32_t, 0), &v);  // (SAVAGEWIND_VIB_CAPTURE only)
         vibration_send(IN(uint32_t, 0), &v);
         break;
     }
@@ -64,6 +66,7 @@ SERVICE("hid", hid) {
             VibrationValue v;
             memcpy(&h, (const void *)(uintptr_t)(handles->addr + i * sizeof h), sizeof h);
             memcpy(&v, (const void *)(uintptr_t)(values->addr + i * sizeof v), sizeof v);
+            vib_capture_send(h, &v);  // (SAVAGEWIND_VIB_CAPTURE only)
             vibration_send(h, &v);
         }
         break;
