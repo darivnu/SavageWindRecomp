@@ -8,6 +8,26 @@
 
 #include "../runtime/dualsense/vib_capture.h"
 
+// setenv and TMPDIR are POSIX: MinGW / UCRT has _putenv_s, and Windows keeps its temporary folder in TEMP.
+static int set_env(const char *name, const char *value) {
+#ifdef _WIN32
+    return _putenv_s(name, value);
+#else
+    return setenv(name, value, 1);
+#endif
+}
+
+static const char *temp_dir(void) {
+#ifdef _WIN32
+    const char *d = getenv("TEMP");
+    if (!d) d = getenv("TMP");
+    return d ? d : ".";
+#else
+    const char *d = getenv("TMPDIR");
+    return d ? d : "/tmp";
+#endif
+}
+
 #define CHECK(cond, ...)                                                       \
     do {                                                                       \
         if (!(cond)) {                                                         \
@@ -142,7 +162,7 @@ static int test_sides(void) {
 }
 
 static int test_game_hook(void) {  // the env-driven path hid_set.c calls, with its own clock
-    setenv("SAVAGEWIND_VIB_CAPTURE", path, 1);
+    set_env("SAVAGEWIND_VIB_CAPTURE", path);
     VibrationValue a = {0.2f, 150, 0.4f, 300}, b = {0, 160, 0, 320};
     vib_capture_send(0x00010003, &a);
     vib_capture_send(0x00010003, &a);  // unchanged: not written
@@ -160,7 +180,7 @@ static int test_game_hook(void) {  // the env-driven path hid_set.c calls, with 
 }
 
 int main(void) {
-    snprintf(path, sizeof path, "%s/vib_capture_test_%d.csv", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp", getpid());
+    snprintf(path, sizeof path, "%s/vib_capture_test_%d.csv", temp_dir(), (int)getpid());
     int fail = test_format_and_change_only() || test_keepalive() || test_flush_while_open() || test_many_values() ||
                test_sides() || test_game_hook();
     if (!fail) printf("vib_capture: all tests passed\n");
