@@ -12,6 +12,7 @@
 
 // Sword and other weapons
 X(SWORD_HIT,     HIT,   90,  55, 0.15f, 0.90f,  1,  25,  70, 60)
+X(WEAPON_BREAK,  HIT,  130,  45, 0.60f, 1.00f,  1,  40, 180, 500)
 
 // Combat taken, shield, bow, explosions
 X(DAMAGE_LIGHT,  HIT,  110,  80, 0.10f, 0.45f,  1,  20,  60, 120)

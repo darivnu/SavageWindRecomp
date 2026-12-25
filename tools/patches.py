@@ -1626,13 +1626,16 @@ def _amiibo_touched(gen, a):
 # Accessibility > Unbreakable weapons (runtime/assists.c rt_keep_wear, rt_no_wear; from #296). The pouch's setter for
 # an equipped item's value (type w22: 0 weapon, 1 bow, 2 arrows, 3 shield; new value w20; the item x11, value at
 # +0x20) is where a hit's wear lands, in hundredths (1700 = 17). The runtime keeps the old value when the new one is
-# lower.
+# lower. What is stored is Link's own gear wearing out, or breaking at 0: the haptic effects are told
+# (runtime/dualsense/ds_wear.c), which only read.
 
 def _no_wear(gen, a):
     assert _word(gen, a) == 0xb9002174, hex(_word(gen, a))  # str w20, [x11, #0x20]
     return ('{ extern int rt_keep_wear(uint32_t, int32_t, int32_t); '
-            'if (!rt_keep_wear((uint32_t)c->x[22], (int32_t)c->x[20], (int32_t)LD32(c->x[11] + 0x20))) '
-            'ST32(c->x[11] + 0x20, c->x[20]); }'
+            'extern void rt_equipped_wear(uint32_t, int32_t, int32_t, uint64_t); '
+            'int32_t was = (int32_t)LD32(c->x[11] + 0x20); '
+            'if (!rt_keep_wear((uint32_t)c->x[22], (int32_t)c->x[20], was)) { ST32(c->x[11] + 0x20, c->x[20]); '
+            'rt_equipped_wear((uint32_t)c->x[22], (int32_t)c->x[20], was, c->x[11]); } }'
             f'  /* {a:#x}: str w20, [x11, #0x20] (equipped item value: no wear) */')
 
 
