@@ -170,7 +170,7 @@ La tabla de arriba es el diseño. Lo que ya suena está en [efectos.md](efectos.
 - **Combate:** en llamas, ataque sigiloso, el momento en que empieza la cámara lenta (hoy suena al atacar).
 - **Arco:** tipo de flecha, arcos de varias flechas, acierto y tiro a la cabeza, poca durabilidad y sin flechas.
 - **Runas:** Cryonis.
-- **Movimiento:** caída libre, corriente ascendente, empujar objetos, rayo cerca, calor y frío extremos, Luna de Sangre,
+- **Movimiento:** corriente ascendente, empujar objetos, rayo cerca, calor y frío extremos, Luna de Sangre,
   temblores de Eldin.
 - **Caballo:** forcejeo al domar, calmarlo y chocar; la carga del giratorio montado.
 - **Mundo:** cocinar, sensor, santuario completado, teletransporte, cámara y menús.
