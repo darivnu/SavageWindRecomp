@@ -39,7 +39,9 @@ Classic en marcha los cambios esperan a que paren, porque un informe sin ellos l
 | Arco tensado del todo | R2 | vibración fina, fuerza 3 a 40 Hz |
 | Soltar la flecha o cancelar | R2 | suelto |
 
-## Ajuste (en `savagewind.ini`)
+## Ajuste
+
+En Options > Controls, «Adaptive triggers» (se aplica al momento), o en `savagewind.ini`:
 
 | Clave | Por defecto | Qué es |
 |---|---|---|

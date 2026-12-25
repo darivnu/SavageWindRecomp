@@ -286,6 +286,10 @@ const char *const k_vibration_mode[VIBRATION_MODE_COUNT] = {"Classic", "DualSens
 constexpr int k_haptics_strength[] = {0, 25, 50, 75, 100, 125, 150, 175, 200};  // DualSense haptics strength %
 constexpr int HAPTICS_STRENGTH_DEFAULT_INDEX = 4;
 static_assert(k_haptics_strength[HAPTICS_STRENGTH_DEFAULT_INDEX] == HAPTICS_STRENGTH_DEFAULT);
+constexpr int k_haptics_steps[] = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};  // steps' and hooves' haptics %
+constexpr int HAPTICS_STEPS_DEFAULT_INDEX = 10;
+static_assert(k_haptics_steps[HAPTICS_STEPS_DEFAULT_INDEX] == 100);
+const char *const k_haptics_freq[] = {"160 Hz", "120 Hz"};  // HAPTICS_FREQ_SCALES (settings.h)
 const char *const k_invert[] = {"Off", "Up and down", "Left and right", "Both"};  // (MOTION_INVERT_* bits)
 constexpr int k_motion_sens_y[] = MOTION_SENS_Y_CHOICES;  // vertical motion aiming, % of the motion sensitivity
 constexpr int MOTION_SENS_Y_DEFAULT = 5;
@@ -1599,8 +1603,42 @@ void build_items(void) {
                              [](const Item &) { return nearest(k_haptics_strength, N(k_haptics_strength), (float)g_settings.haptics_strength); },
                              [](const Item &, int x) { g_settings.haptics_strength = k_haptics_strength[x]; },
                              HAPTICS_STRENGTH_DEFAULT_INDEX);
-    it_haptics.value_off = [](const Item &, int) { return !g_settings.rumble || g_settings.vibration_mode != VIBRATION_MODE_HAPTICS; };
+    auto haptics_off = [](const Item &, int) { return !g_settings.rumble || g_settings.vibration_mode != VIBRATION_MODE_HAPTICS; };
+    it_haptics.value_off = haptics_off;
     v.push_back(it_haptics);
+    Item it_freq = choice(P_CONTROLS, "Haptics frequency",
+                          "DualSense haptics only. 160 Hz is the game's own; at 120 Hz the DualSense vibrates more strongly.",
+                          [](const Item &) { return N(k_haptics_freq); },
+                          [](const Item &, int x) { return tr(k_haptics_freq[x]); },
+                          [](const Item &) { return haptics_freq_index(g_settings.haptics_low_freq_scale); },
+                          [](const Item &, int x) { g_settings.haptics_low_freq_scale = k_haptics_freq_scale[x]; }, 0);
+    it_freq.value_off = haptics_off;
+    v.push_back(it_freq);
+    Item it_effects = toggle(P_CONTROLS, "Extra haptic effects",
+                             "DualSense haptics only. Adds to the game's vibration: steps, sword, bow, damage, explosions and more.",
+                             [](const Item &) { return (int)g_settings.haptics_effects; },
+                             [](const Item &, int x) { g_settings.haptics_effects = x; }, 1);
+    it_effects.value_off = haptics_off;
+    v.push_back(it_effects);
+    Item it_steps = choice(P_CONTROLS, "Step strength",
+                           "How strongly steps, hooves and the paraglider's wind vibrate. Needs Extra haptic effects.",
+                           [](const Item &) { return N(k_haptics_steps); },
+                           [](const Item &, int x) {
+                               static std::string str;
+                               str = x ? pct(k_haptics_steps[x]) : std::string(tr("Off"));
+                               return str.c_str();
+                           },
+                           [](const Item &) { return nearest(k_haptics_steps, N(k_haptics_steps), (float)g_settings.haptics_steps); },
+                           [](const Item &, int x) { g_settings.haptics_steps = k_haptics_steps[x]; },
+                           HAPTICS_STEPS_DEFAULT_INDEX);
+    it_steps.value_off = [](const Item &, int) {
+        return !g_settings.rumble || g_settings.vibration_mode != VIBRATION_MODE_HAPTICS || !g_settings.haptics_effects;
+    };
+    v.push_back(it_steps);
+    v.push_back(toggle(P_CONTROLS, "Adaptive triggers",
+                       "A DualSense's L2 and R2 push back in play, as when drawing a bow. By USB or Bluetooth, in both vibration modes.",
+                       [](const Item &) { return (int)g_settings.adaptive_triggers; },
+                       [](const Item &, int x) { g_settings.adaptive_triggers = x; }, 1));
     v.push_back(toggle(P_CONTROLS, "Free camera with both sticks",
                        "Clicking both sticks together turns the free camera on and off. Home on the keyboard always does. "
                        "While it's on: F8 or d-pad up changes the filter, [ and ] or d-pad left and right the hour, F7 or "
