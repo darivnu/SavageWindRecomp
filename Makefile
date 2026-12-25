@@ -92,8 +92,11 @@ RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects 
 RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, landings and hits)
 RT_SRC   += runtime/dualsense/effects_bow.c  # (the haptic effects of Link's bow)
 RT_SRC   += runtime/dualsense/effects_charge.c  # (the haptic effects of the spin attack's charge and of Magnesis)
+RT_SRC   += runtime/dualsense/hit_side.c  # (the side a blow or an explosion comes from)
 RT_SRC   += runtime/dualsense/effects_explosion.c  # (the haptic effects of explosions)
+RT_SRC   += runtime/dualsense/effects_heartbeat.c  # (the haptic heartbeat of low life and stamina)
 RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
+RT_SRC   += runtime/dualsense/effects_moves.c  # (the haptic effects of rolls, hops, Stasis...)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
             $(wildcard runtime/dualsense/*.h) \
             $(wildcard runtime/nvn/maxwell/*.h) $(wildcard runtime/nvn/vulkan/*.h) \
@@ -1242,6 +1245,14 @@ test-effects-charge: $(B)/test_effects_charge
 	$(B)/test_effects_charge
 .PHONY: test-effects-charge
 
+# The side a blow or an explosion comes from (runtime/dualsense/hit_side.c), on made-up objects; no game files
+$(B)/test_hit_side: tests/test_hit_side.c runtime/dualsense/hit_side.c runtime/dualsense/hit_side.h runtime/control_cells.h runtime/control_mem.h
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_hit_side.c -lm
+test-hit-side: $(B)/test_hit_side
+	$(B)/test_hit_side
+.PHONY: test-hit-side
+
 # The haptic effects of explosions (runtime/dualsense/effects_explosion.c); no game files
 $(B)/test_effects_explosion: tests/test_effects_explosion.c runtime/dualsense/effects_explosion.c $(wildcard runtime/dualsense/*.h)
 	@mkdir -p $(B)
@@ -1250,6 +1261,14 @@ test-effects-explosion: $(B)/test_effects_explosion
 	$(B)/test_effects_explosion
 .PHONY: test-effects-explosion
 
+# The haptic heartbeat of low life and stamina (runtime/dualsense/effects_heartbeat.c); no game files
+$(B)/test_effects_heartbeat: tests/test_effects_heartbeat.c runtime/dualsense/effects_heartbeat.c $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_heartbeat.c -lm
+test-effects-heartbeat: $(B)/test_effects_heartbeat
+	$(B)/test_effects_heartbeat
+.PHONY: test-effects-heartbeat
+
 # The haptic effects of Link's movement (runtime/dualsense/effects_movement.c); no game files
 $(B)/test_effects_movement: tests/test_effects_movement.c runtime/dualsense/effects_movement.c $(wildcard runtime/dualsense/*.h)
 	@mkdir -p $(B)
@@ -1257,6 +1276,14 @@ $(B)/test_effects_movement: tests/test_effects_movement.c runtime/dualsense/effe
 test-effects-movement: $(B)/test_effects_movement
 	$(B)/test_effects_movement
 .PHONY: test-effects-movement
+
+# The haptic effects of Link's moves and Stasis (runtime/dualsense/effects_moves.c); no game files
+$(B)/test_effects_moves: tests/test_effects_moves.c runtime/dualsense/effects_moves.c $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_moves.c -lm
+test-effects-moves: $(B)/test_effects_moves
+	$(B)/test_effects_moves
+.PHONY: test-effects-moves
 
 $(B)/test_movie_stop: tests/test_movie_stop.c runtime/hle/movie.c runtime/mods.c runtime/mods.h runtime/hle.h runtime/kernel.h runtime/settings.h
 	@mkdir -p $(B)
