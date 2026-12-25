@@ -1271,6 +1271,7 @@ $(B)/test_effects_guardian: tests/test_effects_guardian.c runtime/dualsense/effe
 test-effects-guardian: $(B)/test_effects_guardian
 	$(B)/test_effects_guardian
 .PHONY: test-effects-guardian
+
 # The haptic heartbeat of low life and stamina (runtime/dualsense/effects_heartbeat.c); no game files
 $(B)/test_effects_heartbeat: tests/test_effects_heartbeat.c runtime/dualsense/effects_heartbeat.c $(wildcard runtime/dualsense/*.h)
 	@mkdir -p $(B)
