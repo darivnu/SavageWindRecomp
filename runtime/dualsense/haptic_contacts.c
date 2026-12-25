@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "../hle.h"
+#include "effects_movement.h"
 
 // The event's fields (1.9.0).
 enum {
@@ -12,8 +13,9 @@ enum {
     EV_LAND_POWER = 0x54,
     EV_MATERIAL_A = 0x68, EV_MATERIAL_B = 0x80,  // the low 6 bits
     EV_TYPE = 0x90, EV_LIMB = 0x94, EV_KIND = 0x98,
-    EV_CAUSER = 0xb8,      // an actor, or null
-    EV_CLIMB = 0xc0,
+    EV_ACTOR_A = 0xa8, EV_ACTOR_B = 0xb0,  // other actors: Link in A when he climbs, null in the hits he takes
+    EV_ACTOR = 0xb8,       // an actor, or null
+    EV_CLIMB = 0xc0, EV_FLAGS = 0xc4,  // (a byte)
     EV_SIZE = 0xc8,
 };
 enum { ACTOR_NAME = 0x10 };  // the actor's name, a C string
@@ -44,26 +46,30 @@ static void actor_name(uint64_t actor, char *out, size_t size) {
 
 static bool read_contact(uint64_t e, HapticContact *k) {
     if (!guest(e, EV_SIZE)) return false;
+    unsigned flags = LD8(e + EV_FLAGS);
+    // The game drops this hit right after the hook, with no sound or particles.
+    if ((flags & 0x20) && LD32(e + EV_TYPE) == CONTACT_NORMAL_HIT && LD32(e + EV_KIND) == 5) return false;
     float x = ldf(e + EV_VELOCITY), y = ldf(e + EV_VELOCITY + 4), z = ldf(e + EV_VELOCITY + 8);
     *k = (HapticContact){
         .type = LD32(e + EV_TYPE), .limb = LD32(e + EV_LIMB), .kind = LD32(e + EV_KIND),
         .material_a = LD32(e + EV_MATERIAL_A) & 63, .material_b = LD32(e + EV_MATERIAL_B) & 63,
         .speed = sqrtf(x * x + y * y + z * z), .land_power = ldf(e + EV_LAND_POWER), .climb = LD32(e + EV_CLIMB),
+        .flags = flags,
     };
-    actor_name(LD64(e + EV_CAUSER), k->causer, sizeof k->causer);
-    k->by_link = !strcmp(k->causer, k_link);
+    actor_name(LD64(e + EV_ACTOR), k->actor, sizeof k->actor);
+    k->is_link = !strcmp(k->actor, k_link);
     return true;
 }
 
 // Which effect follows which contact. They run before the game's own handling: read guest memory only, never write or
 // call it. One block per zone.
 
-// What Link does: his steps, landings, hits.
+// Contacts about Link: his steps, landings and climbing, and the hits he takes (not the ones he lands).
 static void link_contact(const HapticContact *k) {
-    (void)k;  // (each zone adds its cases with its effects)
+    effects_movement_contact(k);
 }
 
-// What everyone else does: other people's and enemies' steps come here too, so an effect needs more than the type.
+// Contacts about everyone and everything else: their steps, and the hits they take, from Link or not.
 static void other_contact(const HapticContact *k) {
     (void)k;
 }
@@ -71,10 +77,14 @@ static void other_contact(const HapticContact *k) {
 void rt_haptic_contact(uint64_t event) {
     HapticContact k;
     if (!read_contact(event, &k)) return;
-    if (ENV("SAVAGEWIND_LOG_CONTACTS"))
-        LOG("[contact] %.3f type %u limb %#x kind %u material %u / %u speed %.3f land %.2f climb %u by %s\n",
-            (double)plat_now_ns() / 1e9, k.type, k.limb, k.kind, k.material_a, k.material_b, k.speed, k.land_power,
-            k.climb, k.causer[0] ? k.causer : "-");
-    if (k.by_link) link_contact(&k);
+    if (ENV("SAVAGEWIND_LOG_CONTACTS")) {
+        char a[48], b[48];
+        actor_name(LD64(event + EV_ACTOR_A), a, sizeof a);
+        actor_name(LD64(event + EV_ACTOR_B), b, sizeof b);
+        LOG("[contact] %.3f type %u limb %#x kind %u flags %#x material %u / %u speed %.3f land %.2f climb %u actor %s"
+            " (a %s, b %s)\n", (double)plat_now_ns() / 1e9, k.type, k.limb, k.kind, k.flags, k.material_a, k.material_b,
+            k.speed, k.land_power, k.climb, k.actor[0] ? k.actor : "-", a[0] ? a : "-", b[0] ? b : "-");
+    }
+    if (k.is_link) link_contact(&k);
     else other_contact(&k);
 }

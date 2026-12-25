@@ -39,8 +39,11 @@ typedef struct {
     float speed;          // of who takes the step, in metres per frame at 30 fps: Link walks at ~.05 and runs at ~.19
     float land_power;     // of a landing: past 10 the game plays its normal sound, past 100 its large one
     unsigned climb;       // 1 weak, 2 strong, 3 hard
-    bool by_link;         // Link caused it. Always check it: every actor around sends contacts too
-    char causer[48];      // the causer's actor name ("GameROMPlayer", "Npc_TamourHatago004"); "" when unknown
+    unsigned flags;       // the game's own bits
+    // The actor the contact is about: who takes the step, lands or climbs, but who RECEIVES a hit (seen in play: a
+    // Moriblin's spear on Link comes with Link's name). Every actor around sends contacts, not only Link.
+    bool is_link;    // it is Link: his own step, or a hit he takes. Never a hit he lands
+    char actor[48];  // its name ("GameROMPlayer", "Npc_TamourHatago004"); "" when unknown
 } HapticContact;
 
 // event: the game's event (guest address), alive for the call only. Called on the game's threads.
