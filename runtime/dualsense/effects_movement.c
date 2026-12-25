@@ -7,6 +7,7 @@
 
 #include "../hle.h"
 #include "ds_effects.h"
+#include "effects_moves.h"
 
 #define FOOT_SIDE .8f  // a foot is felt on its side, and a little on the other
 
@@ -57,8 +58,14 @@ static uint64_t touch(Ground *g, unsigned material) {
 }
 static bool on_ground(Ground *g) { return plat_now_ns() - atomic_load(&g->ns) < GROUND_NS; }
 
+// The time in the air counts only while his surfing goes on: a menu stops both the contacts and the updates.
+static _Atomic uint64_t surf_tick_ns, surf_from_ns;  // its last update, and the first one since it started or resumed
+
 static void surf_contact(const HapticContact *k) {
-    if (touch(&surf_ground, k->material_a) > AIR_NS) ds_effect_play(DS_EFFECT_LAND, land_intensity(k->land_power), 0);
+    uint64_t now = plat_now_ns();
+    bool air = touch(&surf_ground, k->material_a) > AIR_NS && now - atomic_load(&surf_from_ns) > AIR_NS;
+    if (air && now - atomic_load(&surf_tick_ns) < GROUND_NS)
+        ds_effect_play(DS_EFFECT_LAND, land_intensity(k->land_power), 0);
 }
 
 static DsEffect slide_effect(unsigned material) {
@@ -113,6 +120,7 @@ static DsEffect hoof_effect(unsigned material) {
 
 static _Atomic uint64_t cycle;  // the one Link rides: compared only
 #define CYCLE_TYRE 28            // the material of its wheels
+RT_ON_RESET(effects_movement_reset) { atomic_store(&ridden, 0), atomic_store(&cycle, 0); }
 
 void effects_movement_other(const HapticContact *k) {
     if (k->type == CONTACT_DEFAULT && k->material_b == CYCLE_TYRE && k->actor_at && k->actor_at == atomic_load(&cycle)) {
@@ -198,7 +206,10 @@ void effects_movement_action(LinkAction a) {
 
 // ---- Shield surfing: the ground under the shield, stronger and higher with the speed (.25 on a gentle slope, .9 steep).
 void rt_surf_tick(uint64_t action) {
-    if (!guest(action, 16) || !on_ground(&surf_ground)) return;
+    if (!guest(action, 16)) return;
+    uint64_t now = plat_now_ns();
+    if (now - atomic_exchange(&surf_tick_ns, now) > GROUND_NS) atomic_store(&surf_from_ns, now);
+    if (!on_ground(&surf_ground)) return;
     float speed = actor_speed(LD64(action + 8));
     if (speed < .02f) return;
     float v = clamp01(speed / .8f);
@@ -220,6 +231,7 @@ void rt_cycle_tick(uint64_t action) {
     uint64_t at = LD64(action + 8), now = plat_now_ns();
     if (!guest(at, CYCLE_SPEED + 4)) return;
     atomic_store(&cycle, at);
+    effects_moves_ride();
     if (now - last_ns > RIDE_NS) ground_ns = now;  // (he just got on)
     last_ns = now;
 

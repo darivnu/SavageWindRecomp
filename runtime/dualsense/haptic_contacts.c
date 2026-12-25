@@ -11,6 +11,7 @@
 
 // The event's fields (1.9.0).
 enum {
+    EV_MATRIX = 0,         // 3x4 floats, row by row; the last column: where it happens
     EV_VELOCITY = 0x48,    // three floats
     EV_LAND_POWER = 0x54,
     EV_MATERIAL_A = 0x68, EV_MATERIAL_B = 0x80,  // the low 6 bits
@@ -56,7 +57,8 @@ static bool read_contact(uint64_t e, HapticContact *k) {
         .type = LD32(e + EV_TYPE), .limb = LD32(e + EV_LIMB), .kind = LD32(e + EV_KIND),
         .material_a = LD32(e + EV_MATERIAL_A) & 63, .material_b = LD32(e + EV_MATERIAL_B) & 63,
         .speed = sqrtf(x * x + y * y + z * z), .land_power = ldf(e + EV_LAND_POWER), .climb = LD32(e + EV_CLIMB),
-        .flags = flags, .actor_at = LD64(e + EV_ACTOR),
+        .flags = flags, .at = {ldf(e + EV_MATRIX + 0xc), ldf(e + EV_MATRIX + 0x1c), ldf(e + EV_MATRIX + 0x2c)},
+        .actor_at = LD64(e + EV_ACTOR),
     };
     actor_name(k->actor_at, k->actor, sizeof k->actor);
     k->is_link = !strcmp(k->actor, k_link);
@@ -85,8 +87,10 @@ void rt_haptic_contact(uint64_t event) {
         actor_name(LD64(event + EV_ACTOR_A), a, sizeof a);
         actor_name(LD64(event + EV_ACTOR_B), b, sizeof b);
         LOG("[contact] %.3f type %u limb %#x kind %u flags %#x material %u / %u speed %.3f land %.2f climb %u actor %s"
-            " at %#llx (a %s, b %s)\n", (double)plat_now_ns() / 1e9, k.type, k.limb, k.kind, k.flags, k.material_a, k.material_b,
-            k.speed, k.land_power, k.climb, k.actor[0] ? k.actor : "-", (unsigned long long)k.actor_at, a[0] ? a : "-", b[0] ? b : "-");
+            " at %#llx (a %s, b %s)\n",
+            (double)plat_now_ns() / 1e9, k.type, k.limb, k.kind, k.flags, k.material_a, k.material_b, k.speed,
+            k.land_power, k.climb, k.actor[0] ? k.actor : "-", (unsigned long long)k.actor_at, a[0] ? a : "-",
+            b[0] ? b : "-");
     }
     effects_moves_contact(&k);
     if (k.is_link) link_contact(&k);

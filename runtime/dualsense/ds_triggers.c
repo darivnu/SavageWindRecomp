@@ -50,6 +50,14 @@ static DsTriggerEffect wanted(int t, uint64_t now) {
     return (int32_t)((uint32_t)(h >> 32) - (uint32_t)now) > 0 ? (DsTriggerEffect)h : DS_TRIGGER_OFF;
 }
 
+// An effect from a zone before the press point is for a finger at rest. Once the trigger is pressed it moves past that
+// point, so that it can never let go of a held button.
+static DsTriggerEffect past_press(SDL_Gamepad *pad, int t, DsTriggerEffect e) {
+    if (!e || (int)(e >> 4 & 15) >= DS_TRIGGER_PAST_PRESS) return e;
+    SDL_GamepadAxis axis = t == DS_TRIGGER_L2 ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    return SDL_GetGamepadAxis(pad, axis) < 13000 ? e : (e & ~0xf0u) | DS_TRIGGER_PAST_PRESS << 4;
+}
+
 // ---- The event thread's, but for the end: exit may come from one of the game's threads.
 static pthread_mutex_t pad_lock = PTHREAD_MUTEX_INITIALIZER;  // (over everything below)
 static SDL_Gamepad *cur, *failed;
@@ -57,6 +65,10 @@ static DsTriggerEffect sent[DS_TRIGGER_COUNT];
 static uint64_t sent_ms;
 static bool known;  // (a game that crashed may have left them stiff: the first report goes out even with nothing to do)
 static bool ended;
+static bool dualsense;  // cur is one
+static atomic_bool in_use;  // (any thread reads it)
+
+bool ds_triggers_in_use(void) { return atomic_load_explicit(&in_use, memory_order_relaxed); }
 
 static void note(int t, DsTriggerEffect e) {
     if (!ENV("SAVAGEWIND_HAPTICS_EVENTS")) return;
@@ -86,39 +98,43 @@ static bool send(SDL_Gamepad *pad, const DsTriggerEffect want[DS_TRIGGER_COUNT])
     return true;
 }
 
-static void update(SDL_Gamepad *pad, bool live, bool motors) {
+static bool update(SDL_Gamepad *pad, bool live, bool motors) {  // are they in use?
     if (pad != cur) {  // (the last one was let go of first: pad_use)
         cur = pad;
         memset(sent, 0, sizeof sent);
         sent_ms = 0;
         known = false;
+        dualsense = pad && ds_haptics_is_dualsense(pad);
     }
-    if (!pad || pad == failed || ended) return;
+    if (!pad || !dualsense || pad == failed || ended) return false;
     motors = motors && live;  // (not live: they are being stopped too, and this pad may not be seen again)
     live = live && g_settings.adaptive_triggers && !menu_input_captured();
     uint64_t now = SDL_GetTicks();
     DsTriggerEffect want[DS_TRIGGER_COUNT];
     bool changed = live && !known, loosen = false;
     for (int t = 0; t < DS_TRIGGER_COUNT; t++) {
-        want[t] = live ? wanted(t, now) : DS_TRIGGER_OFF;
+        want[t] = live ? past_press(pad, t, wanted(t, now)) : DS_TRIGGER_OFF;
         changed |= want[t] != sent[t];
         loosen |= sent[t] && !want[t];
     }
-    if (!changed || motors || (!loosen && now - sent_ms < SEND_GAP_MS) || !ds_haptics_is_dualsense(pad)) return;
+    if (!changed || motors || (!loosen && now - sent_ms < SEND_GAP_MS)) return live;
     sent_ms = now;
-    send(pad, want);
+    return send(pad, want) && live;
 }
 
 void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors) {
     pthread_mutex_lock(&pad_lock);
-    update(pad, live, motors);
+    atomic_store(&in_use, update(pad, live, motors));
     pthread_mutex_unlock(&pad_lock);
 }
 
 void ds_triggers_pad_closed(SDL_Gamepad *pad) {
     pthread_mutex_lock(&pad_lock);
     if (pad && pad == failed) failed = NULL;
-    if (pad && pad == cur) cur = NULL;
+    if (pad && pad == cur) {
+        cur = NULL;
+        atomic_store(&in_use, false);
+    }
     pthread_mutex_unlock(&pad_lock);
 }
 
@@ -126,6 +142,7 @@ void ds_triggers_shutdown(void) {
     static const DsTriggerEffect loose[DS_TRIGGER_COUNT];
     pthread_mutex_lock(&pad_lock);
     bool sending = cur && !ended && (sent[DS_TRIGGER_L2] || sent[DS_TRIGGER_R2]) && send(cur, loose);
+    atomic_store(&in_use, false);
     ended = true;  // (before the wait: the event thread may still be running)
     pthread_mutex_unlock(&pad_lock);
     if (sending) SDL_Delay(40);  // (SDL's own thread writes it, and drops what is left when the process ends)

@@ -55,6 +55,8 @@ int main(void) {
     put32(EV_MATERIAL_A, 0xffffff80u | MATERIAL_CHAR_CONTROL);  // (only the low 6 bits count)
     put32(EV_MATERIAL_B, 0x40 | MATERIAL_WOOD);
     put(EV_VELOCITY, v, sizeof v);
+    float place[3] = {10, 20, 30};
+    for (unsigned i = 0; i < 3; i++) put(EV_MATRIX + 0xc + 0x10 * i, &place[i], 4);
     put(EV_LAND_POWER, &power, 4);
     event[EV_FLAGS] = 6;
 
@@ -64,6 +66,7 @@ int main(void) {
     assert(read_contact(at(event), &k) && k.is_link && k.type == 15 && k.limb == CONTACT_FOOT_R);
     assert(k.material_a == MATERIAL_CHAR_CONTROL && k.material_b == MATERIAL_WOOD);
     assert(fabsf(k.speed - .2f) < 1e-5f && k.land_power == 4);
+    assert(k.at[0] == 10 && k.at[1] == 20 && k.at[2] == 30);
     rt_haptic_contact(at(event));
     char want[256];
     snprintf(want, sizeof want, "[contact] 1.500 type 15 limb 0xf kind 0 flags 0x6 material 18 / 7 speed 0.200 land 4.00 climb 0"
