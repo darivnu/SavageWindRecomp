@@ -6,6 +6,7 @@
 
 #include "../hle.h"
 #include "ds_effects.h"
+#include "effects_triggers.h"
 #include "hit_side.h"
 
 // Link was seen on his feet since he last rode: the next ride is a new one. Not a time without riding, which a pause
@@ -31,8 +32,16 @@ void effects_moves_action(LinkAction a) {
 void rt_parry_hit(uint64_t link) {
     enum { FLAGS = 0xc40, DARUK = 1 << 15 };  // (1.9.0) set just before when Daruk's Protection takes the blow
     bool daruk = link >= GUEST_LO && link < GUEST_HI - FLAGS - 4 && LD32(link + FLAGS) & DARUK;
-    if (daruk) ds_effect_play(DS_EFFECT_DARUK, 1, 0);
-    else ds_effect_play(DS_EFFECT_PARRY, 1, -.4f);  // (the shield is on the left arm)
+    if (daruk) {
+        ds_effect_play(DS_EFFECT_DARUK, 1, 0);
+        return;
+    }
+    ds_effect_play(DS_EFFECT_PARRY, 1, -.4f);  // (the shield is on the left arm)
+    effects_triggers_parry();
+}
+
+void effects_moves_ride(void) {
+    if (atomic_load(&on_foot) && atomic_exchange(&on_foot, false)) ds_effect_play(DS_EFFECT_MOUNT, 1, 0);
 }
 
 // A tree comes down: Link's axe, but also a far bomb or an enemy. All of it up to 4 m and nothing from 25 m on. Its event
@@ -47,10 +56,6 @@ static void tree(const float t[3]) {
     }
     float force = known ? fminf((25 - d) / 21, 1) : 0;
     if (force > .15f) ds_effect_play(DS_EFFECT_TREE_SPLIT, force, hit_side_of(t));  // (less is hardly felt)
-}
-
-void effects_moves_ride(void) {
-    if (atomic_load(&on_foot) && atomic_exchange(&on_foot, false)) ds_effect_play(DS_EFFECT_MOUNT, 1, 0);
 }
 
 void effects_moves_contact(const HapticContact *k) {

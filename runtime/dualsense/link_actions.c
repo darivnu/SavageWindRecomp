@@ -7,6 +7,7 @@
 #include "../hle.h"
 #include "ds_effects.h"
 #include "ds_weapon.h"
+#include "effects_triggers.h"
 #include "effects_champions.h"
 #include "effects_movement.h"
 #include "effects_moves.h"
@@ -84,4 +85,5 @@ void rt_link_action(uint32_t crc, uint64_t action) {
     if (a == LINK_ACTION_COUNT) return;  // (game code from another build of the generator)
     if (ENV("SAVAGEWIND_LINK_ACTIONS")) LOG("[link_action] %.3f %s\n", (double)plat_now_ns() / 1e9, link_action_name(a));
     play_effects(a, action);
+    effects_triggers_action(a, action);
 }

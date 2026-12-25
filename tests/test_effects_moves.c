@@ -26,6 +26,9 @@ static int act(LinkAction a) { plays = 0; effects_moves_action(a); return plays;
 static int contact(unsigned type) { plays = 0; effects_moves_contact(&(HapticContact){.type = type, .at = {tree_x, 0, 0}}); return plays; }
 static int ride(int frames) { plays = 0; while (frames--) effects_moves_ride(); return plays; }
 
+static int clicks;  // (of L2)
+void effects_triggers_parry(void) { clicks++; }
+
 int main(void) {
     assert(act(LINK_ACTION_PlayerFrontRoll) == 1 && effect == DS_EFFECT_ROLL);
     assert(act(LINK_ACTION_PlayerBackJump) == 1 && effect == DS_EFFECT_HOP);
@@ -52,9 +55,9 @@ int main(void) {
     static uint32_t link[0xc44 / 4 + 1];
     uint64_t at = (uint64_t)(uintptr_t)link;
     plays = 0, link[0xc40 / 4] = ~(1u << 15);
-    rt_parry_hit(at); assert(plays == 1 && effect == DS_EFFECT_PARRY && at_side < 0);
+    rt_parry_hit(at); assert(clicks == 1 && plays == 1 && effect == DS_EFFECT_PARRY && at_side < 0);
     link[0xc40 / 4] = 1u << 15;
-    rt_parry_hit(at); assert(plays == 2 && effect == DS_EFFECT_DARUK && at_side == 0);
+    rt_parry_hit(at); assert(clicks == 1 && plays == 2 && effect == DS_EFFECT_DARUK && at_side == 0);
     rt_parry_hit(0); assert(plays == 3 && effect == DS_EFFECT_PARRY);
 
     // A tree: by how far it is, and nothing from an unknown place.
