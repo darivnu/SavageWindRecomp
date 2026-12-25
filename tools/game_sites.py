@@ -512,6 +512,9 @@ SITES = [
          'bd400120 b9184d14 bd184500 bd184900 f9402e69 f9400668 bd400120 b9185914', 0),
     Site('just_avoid_time_back_jump', 'code',
          'bd400120 b9184d14 bd184500 bd184900 f9402269 f9400668 bd400120 b9185914', 0),
+    # the start of one of Link's actions (tools/patches.py _link_action_enter; runtime/dualsense/link_actions.c). By
+    # pattern only: not in KNOWN on purpose, so code that changed is left alone instead of patched at an old address.
+    Site('link_action_enter', 'code', 'a9be7bfd f9000bf3 910003fd aa0003f3 3900701f f9400400 f940d008 b4000008/ff00001f', 0),
     # Perfect guard window (runtime/assists.c rt_guard_just_window): PlayerGuardJust::enter_ resets the window's frame
     # count, ::calc_ ticks it every frame, and the action's TypeIndex 14 branch asks whether the widened window still
     # runs.
@@ -932,6 +935,7 @@ OPTIONAL_GROUPS = [
     ('link_life_store', 'link_life_tick'),
     ('stamina_store',),
     ('just_avoid_time_side_step', 'just_avoid_time_back_jump'),  # (Perfect dodge window: without both, the setting does nothing)
+    ('link_action_enter',),  # (haptic effects of Link's actions: without it those effects do not play)
     ('guard_just_enter', 'guard_just_calc', 'guard_just_window'),  # (Perfect guard window: without all three, the setting does nothing)
     ('guard_just_read',),  # (Perfect guard window's independent part: without it, the window ends with the action's animation)
     ('sprint_cost', 'sprint_press_cost', 'battle_info_field', 'battle_info_b', 'battle_info_c'),  # (Cheats > Free sprint: without them it does nothing)

@@ -11,6 +11,8 @@ The Link's Awakening patches this file held in LASRecomp are kept in the archive
 (reference/LASRecomp/tools/patches.py) as more examples of the pattern.
 """
 import struct
+import sys
+import zlib
 
 from game_sites import adrp_page, sext
 from lifter import emit_asm_batch
@@ -1695,6 +1697,109 @@ def _just_avoid_time(gen, a):
             f'  /* {a:#x}: ldr s0, [x9] (JustAvoidTime: Perfect dodge window) */')
 
 
+# Link's actions (runtime/dualsense/link_actions.c rt_link_action): the function that the enter_ of nearly every action
+# of his AI program calls first (1.9.0 0x7000c64d84; x0 the action, its actor at +8). The runtime is only told which
+# action starts: nothing the game sees changes. The action's class is its vtable, and the vtables are found here, by
+# name, while the code is generated: the game keeps a table of {CRC32 of the class name, function that makes one}, that
+# function calls the constructor, and the constructor stores the vtable (enter_ is its 13th function). Names whose
+# class isn't found that way, or whose enter_ doesn't come through here, are left out with a note.
+LINK_ACTIONS = tuple('''
+    PlayerAtnMove PlayerAtnWait PlayerBackJump PlayerBackJumpLand PlayerBeetleSubject PlayerBindSheikPad PlayerBow
+    PlayerCleaningAround PlayerClimbRest PlayerControl PlayerCutAfterJump PlayerCutAfterJust PlayerCutDash
+    PlayerCutFall PlayerCutHorseJump PlayerCutHorseJumpLand PlayerCutNormal PlayerCutReverse PlayerCutTurn
+    PlayerCutTurnLSword PlayerDamage PlayerDead PlayerDeadWait PlayerDemoAirWait PlayerDemoWait
+    PlayerDestinationTurn PlayerDestinationTurnRefActor PlayerDisplayWait PlayerDiveMove PlayerDoorPullOpen
+    PlayerDoorPushOpen PlayerDrown PlayerElectric PlayerEquipHaveMasterSword PlayerEventStartWait PlayerFall
+    PlayerFrontRoll PlayerGrabPut PlayerGrabReady PlayerGrabStand PlayerGrabThrow PlayerGrabUp PlayerGrabUpAnmStop
+    PlayerGrabWait PlayerGuardBreak PlayerGuardJust PlayerGuardJustFall PlayerGuardSlip PlayerHangWallCatch
+    PlayerHell PlayerHellNoFade PlayerHellStartWait PlayerHide PlayerHoldUpDRC PlayerHorseGetOff
+    PlayerHorseGetOffInDemo PlayerHorseJump PlayerIce PlayerIceBlockRemove PlayerIceBreak PlayerIceGrabReady
+    PlayerJump PlayerLadderDownEnd PlayerLadderDownStart PlayerLadderJump PlayerLadderJumpLand PlayerLadderMove
+    PlayerLadderToClimb PlayerLadderUpEnd PlayerLadderUpStart PlayerLand PlayerLandDamage PlayerLargeDamage
+    PlayerLargeDamageUp PlayerLaunch PlayerLookAtObject PlayerLookAtObjectNow PlayerLookAtTheFront
+    PlayerMagnetSubject PlayerMasterSwordEquip PlayerMiddleDamage PlayerMove PlayerPullSword
+    PlayerPullSwordFirstFail PlayerRemainsBlow PlayerRequestRecreateDyeArmor PlayerRideJump PlayerSelfCamera
+    PlayerShieldRideMove PlayerShock PlayerSideStep PlayerSideStepLand PlayerSitEnd PlayerSitStart PlayerSitWait
+    PlayerSkin PlayerSleep PlayerSlide PlayerSlideLand PlayerSpAttack PlayerSquatDamage PlayerSquatMove
+    PlayerSquatWait PlayerStainCarryWait PlayerStainWait PlayerStepAttack PlayerStepGuardJust PlayerStepMove
+    PlayerStopInAir PlayerSubjectWait PlayerSuperBlow PlayerSuperJump PlayerSuperJumpCharge PlayerSwimDamage
+    PlayerSwimDash PlayerSwimJump PlayerSwimLand PlayerSwimMove PlayerSwimSpinAttack PlayerSwimWait
+    PlayerSwitchHang PlayerTalk PlayerTreeClimb PlayerTurnInner PlayerUnbindSheikPad PlayerWait PlayerWakeBoard
+    PlayerWakeBoardEnd PlayerWakeBoardGoal PlayerWakeBoardReady PlayerWallDashUp PlayerWallJump PlayerWallSlip
+    PlayerWarp PlayerWaterDivingJump PlayerWaterFall PlayerWaterFallJump PlayerWeaponThrow PlayerZoraJump
+    PlayerZoraRide
+'''.split())
+ACTION_ENTER_SLOT = 12
+
+
+def _stored_vtable(gen, fn, rel, enter_ok):
+    """The last vtable that a constructor stores at the start of its object (a base's own comes before it)."""
+    regs, out = {}, None
+    for i in range(80):
+        a = fn + 4 * i
+        w = _word(gen, a)
+        rd, rn = w & 31, w >> 5 & 31
+        if w == 0xd65f03c0:  # ret
+            break
+        if w & 0x9f000000 == 0x90000000:  # adrp
+            regs[rd] = adrp_page(w, a)
+        elif w & 0xffc00000 == 0x91000000 and rn in regs:  # add xd, xn, #imm
+            regs[rd] = regs[rn] + (w >> 10 & 0xfff)
+        elif w & 0xffc00000 == 0xf9400000 and rn in regs:  # ldr xd, [xn, #imm] (a GOT entry)
+            regs[rd] = rel.get(regs[rn] + (w >> 10 & 0xfff) * 8, 0)
+        # str xd, [xn] / str xd, [xn], #imm / stp xd, x, [xn]
+        elif w & 0xfffffc00 == 0xf9000000 or w & 0xffe00c00 == 0xf8000400 or w & 0xffff8000 == 0xa9000000:
+            if enter_ok(regs.get(rd, 0)):
+                out = regs[rd]
+    return out
+
+
+def link_action_vtables(gen, enter):
+    """{action name: vtable} of the LINK_ACTIONS whose enter_ calls the function at `enter`."""
+    img, base = gen.nso.image, gen.base
+    rel = {base + o: base + add for o, kind, _, add in gen.nso.relocs if kind == 1027}  # R_AARCH64_RELATIVE
+
+    def bl_target(a):
+        w = _word(gen, a)
+        return a + sext(w & 0x3FFFFFF, 26) * 4 if w >> 26 in (0x25, 0x05) else None
+
+    def enter_ok(vtable):
+        fn = rel.get(vtable + 8 * ACTION_ENTER_SLOT, 0)
+        return gen.in_text(fn)
+
+    ends = dict(gen.fdes)
+    out = {}
+    for name in LINK_ACTIONS:
+        key = struct.pack('<I', zlib.crc32(name.encode()))
+        at = img.find(key, gen.nso.data[0])
+        while at >= 0 and name not in out:
+            make = rel.get(base + at + 8, 0) if at % 8 == 0 else 0
+            if gen.in_text(make):
+                for a in range(make, ends.get(make, make + 0x40), 4):
+                    vt = _stored_vtable(gen, bl_target(a), rel, enter_ok) if gen.in_text(bl_target(a) or 0) else None
+                    if vt is None:
+                        continue
+                    fn = rel[vt + 8 * ACTION_ENTER_SLOT]
+                    if fn == enter or any(bl_target(b) == enter for b in range(fn, ends.get(fn, fn), 4)):
+                        out[name] = vt
+                    break
+            at = img.find(key, at + 1)
+    return out
+
+
+def _link_action_enter(gen, a):
+    assert _word(gen, a) == 0xa9be7bfd, hex(_word(gen, a))  # stp x29, x30, [sp, #-0x20]!
+    found = link_action_vtables(gen, a)
+    missing = [n for n in LINK_ACTIONS if n not in found]
+    if missing:
+        print(f'link_action_enter: classes not found: {", ".join(missing)}', file=sys.stderr)
+    cases = ' '.join(f'case {vt:#x}ull: k = {zlib.crc32(n.encode()):#x}u; break;' for n, vt in found.items())
+    return ('{ extern void rt_link_action(uint32_t, uint64_t); uint32_t k = 0; '
+            f'switch (LD64(c->x[0])) {{ {cases} default: break; }} if (k) rt_link_action(k, c->x[0]); '
+            'uint64_t ea = c->sp - 0x20; ST64(ea, c->x[29]); ST64(ea + 8, c->x[30]); c->sp = ea; }'
+            f'  /* {a:#x}: stp x29, x30, [sp, #-0x20]! (one of Link\'s actions starts) */')
+
+
 # Perfect guard window: PlayerGuardJust::enter_ resets the window's frame count and ::calc_ ticks it every frame; only
 # the action's TypeIndex 14 branch is taken over, not the TypeIndex 3 attack check in the same action.
 def _guard_just_begin(gen, a):
@@ -2398,6 +2503,7 @@ PATCHES = {
     'stamina_store': _stamina,
     'just_avoid_time_side_step': _just_avoid_time,
     'just_avoid_time_back_jump': _just_avoid_time,
+    'link_action_enter': _link_action_enter,
     'guard_just_enter': _guard_just_begin,
     'guard_just_calc': _guard_just_tick,
     'guard_just_window': _guard_just_window,
