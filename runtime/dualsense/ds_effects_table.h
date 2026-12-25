@@ -11,7 +11,12 @@
 // Each zone keeps to its own block.
 
 // Sword and other weapons
-X(SWORD_HIT,     HIT,   90,  55, 0.15f, 0.90f,  1,  25,  70, 60)
+X(HIT_SWORD,     HIT,   95,  60, 0.15f, 0.80f,  1,  20,  60, 60)
+X(HIT_LSWORD,    HIT,   75,  45, 0.20f, 1.00f,  1,  40, 110, 60)
+X(HIT_SPEAR,     HIT,  120,  80, 0.10f, 0.70f,  1,  12,  45, 60)
+X(SWING_SWORD,   HIT,   95, 140, 0.55f, 0.22f, 45,  15,  60, 80)
+X(SWING_LSWORD,  HIT,   60,  95, 0.55f, 0.38f, 140, 40, 130, 80)
+X(SWING_SPEAR,   HIT,  120, 160, 0.40f, 0.20f, 30,  10,  45, 80)
 X(WEAPON_BREAK,  HIT,  130,  45, 0.60f, 1.00f,  1,  40, 180, 500)
 
 // Combat taken, shield, bow, explosions

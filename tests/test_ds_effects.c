@@ -44,14 +44,14 @@ static bool near(float a, float b, float tol) { return fabsf(a - b) <= tol; }
 
 static void *hammer(void *arg) {
     for (int i = 0; i < 200000; i++) {
-        if (i & 1) ds_effect_play(DS_EFFECT_SWORD_HIT, .5f, (float)(intptr_t)arg);
-        else ds_effect_hold(DS_EFFECT_SWORD_HIT, .5f, (float)(intptr_t)arg, 1);
+        if (i & 1) ds_effect_play(DS_EFFECT_HIT_SWORD, .5f, (float)(intptr_t)arg);
+        else ds_effect_hold(DS_EFFECT_HIT_SWORD, .5f, (float)(intptr_t)arg, 1);
     }
     return NULL;
 }
 
 int main(void) {
-    const DsEffect hit = DS_EFFECT_SWORD_HIT;
+    const DsEffect hit = DS_EFFECT_HIT_SWORD;
     const float amp = table[hit].amp;
     const int len = length(hit), gap = (int)table[hit].gap;
 
