@@ -52,6 +52,11 @@ responden más entre 40 y 120 Hz.
 
 Los dos suenan más en el lado derecho, la mano de la cuerda.
 
+## Explosiones
+
+`runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
+`EXPLOSION` suena entera a 4 m o menos de Link, baja con la distancia y desaparece a los 50 m.
+
 ## Ajustes (solo en `savagewind.ini`)
 
 | Clave | Por defecto | Qué es |

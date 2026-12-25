@@ -1910,6 +1910,16 @@ def _bow_shoot(gen, a):
             f'  /* {a:#x}: mov x19, x0 (Link shoots his bow) */')
 
 
+# Explosions (runtime/dualsense/effects_explosion.c): the enter_ of the two actions that blow something up, BombExplode
+# (remote bombs and barrels, 1.9.0 0x700060af30) and Explode (bomb arrows, 0x7000654eec), where they keep x0, the
+# action; its actor, what blows up, is at +8. The runtime reads where it is; nothing of the game changes.
+def _explosion(gen, a):
+    w = _word(gen, a)
+    assert w & 0xffffffe0 == 0xaa0003e0 and w & 31 in (19, 20), hex(w)  # mov x19 / x20, x0
+    return (f'{{ extern void rt_explosion(uint64_t); rt_explosion(c->x[0]); c->x[{w & 31}] = c->x[0]; }}'
+            f'  /* {a:#x}: mov x{w & 31}, x0 (something blows up) */')
+
+
 # DualSense haptic contacts (runtime/dualsense/haptic_contacts.c): every contact event of the game (a step, a landing,
 # a weapon's hit) goes through one function (1.9.0 0x70011f1ab4; x1 the event), which plays its sound and particles.
 # The runtime reads the event there; nothing of the game changes.
@@ -2525,6 +2535,8 @@ PATCHES = {
     'just_avoid_time_side_step': _just_avoid_time,
     'just_avoid_time_back_jump': _just_avoid_time,
     'link_action_enter': _link_action_enter,
+    'explosion_bomb': _explosion,
+    'explosion_arrow': _explosion,
     'bow_draw': _bow_draw,
     'bow_shoot': _bow_shoot,
     'guard_just_enter': _guard_just_begin,

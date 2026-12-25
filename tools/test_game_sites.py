@@ -226,8 +226,10 @@ def main():
         check(False, 'enemy regeneration: a changed branch accepted')
     except AssertionError:
         check(True, 'enemy regeneration: a changed branch refused')
-    # The haptic hooks on Link's bow: the runtime is told, and the game's own instruction still runs
+    # The haptic hooks on Link's bow and on explosions: the runtime is told, and the game's own instruction still runs
     for name, word, call, own in (('bow_draw', adrp(8, BASE, 0x7001e32000), 'rt_bow_draw((uint32_t)c->v[0])', 'c->x[8] = 0x7001e32000ull;'),
+                                  ('explosion_bomb', 0xaa0003f3, 'rt_explosion(c->x[0])', 'c->x[19] = c->x[0];'),
+                                  ('explosion_arrow', 0xaa0003f4, 'rt_explosion(c->x[0])', 'c->x[20] = c->x[0];'),
                                   ('bow_shoot', 0xaa0003f3, 'rt_bow_shoot()', 'c->x[19] = c->x[0];')):
         g = SimpleNamespace(base=BASE, nso=SimpleNamespace(image=struct.pack('<I', word)))
         code = patches.PATCHES[name](g, BASE)

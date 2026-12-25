@@ -95,6 +95,7 @@
     X(pouch_lock)             /* native recursive inventory mutex */ \
     X(pouch_unlock)           \
     X(pouch_item_remove)      /* remove one unequipped item by actor name */ \
+    X(explosion_bomb)         /* something blows up (runtime/dualsense/effects_explosion.c) */ \
     X(bow_draw)               /* how far Link's bow is drawn (runtime/dualsense/effects_bow.c) */ \
     X(link_action_enter)      /* one of Link's actions starts (runtime/dualsense/link_actions.c) */ \
     X(haptic_contact)         /* a contact event: a step, a landing, a hit (runtime/dualsense/haptic_contacts.c) */ \
