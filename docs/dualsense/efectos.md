@@ -78,6 +78,14 @@ Los dos suenan más en el lado derecho, la mano de la cuerda.
 
 La carga a caballo va por otro código del juego y no suena.
 
+## Láser de Guardián
+
+`runtime/dualsense/effects_guardian.c`, con dos enganches en la mira que comparten los Guardianes (no los pequeños):
+
+- `BEAM_AIM`: pulsos mientras apunta a Link, por el lado desde el que apunta. Se aceleran de 0,45 a 0,13 s y ganan
+  fuerza según se fija la mira y se acerca el disparo, unos 5 s después de empezar.
+- `BEAM_FIRE`: el disparo. El impacto suena aparte, como daño o como explosión.
+
 ## Explosiones
 
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
