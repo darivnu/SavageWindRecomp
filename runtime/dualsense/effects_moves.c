@@ -1,11 +1,19 @@
 // The haptic effects of Link's moves and Stasis (effects_moves.h). What each one feels like: ds_effects_table.h.
 #include "effects_moves.h"
 
+#include <stdatomic.h>
+
 #include "../hle.h"
 #include "ds_effects.h"
 
+// Link was seen on his feet since he last rode: the next ride is a new one. Not a time without riding, which a pause
+// menu gives too.
+static atomic_bool on_foot;
+RT_ON_RESET(effects_moves_reset) { atomic_store(&on_foot, false); }
+
 void effects_moves_action(LinkAction a) {
     switch (a) {
+    case LINK_ACTION_PlayerWait: case LINK_ACTION_PlayerMove: atomic_store(&on_foot, true); break;
     case LINK_ACTION_PlayerFrontRoll: ds_effect_play(DS_EFFECT_ROLL, 1, 0); break;
     // (the plain jump, PlayerJump, plays nothing: its landing already does)
     case LINK_ACTION_PlayerBackJump: case LINK_ACTION_PlayerSideStep: ds_effect_play(DS_EFFECT_HOP, 1, 0); break;
@@ -23,6 +31,10 @@ void rt_parry_hit(uint64_t link) {
     bool daruk = link >= GUEST_LO && link < GUEST_HI - FLAGS - 4 && LD32(link + FLAGS) & DARUK;
     if (daruk) ds_effect_play(DS_EFFECT_DARUK, 1, 0);
     else ds_effect_play(DS_EFFECT_PARRY, 1, -.4f);  // (the shield is on the left arm)
+}
+
+void effects_moves_ride(void) {
+    if (atomic_load(&on_foot) && atomic_exchange(&on_foot, false)) ds_effect_play(DS_EFFECT_MOUNT, 1, 0);
 }
 
 void effects_moves_contact(const HapticContact *k) {
