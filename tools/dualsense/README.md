@@ -73,6 +73,7 @@ Plays 0.8 s of 120 Hz at 0.8 on channel 3, channel 4 and both, after one of thes
 | `rumble-restore00` | the same, then `SDL_SendGamepadEffect` with every enable bit at 0 |
 | `rumble-held` | rumble `0x0100` active during all the tones |
 | `interrupt` | 200 ms of rumble in the middle of a 3.5 s tone, to time the recovery |
+| `triggers` | trigger effects sent every 50 ms for one second in the middle of the same tone, as the game does while a bow is drawn |
 
 ## Build
 
@@ -177,6 +178,10 @@ Three runs per case, each in its own process:
 - **No, it does not stick.** After `0, 0` audio haptics come back on their own. In `interrupt` the tone is back within about 60 ms (read in 40 ms windows, 3 of 3 runs). No extra report is needed.
 - Case c cannot isolate what the previous process left behind: SDL sends reports with the rumble bits clear when it opens the controller.
 - Not tested: whether a `0x01` report brings audio back while a rumble is still active.
+
+### Do trigger effects turn audio haptics off?
+
+No. macOS, USB, firmware 0x0630, one run of `tone triggers`: 3.60 m/s² before, 3.57 while 20 effects are sent and 3.55 after, against 0.02 in silence. Those reports set only the two trigger bits (`ucEnableBits1 = 0x0c`).
 
 ### Response by frequency and amplitude
 

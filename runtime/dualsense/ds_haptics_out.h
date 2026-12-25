@@ -38,6 +38,7 @@ DsHapticsState ds_haptics_pad_state(int vibration_mode, DsHapticsPad pad);
 // case; Windows calls it "Speakers (DualSense Wireless Controller)") and it has exactly 4 channels.
 bool ds_haptics_device_matches(const char *name, int channels);
 const char *ds_haptics_state_text(DsHapticsState s);
+bool ds_haptics_is_dualsense(SDL_Gamepad *pad);  // (or a DualSense Edge)
 
 // Opens, keeps or closes the haptics stream for pad (NULL: none) and the current settings; cheap enough to call on
 // every event (device lists are read at most every second or two). true: the haptics play this pad's vibration, so
