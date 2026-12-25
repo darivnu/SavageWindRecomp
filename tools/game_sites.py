@@ -574,6 +574,10 @@ SITES = [
     Site('camera_leave', 'code',
          '94000000/fc000000 14000000/fc000000 90000008/9f00001f 91000108/ffc003ff f9400100 14000000/fc000000 '
          'a9be7bfd f9000bf3 910003fd aa0003f3 f9400400 94000000/fc000000 37000000/fff8001f 94000000/fc000000', 4),
+    # a perfect guard that lands (tools/patches.py _parry_hit; runtime/dualsense/effects_moves.c), where it keeps x0, Link.
+    # By pattern only, as the other haptic hooks.
+    Site('parry_hit', 'code', 'aa0003f3 2a1f03e0 94000000/fc000000 aa1303e0 94000000/fc000000 b4000120 52825008 8b080274 '
+         'f9400008 f9409108 d63f0100', 0),
     # PlayerParashawlGlide's update, every frame Link glides (tools/patches.py _glide_tick; runtime/dualsense/
     # effects_movement.c). By pattern only, as the other haptic hooks.
     Site('glide_tick', 'code', 'd10103ff a9017bfd f90013f5 a9034ff4 910043fd aa0003f3 94000000/fc000000 f9400674 '
@@ -962,6 +966,7 @@ OPTIONAL_GROUPS = [
     ('sprint_cost', 'sprint_press_cost', 'battle_info_field', 'battle_info_b', 'battle_info_c'),  # (Cheats > Free sprint: without them it does nothing)
     ('camera_squat_idle', 'camera_enter_start', 'camera_exit_finished', 'camera_exit_active', 'camera_leave'),
     ('horse_crash', 'horse_stop_check'),  # (Cheats > Improved horse controls' stops: without them it does nothing)
+    ('parry_hit',),  # (DualSense effect of a perfect guard: without it it stays silent)
     ('glide_tick',),  # (DualSense effects of the paraglider: without it they stay silent)
     ('swim_tick',),  # (DualSense effects of swimming, of shield surfing and of the Master Cycle: without them they stay silent)
     ('surf_tick',),

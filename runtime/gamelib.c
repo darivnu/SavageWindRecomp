@@ -374,6 +374,8 @@ bool gamelib_load(const char *game_dir, char *why, size_t why_size) {
                     LOG("[gamelib] not recognized in this game code:%s%s%s: their haptic effects stay off\n",
                         g_site.swim_tick ? "" : " swimming", g_site.surf_tick ? "" : " shield surfing",
                         g_site.cycle_tick ? "" : " the Master Cycle");
+                if (!g_site.parry_hit)
+                    LOG("[gamelib] the perfect guard was not recognized in this game code: its haptic effect stays off\n");
                 if (!g_site.haptic_contact)
                     LOG("[gamelib] contact events were not recognized in this game code: their haptic effects stay off\n");
                 text_huge(g_tables, getenv("SAVAGEWIND_GAME_TEXT_HUGE"), c[i]);

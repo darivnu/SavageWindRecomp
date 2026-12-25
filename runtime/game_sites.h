@@ -102,6 +102,7 @@
     X(swim_tick)              /* Link swims, every frame (the same file) */ \
     X(surf_tick)              /* he surfs on his shield */ \
     X(cycle_tick)             /* he rides the Master Cycle Zero */ \
+    X(parry_hit)              /* a blow is parried (runtime/dualsense/effects_moves.c) */ \
     X(haptic_contact)         /* a contact event: a step, a landing, a hit (runtime/dualsense/haptic_contacts.c) */ \
     X(stamp_icon)             /* a marker gets an icon of the map screen, or none (marker, icon) */ \
     X(stamp_add)              /* a marker of the save goes on the map (map, icon, position) */ \
