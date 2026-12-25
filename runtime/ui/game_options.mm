@@ -1578,30 +1578,14 @@ void build_items(void) {
                             RUMBLE_STRENGTH_DEFAULT_INDEX);
     it_rumble.value_off = [](const Item &, int) { return !g_settings.rumble; };
     v.push_back(it_rumble);
-    // a USB DualSense's haptic actuators play the game's HD rumble (runtime/dualsense/ds_haptics_out.c); what is in
-    // use now goes in the description
-    Item it_vib_mode = choice(P_CONTROLS, "Vibration mode", "Classic: the controller's motors.",
+    // a USB DualSense's haptic actuators play the game's HD rumble (runtime/dualsense/ds_haptics_out.c). This screen's
+    // help line holds some 80 characters, has no percent sign, and is read only as the cursor comes to the row: short
+    // texts here and below, and not what is in use now, which the F1 menu says (menu.mm)
+    Item it_vib_mode = choice(P_CONTROLS, "Vibration mode", "Classic: the motors. Haptics: a DualSense connected by USB.",
                               [](const Item &) { return N(k_vibration_mode); },
                               [](const Item &, int x) { return tr(k_vibration_mode[x]); },
                               [](const Item &) { return g_settings.vibration_mode; },
                               [](const Item &, int x) { g_settings.vibration_mode = x; }, VIBRATION_MODE_HAPTICS);
-    // (this screen's help line holds some 80 characters and has no percent sign: short texts here and below; the F1 menu,
-    // menu.mm, has the long ones)
-    it_vib_mode.desc_fn = [](const Item &) {
-        static char buf[256];
-        const char *now = "";
-        switch (ds_haptics_out_state()) {  // (ds_haptics_out_status in a few words)
-        case DS_HAPTICS_OFF_SETTING: now = tr("Motors: Classic mode"); break;
-        case DS_HAPTICS_OFF_NO_PAD: now = tr("No controller"); break;
-        case DS_HAPTICS_OFF_NOT_DUALSENSE: now = tr("Motors: not a DualSense"); break;
-        case DS_HAPTICS_OFF_BLUETOOTH: now = tr("Motors: controller on Bluetooth"); break;
-        case DS_HAPTICS_OFF_NO_ENDPOINT: now = tr("Motors: no haptics audio device"); break;
-        case DS_HAPTICS_OFF_OPEN_FAILED: now = tr("Motors: the haptics audio did not open"); break;
-        case DS_HAPTICS_ON: now = tr("DualSense haptics"); break;
-        }
-        snprintf(buf, sizeof buf, "%s %s", tr("Now:"), now);
-        return (const char *)buf;
-    };
     it_vib_mode.value_off = [](const Item &, int) { return !g_settings.rumble; };
     v.push_back(it_vib_mode);
     Item it_haptics = choice(P_CONTROLS, "Haptics strength", "DualSense haptics only.",
@@ -2617,22 +2601,6 @@ void mark_grey_rows(uint64_t screen) {
     }
 }
 
-// Vibration mode's help says what vibrates now, and that follows a change (of the mode, or of the controller) a moment
-// later, on the event thread: its row again once it has.
-void vibration_now_tick(uint64_t screen) {
-    static int shown = -1;
-    int now = ds_haptics_out_state();
-    if (g_cur_page != P_CONTROLS || now == shown || !screen) return;
-    shown = now;
-    int n = (int)rd32(screen + g_site.opt_screen_rows);
-    uint64_t rows = rd64(screen + g_site.opt_screen_rows + 8);
-    for (int i = 0; i < n && i < 64 && rows; i++) {
-        uint64_t r = rd64(rows + 8 * i);
-        const Item *it = item_of_row(r);
-        if (it && !strcmp(it->title, "Vibration mode")) g_dirty.push_back(r);
-    }
-}
-
 // Only the binding rows of these two slots (the one just bound and the one it swapped with): a page of ~55 rows
 // redrawn one per frame took two seconds to show the new key
 void mark_bind_rows(uint64_t screen, int slot, int other) {
@@ -3190,7 +3158,6 @@ extern "C" uint64_t rt_opt_tick(uint64_t screen) {
         mark_bind_rows(screen, cap_slot_was, other);
     }
     if (g_size_redraw.exchange(false) && g_size_row) g_dirty.push_back(g_size_row);
-    vibration_now_tick(screen);
     if (!game_options_input_hold() && !menu_size_list_up()) pc_cursor_options_tick(screen);  // (the list has the pointer)
     two_band_refresh(screen);
     if (g_dirty.empty()) return 0;
