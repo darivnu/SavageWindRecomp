@@ -122,6 +122,14 @@ static void pull(int frames, float peak[4]) {
         for (int i = frames / 2; i < frames; i++) peak[c] = fmaxf(peak[c], fabsf(pcm[i * 4 + c]));
     }
 }
+static void set_haptics_test(bool on) {
+#ifdef _WIN32  // (setenv is POSIX)
+    _putenv_s("SAVAGEWIND_HAPTICS_TEST", on ? "1" : "");
+#else
+    if (on) setenv("SAVAGEWIND_HAPTICS_TEST", "1", 1);
+    else unsetenv("SAVAGEWIND_HAPTICS_TEST");
+#endif
+}
 static bool near(float a, float b) { return fabsf(a - b) < .01f; }
 
 // Unrelated HID / settings dependencies. Keep the returned vibration object callable.
@@ -425,6 +433,20 @@ int main(void) {
     vibration_send(right, &(VibrationValue){.5f, 80, 0, 320});
     vibration_send(left, &(VibrationValue){.5f, 80, 0, 320});
     pull(4800, pk); assert(near(pk[2], .25f) && near(pk[3], .1f));  // (the right side at .4)
+
+    // SAVAGEWIND_HAPTICS_TEST: a pulse on the left actuator, then on the right, whatever the strength; then the game's.
+    vibration_pad_closed(ds_pad);
+    set_haptics_test(true);
+    g_settings.haptics_strength = 0;
+    now += 3000; update_sync(ds_pad, true);
+    pull(24000, pk); assert(pk[2] == 0 && pk[3] == 0);  // (a wait: the actuators settle)
+    pull(14400, pk); assert(pk[0] == 0 && pk[1] == 0 && pk[2] > .9f && pk[2] <= 1 && pk[3] == 0);
+    pull(9600, pk); assert(pk[2] == 0 && pk[3] == 0);
+    pull(14400, pk); assert(pk[0] == 0 && pk[1] == 0 && pk[2] == 0 && pk[3] > .9f && pk[3] <= 1);
+    pull(9600, pk); assert(pk[2] == 0 && pk[3] == 0);
+    g_settings.haptics_strength = 100; update_sync(ds_pad, true);
+    pull(4800, pk); assert(near(pk[2], .25f) && near(pk[3], .1f));
+    set_haptics_test(false);
 
     // Switching to another controller closes the DualSense's stream; that one gets the motors.
     update_sync(pad, true);

@@ -220,6 +220,11 @@ Bluetooth…)»).
 Una línea `mode:` por cada cambio de estado o de mando. `SAVAGEWIND_VIBRATION=1` sigue registrando los valores del
 juego (`[vibration] handle …`).
 
+`SAVAGEWIND_HAPTICS_TEST=1`: cada vez que se abre el dispositivo, medio segundo después suena un pulso de 60 Hz a plena
+escala y 0,3 s en el actuador izquierdo y luego otro en el derecho. No pasa por ninguna ganancia: si no se nota, el
+problema está en la salida, no en la señal del juego. En macOS el volumen del dispositivo no atenúa los canales 3 y 4
+(medido con el acelerómetro el 25-12-2026: a 0 y a 1 vibra igual).
+
 ### Tests de la integración
 
 ```sh
