@@ -37,6 +37,7 @@ Settings g_settings = {
     .rumble_strength = RUMBLE_STRENGTH_DEFAULT,
     .vibration_mode = VIBRATION_MODE_HAPTICS,
     .haptics_strength = HAPTICS_STRENGTH_DEFAULT,
+    .haptics_effects = true, .haptics_steps = 100,
     .haptics_map = {HAPTICS_MAP_LEFT_DEFAULT, HAPTICS_MAP_RIGHT_DEFAULT},
     .haptics_low_gain = 1, .haptics_high_gain = 1, .haptics_low_freq_scale = 1, .haptics_side_gain = {1, 1},
     .freecam_sticks = true,
@@ -562,6 +563,8 @@ void settings_load(void) {
             else if (!strcmp(val, "haptics")) g_settings.vibration_mode = VIBRATION_MODE_HAPTICS;
         }
         else if (!strcmp(key, "haptics_strength")) g_settings.haptics_strength = atoi(val);
+        else if (!strcmp(key, "haptics_effects")) g_settings.haptics_effects = atoi(val) != 0;
+        else if (!strcmp(key, "haptics_steps")) g_settings.haptics_steps = atoi(val);
         else if (!strcmp(key, "haptics_low_gain")) g_settings.haptics_low_gain = (float)atof(val);
         else if (!strcmp(key, "haptics_high_gain")) g_settings.haptics_high_gain = (float)atof(val);
         else if (!strcmp(key, "haptics_low_freq_scale")) g_settings.haptics_low_freq_scale = (float)atof(val);
@@ -1055,6 +1058,7 @@ void settings_load(void) {
     g_settings.menu_text_size = CLAMP(g_settings.menu_text_size, 80, 150);
     g_settings.rumble_strength = CLAMP(g_settings.rumble_strength, RUMBLE_STRENGTH_MIN, RUMBLE_STRENGTH_MAX);
     g_settings.haptics_strength = CLAMP(g_settings.haptics_strength, HAPTICS_STRENGTH_MIN, HAPTICS_STRENGTH_MAX);
+    g_settings.haptics_steps = CLAMP(g_settings.haptics_steps, 0, 100);
     g_settings.weapon_wear = CLAMP(g_settings.weapon_wear, WEAPON_WEAR_MIN, WEAPON_WEAR_MAX);
     if (g_settings.no_weapon_wear) g_settings.weapon_wear = 0;  // (Unbreakable weapons is Weapon wear's Fairy, 0x)
     if (g_settings.perfect_dodge_window < 100 || g_settings.perfect_dodge_window > PERFECT_DODGE_WINDOW_MAX)
@@ -1148,6 +1152,8 @@ bool settings_save_to(const char *path) {
     fprintf(f, "vibration_mode = %s\n", g_settings.vibration_mode == VIBRATION_MODE_CLASSIC ? "classic" : "haptics");
     fprintf(f, "haptics_strength = %d\n", g_settings.haptics_strength);
     fprintf(f, "haptics_channel_map = %d,%d\n", g_settings.haptics_map[0], g_settings.haptics_map[1]);
+    fprintf(f, "haptics_effects = %d\n", g_settings.haptics_effects);
+    fprintf(f, "haptics_steps = %d\n", g_settings.haptics_steps);
     fprintf(f, "haptics_low_gain = %g\n", g_settings.haptics_low_gain);
     fprintf(f, "haptics_high_gain = %g\n", g_settings.haptics_high_gain);
     fprintf(f, "haptics_low_freq_scale = %g\n", g_settings.haptics_low_freq_scale);

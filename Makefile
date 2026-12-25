@@ -85,6 +85,7 @@ RT_SRC   := $(filter-out runtime/control.c runtime/control_game.c,$(wildcard run
             runtime/control.c runtime/control_game.c $(wildcard runtime/hle/*.c) $(wildcard runtime/services/*.c) \
             $(wildcard runtime/nvn/*.c) $(wildcard runtime/nvn/maxwell/*.c) runtime/platform/$(PLATFORM).c
 RT_SRC   += runtime/dualsense/hd_haptics.c runtime/dualsense/ds_haptics_out.c  # (DualSense haptics output)
+RT_SRC   += runtime/dualsense/ds_effects.c  # (our own haptic effects)
 RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects of Link's actions)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
@@ -731,10 +732,11 @@ test-sheikah-cursor: $(B)/test_sheikah_cursor
 
 $(B)/test_vibration: tools/test_vibration.c runtime/hle/vibration.c runtime/vibration.h runtime/settings.h runtime/services/hid_set.c \
                      runtime/dualsense/ds_haptics_out.c runtime/dualsense/ds_haptics_out.h runtime/dualsense/hd_haptics.c runtime/dualsense/hd_haptics.h \
-                     runtime/dualsense/vib_capture.c runtime/dualsense/vib_capture.h
+                     runtime/dualsense/vib_capture.c runtime/dualsense/vib_capture.h \
+                     runtime/dualsense/ds_effects.c runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h
 	@mkdir -p $(B)
 	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ tools/test_vibration.c runtime/dualsense/hd_haptics.c \
-	    runtime/dualsense/vib_capture.c -lpthread -lm
+	    runtime/dualsense/vib_capture.c runtime/dualsense/ds_effects.c -lpthread -lm
 
 test-vibration: $(B)/test_vibration
 	$(B)/test_vibration
@@ -1141,6 +1143,18 @@ test-hd-haptics: $(B)/test_hd_haptics $(B)/hd_haptics_wav
 	 $(B)/hd_haptics_wav $$f $(B)/hd_haptics/$$(basename $$f .csv).wav || exit 1; done
 
 .PHONY: test-hd-haptics
+
+# Our own haptic effects (runtime/dualsense/ds_effects.c), alone and mixed into the game's vibration; no SDL, no game
+$(B)/test_ds_effects: tests/test_ds_effects.c runtime/dualsense/ds_effects.c runtime/dualsense/ds_effects.h \
+                      runtime/dualsense/ds_effects_table.h $(HD_HAPTICS)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Wextra -Wno-unused-parameter $(OSFLAGS) -Iruntime -o $@ tests/test_ds_effects.c \
+	    runtime/dualsense/hd_haptics.c -lpthread -lm
+
+test-ds-effects: $(B)/test_ds_effects
+	$(B)/test_ds_effects
+
+.PHONY: test-ds-effects
 
 # The DualSense haptics settings saved and read back (needs SDL3 to link: LIBRARY_PATH=/opt/homebrew/lib on a Mac)
 $(B)/test_haptics_settings: tests/test_haptics_settings.c runtime/settings.c runtime/settings.h runtime/hle/bindings.c

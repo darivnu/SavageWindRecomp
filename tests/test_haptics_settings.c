@@ -39,6 +39,7 @@ int main(int argc, char **argv) {
     assert(g_settings.vibration_mode == VIBRATION_MODE_HAPTICS);
     assert(g_settings.haptics_strength == HAPTICS_STRENGTH_DEFAULT);
     assert(g_settings.haptics_low_freq_scale == 1);
+    assert(g_settings.haptics_effects && g_settings.haptics_steps == 100);
     assert(g_settings.haptics_map[0] == 2 && g_settings.haptics_map[1] == 3);
 
     // Round trip.
@@ -90,6 +91,15 @@ int main(int argc, char **argv) {
     settings_reload();
     assert(g_settings.haptics_curve_points == 4 && g_settings.haptics_curve_hz[3] == 320 && g_settings.haptics_side_gain[1] == .4f);
     assert(g_settings.haptics_low_freq_scale == .75f);
+    // Our own effects: off, and the repeating ones turned down; the percentage is clamped.
+    load_text(path, "settings_version = 3\nhaptics_effects = 0\nhaptics_steps = 40\n");
+    assert(!g_settings.haptics_effects && g_settings.haptics_steps == 40);
+    assert(settings_save_to(path));
+    g_settings.haptics_effects = true; g_settings.haptics_steps = 100;
+    settings_reload();
+    assert(!g_settings.haptics_effects && g_settings.haptics_steps == 40);
+    load_text(path, "settings_version = 3\nhaptics_effects = 1\nhaptics_steps = 900\n");
+    assert(g_settings.haptics_effects && g_settings.haptics_steps == 100);
     // An empty curve is flat, and is what a fresh file holds.
     load_text(path, "settings_version = 3\nhaptics_curve =\n");
     assert(g_settings.haptics_curve_points == 0);
