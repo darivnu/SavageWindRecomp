@@ -95,6 +95,31 @@ Al teletransportarse suena `WARP` una vez (`effects_moves.c`): un zumbido largo 
 
 La carga a caballo va por otro código del juego y no suena.
 
+## Láser de Guardián
+
+`runtime/dualsense/effects_guardian.c`, con dos enganches en la mira que comparten los Guardianes (no los pequeños):
+
+- `BEAM_AIM`: pulsos mientras apunta a Link, por el lado desde el que apunta. Se aceleran de 0,45 a 0,13 s y ganan
+  fuerza según se fija la mira y se acerca el disparo, unos 5 s después de empezar.
+- `BEAM_FIRE`: el disparo. El impacto suena aparte, como daño o como explosión.
+
+## Poderes de los Elegidos
+
+`runtime/dualsense/effects_champions.c`:
+
+- Revali: `GALE_CHARGE` al cargar y `GALE_JUMP` al salir, por las acciones de Link.
+- Urbosa: `FURY`, la descarga, con un enganche. La carga es el zumbido del ataque giratorio.
+- Mipha: `GRACE` al revivir, un pulso que crece despacio, con un enganche. Un hada no lo hace sonar.
+- La Protección de Daruk va con la parada perfecta (`effects_moves.c`).
+
+## Cofres y objetos
+
+`runtime/dualsense/effects_items.c`, muy suave:
+
+- `CHEST_OPEN`: un cofre que se abre a menos de 6 m de Link, con un enganche.
+- `PICKUP`: cada objeto que entra en la bolsa, venga de donde venga (recogido, de un cofre, comprado o regalado). Varios
+  a la vez son un solo toque.
+
 ## Explosiones
 
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
