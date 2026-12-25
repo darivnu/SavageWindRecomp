@@ -36,6 +36,7 @@ static LinkAction told = LINK_ACTION_COUNT;
 void ds_weapon_action(LinkAction a) { told = a; }
 void effects_movement_action(LinkAction a) { assert(a == told); }
 void effects_moves_action(LinkAction a) { assert(a == told); }
+void effects_champions_action(LinkAction a) { assert(a == told); }
 
 int main(void) {
 #ifdef _WIN32
