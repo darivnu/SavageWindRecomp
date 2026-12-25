@@ -28,6 +28,60 @@ dejar de cumplirse, lo que esté sonando se apaga en 5 ms.
 frecuencia inicial y final, ruido, amplitud, ataque, cuerpo, caída y separación mínima entre repeticiones. Los actuadores
 responden más entre 40 y 120 Hz.
 
+## Cómo se añade un efecto
+
+1. **Buscar el evento.** Primero, lo que ya llega al runtime, que no necesita enganche ni volver a generar:
+   - las acciones de Link (`link_actions.h`): `SAVAGEWIND_LINK_ACTIONS=1` apunta cada una al empezar;
+   - los contactos (`haptic_contacts.h`): pasos, golpes, aterrizajes, Stasis, árboles… `SAVAGEWIND_LOG_CONTACTS=1`.
+2. **Añadir la línea** en `ds_effects_table.h`, en el bloque de su zona. `STEP` si se repite todo el rato.
+3. **Llamarlo** desde el fichero de su zona (`effects_….c`), con `ds_effect_play` o `ds_effect_hold`. Los ficheros nuevos
+   se añaden a `RT_SRC` en el `Makefile`.
+4. **Probarlo** en su test (`tests/test_effects_….c`), que hace de juego: qué suena, cuántas veces y cuándo no.
+5. **Verlo en marcha** con `SAVAGEWIND_HAPTICS_EVENTS=1`: que salga una vez por evento y nunca sin él.
+
+Si el evento no llega, hace falta un enganche:
+
+- La firma va en `tools/game_sites.py`, solo por patrón y en un grupo opcional: si el código del juego no coincide, el
+  enganche se queda fuera y el juego sigue igual.
+- El parche va en `tools/patches.py`: comprueba con `assert` la instrucción que sustituye, avisa al runtime y la ejecuta.
+  Solo lee; no cambia nada del juego.
+- El nombre va en `runtime/game_sites.h`, el aviso de que falta en `runtime/gamelib.c`, y en la lista de
+  `tools/test_game_sites.py`, que lo busca en los ficheros de la 1.9.0.
+- Después, `make gen` y `make`. El log de `make gen` no debe decir «left out».
+
+Tres trampas ya vistas:
+
+- En los golpes, el actor del contacto es quien **recibe**, no quien pega.
+- El nombre de una acción no dice si salió bien: `PlayerGuardJust` es el gesto de parar, también en vacío.
+- Un evento puede venir de cualquiera y de lejos: hay que mirar de quién es o a qué distancia.
+
+## Arma de Link
+
+`runtime/dualsense/ds_weapon.c` y `ds_wear.c`. Las armas de los enemigos no suenan:
+
+| Evento | Efecto |
+|---|---|
+| Golpe al aire | `SWING_SWORD`, `SWING_LSWORD` o `SWING_SPEAR`: una mano, dos manos o lanza |
+| Acierto | `HIT_SWORD`, `HIT_LSWORD` o `HIT_SPEAR` |
+| Acierto en piedra, metal o madera | además, `HIT_ON_STONE`, `HIT_ON_METAL` o `HIT_ON_WOOD`. En un cuerpo, solo el golpe |
+| Se rompe | `WEAPON_BREAK`, en vez del golpe |
+
+El ataque en salto, el de caída y el giratorio a dos manos ya vibran en el juego y no llevan golpe al aire nuestro. Una
+pared de roca no cuenta como golpe para el juego: no suena.
+
+## Daño, escudo y parada
+
+Por las acciones de Link (`link_actions.c`), salvo la parada, que tiene su enganche:
+
+| Evento | Efecto |
+|---|---|
+| Daño leve, medio o grande | `DAMAGE_LIGHT`, `DAMAGE_MEDIUM` o `DAMAGE_HEAVY` |
+| Descarga; congelado; romper el hielo | `SHOCKED`; `FROZEN`; `ICE_BREAK` |
+| Golpe en el escudo; guardia rota; escudo roto | `GUARD_HIT`; `GUARD_BREAK`; `SHIELD_BREAK` |
+| Caída con daño | `FALL_DAMAGE`, de 0,6 a 1 entre 20 y 50 m |
+| Parada perfecta | `PARRY`, un clic seco, solo si para un golpe de verdad |
+| Protección de Daruk | `DARUK` |
+
 ## Movimiento de Link
 
 `runtime/dualsense/effects_movement.c` decide qué suena con cada contacto de Link (`haptic_contacts.h`):
@@ -54,6 +108,23 @@ paravela (`GLIDE_WIND`), la brazada, el roce del suelo (`SLIDE_…`) y el motor.
 Los pasos de los demás caballos llegan igual: solo suenan los del que se está montando (`rt_horse_ride` dice cuál es).
 
 `SAVAGEWIND_LOG_CONTACTS=1` apunta todos los contactos, también los de los demás personajes.
+
+## Otros movimientos, Stasis y árboles
+
+`runtime/dualsense/effects_moves.c`:
+
+| Evento | Efecto |
+|---|---|
+| Salto lateral, salto atrás, saltos del caballo | `HOP`. El salto normal no lleva: ya suena al caer |
+| Voltereta | `ROLL` |
+| Deslizarse por una pendiente, resbalar al trepar | `SLIDE`, una vez al empezar |
+| Subir al caballo; bajarse | `MOUNT`, a 1 y a 0,7 |
+| Ráfaga tras una esquiva perfecta | `FLURRY` al empezar, en vez del golpe al aire |
+| Stasis: bloquear, cada golpe, liberar | `STASIS_LOCK`, `STASIS_HIT`, `STASIS_END` |
+| Cae un árbol | `TREE_SPLIT`: entero hasta 4 m, nada desde unos 22 m, y hacia su lado |
+
+`HOP`, `ROLL` y `SLIDE` son `STEP`. Con un caballo salvaje, `MOUNT` suena cuando se calma, no al caerle encima: mientras
+cocea, el juego no lo cuenta como montar.
 
 ## Lado de los golpes
 
@@ -126,12 +197,17 @@ La carga a caballo va por otro código del juego y no suena.
 - A los 12 s baja al 0,6 y se espacia. Si la vida cambia, empieza de nuevo.
 - Calla en menús, pausa y escenas, y al recuperarse.
 
-## Ajustes (solo en `savagewind.ini`)
+## Ajustes
 
-| Clave | Por defecto | Qué es |
-|---|---|---|
-| `haptics_effects` | `1` | `0`: solo la vibración del juego original |
-| `haptics_steps` | `100` | 0–100: nivel de los efectos `STEP` (pasos, cascos), aparte del resto |
+En Opciones > Controles, y se aplican al momento. Las mismas claves valen en `savagewind.ini`, que solo se lee al arrancar:
+
+| Opción | Clave | Por defecto | Qué es |
+|---|---|---|---|
+| Efectos hápticos adicionales | `haptics_effects` | `1` | `0`: solo la vibración del juego original |
+| Intensidad de los pasos | `haptics_steps` | `100` | 0–100: nivel de los efectos `STEP`, aparte del resto |
+
+El ini se edita con el juego cerrado: al cambiar cualquier opción, el menú lo vuelve a escribir. Los demás ajustes de los
+hápticos están en [motor.md](motor.md#ajustes), y el de los gatillos, en [gatillos.md](gatillos.md#ajuste).
 
 `rumble_strength`, `haptics_strength` y `haptics_side_gain` también los afectan. `haptics_low_gain`, `haptics_high_gain`,
 `haptics_low_freq_scale` y `haptics_curve` no: son para la señal del juego.
@@ -145,9 +221,31 @@ La carga a caballo va por otro código del juego y no suena.
 [haptics] play HIT_SWORD intensity 1.00 side 0.30 pitch 1.00: off
 ```
 
-Así se comprueba un evento sin tener el mando conectado.
+Así se comprueba un evento sin tener el mando conectado. Las demás variables, sueltas o juntas:
+
+| Variable | Qué apunta |
+|---|---|
+| `SAVAGEWIND_HAPTICS_EVENTS=1` | cada efecto pedido, el desgaste de las armas, los golpes y su lado, y los gatillos |
+| `SAVAGEWIND_LINK_ACTIONS=1` | cada acción de Link al empezar |
+| `SAVAGEWIND_LOG_CONTACTS=1` | cada contacto, de cualquier personaje |
+| `SAVAGEWIND_VIBRATION=1` | la vibración que pide el juego original |
+| `SAVAGEWIND_VIB_CAPTURE=<ruta.csv>` | la misma, a un fichero ([captura.md](captura.md)) |
+| `SAVAGEWIND_HAPTICS_TEST=1` | nada: da un pulso en cada lado al abrir el mando |
+
+Si algo no se nota:
+
+1. ¿Sale en el log? Si no sale, el evento no llega: mira las acciones y los contactos.
+2. ¿Sale con `: off` o `: paused`? Los efectos están apagados, sin foco, en Classic, o el juego está en pausa.
+3. ¿Sale y no se nota? Prueba `SAVAGEWIND_HAPTICS_TEST=1`. Si el pulso tampoco se nota, el problema está en la salida; en
+   Windows, mira que el volumen del DualSense esté al 100 %.
+4. ¿Falta una familia entera? Busca `[gamelib] … not recognized` al principio del log: ese enganche no se instaló.
 
 ## Tests
 
-`make test-ds-effects` (tabla, envolvente, lados, tono, separación, pausa, mezcla, limitador e hilos) y
-`make test-vibration` (que solo suenen con los hápticos activos).
+- `make test-ds-effects`: tabla, envolvente, lados, tono, separación, pausa, mezcla, limitador e hilos.
+- `make test-vibration`: que solo suenen con los hápticos activos.
+- `make test-link-actions`, `test-haptic-contacts`, `test-ds-weapon`, `test-ds-wear`, `test-hit-side` y uno por cada
+  `effects_….c` (`test-effects-moves`, `test-effects-bow`…): qué suena con cada evento.
+- `tools/venv/bin/python tools/test_game_sites.py`: los enganches, y que se encuentran en los ficheros de la 1.9.0.
+
+Ninguno necesita el juego en marcha ni el mando.
