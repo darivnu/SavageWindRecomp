@@ -17,10 +17,13 @@ hilo de eventos ── vibration_update ──► ds_triggers_update ──► S
   llamada, así que ningún evento puede dejar un gatillo duro.
 - `ds_trigger_hold(gatillo, DS_TRIGGER_OFF)`: suelto al momento.
 - `ds_trigger_resist(zona, fuerza)` y `ds_trigger_vibrate(zona, fuerza, hz)`: los efectos.
+- `ds_trigger_slope(zona, desde, hasta)`: un muelle; empuja con `desde` en esa zona y con `hasta` al fondo.
 
 El recorrido tiene diez zonas, de 0 (suelto) a 9 (a fondo). El juego lee L2 y R2 como pulsados desde la mitad, y por eso
 la resistencia, con el gatillo pulsado, empieza en `DS_TRIGGER_PAST_PRESS` (6): aunque el dedo ceda, el gatillo no vuelve a pasar por ese punto y
-no se suelta la flecha sin querer. Ningún efecto pasa de la fuerza 6 de 8, para que el gatillo llegue siempre al final.
+no se suelta la flecha sin querer. Una rampa se nota entera al apretar; solo cuando el dedo ya ha pasado la zona 6 se
+quita lo que queda detrás. Ningún efecto fijo pasa de la fuerza 6 de 8, para que el gatillo llegue siempre al final; una
+rampa puede acabar en 8, porque llega poco a poco.
 
 ## Cuándo se sueltan
 
@@ -42,10 +45,9 @@ Classic en marcha los cambios esperan a que paren, porque un informe sin ellos l
 | Rotura de guardia | L2 | suelto medio segundo |
 | Parada perfecta | L2 | clic de 60 ms; no con la Protección de Daruk |
 | Fijar objetivo sin escudo | L2 | resistencia 1 |
-| Tensar el arco | R2 | resistencia creciente con la tensión real; llega a 4, 5 o 6 según el ataque del arco, y a 2 menos en el aire |
-| Arco tensado del todo | R2 | vibración fina, distinta para cada flecha: normal 40 Hz, fuego irregular, hielo 25, eléctrica 110, bomba 12, ancestral 80 |
-| Arco a punto de romperse (3 tiros) | R2 | vibración irregular al tenerlo tensado |
-| Soltar la flecha, cancelar o no tener flechas | R2 | suelto |
+| Poder disparar (arco y flechas, y Link en una acción que lo permite) | R2 | la cuerda: rampa desde la zona 1, de 2 al empezar a 7 al fondo; 6 con un arco flojo (ataque menor de 12) y 8 con uno fuerte (30 o más) |
+| Tensar y apuntar | R2 | la misma rampa, quieta: nada vibra |
+| Soltar la flecha | R2 | suelto al momento, y 350 ms después otra vez la cuerda |
 | Descarga eléctrica | los dos | vibración 4 a 60 Hz, hasta la acción siguiente (2,5 s como mucho) |
 | Congelado | los dos | resistencia 5, hasta romper el hielo (10 s como mucho) |
 
@@ -56,6 +58,20 @@ hilo lee la primera vez; hasta entonces se usa un valor medio.
 Sin un DualSense en uso, o con `adaptive_triggers = 0`, nada de esto se calcula (`ds_triggers_in_use`).
 
 Sin hacer: Furia de Urbosa (sin punto localizado), la textura de L2 en el surf con escudo y la moto.
+
+## La cuerda del arco
+
+Depende del recorrido del gatillo, no de la tensión del juego: la tensión empieza cuando R2 ya está pulsado, así que una
+resistencia que la siguiera llegaría tarde. Por eso está puesta antes de apretar, en dos casos:
+
+- Con el arco en la mano: el juego lo actualiza en cada fotograma (`rt_bow_draw`), también sin tensar.
+- Con el arco guardado: la última acción de Link permite sacarlo (`can_draw`). Trepar y la moto no empiezan ninguna
+  acción, así que avisan aparte (`effects_triggers_hands_busy`) y mandan hasta la acción siguiente.
+
+En cuanto deja de cumplirse, R2 se suelta a los 150 ms.
+
+Hay tres durezas en `effects_triggers.c` (`k_feel`): suave 1 a 5, media 2 a 7 (la del juego) y dura 3 a 8. Para
+sentirlas sin abrir el juego: `make bow-feel` y `build/bow_feel` (cuadrado, triángulo y círculo cambian de una a otra).
 
 ## Ajuste
 

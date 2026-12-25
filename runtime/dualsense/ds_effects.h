@@ -2,7 +2,7 @@
 // (docs/dualsense/efectos.md). Only while the DualSense haptics are playing; never on the motors (Classic).
 //
 //     ds_effect_play(DS_EFFECT_HIT_SWORD, 1.0f, 0.3f);   // a one-shot: a hit, a step
-//     ds_effect_hold(DS_EFFECT_BOW_DRAW, .5f, 1, 1 + t);  // a lasting one: call it every game frame while it lasts
+//     ds_effect_hold(DS_EFFECT_SPIN_CHARGE, .5f, 1, 1 + t);  // a lasting one: call it every game frame while it lasts
 //
 // Both may be called from any thread, guest threads included: they never block, allocate or do I/O (the optional log
 // aside), and they do nothing while the effects are off (haptics_effects = 0, Classic, no focus, paused).

@@ -2,6 +2,7 @@
 #include "ds_triggers.h"
 
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <string.h>
@@ -13,7 +14,7 @@
 extern bool framepace_paused(void);     // runtime/hle/framepace.c: reads the game's memory, so on its threads only
 extern bool menu_input_captured(void);  // runtime/ui/menu.mm
 
-enum { RESIST = 1, VIBRATE = 2 };
+enum { RESIST = 1, VIBRATE = 2, SLOPE = 3 };  // (a slope: its last strength from bit 12 on, and from bit 16 the zone it is cut at)
 enum { SEND_GAP_MS = 30 };  // (SDL writes at most one report every 10 ms, the rumble's included)
 
 static int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -24,14 +25,22 @@ static DsTriggerEffect pack(int mode, int zone, int strength, int hz) {
 DsTriggerEffect ds_trigger_resist(int zone, int strength) { return pack(RESIST, zone, strength, 0); }
 DsTriggerEffect ds_trigger_vibrate(int zone, int strength, int hz) { return pack(VIBRATE, zone, strength, clamp(hz, 1, 255)); }
 
+DsTriggerEffect ds_trigger_slope(int zone, int from, int to) {
+    return (DsTriggerEffect)(SLOPE | clamp(zone, 0, 8) << 4 | clamp(from, 1, 8) << 8 | clamp(to, 1, 8) << 12);
+}
+
 // The firmware's zone modes: 0x05 off, 0x21 resistance, 0x26 vibration. A bit per zone, then three per zone of force.
 void ds_trigger_encode(DsTriggerEffect e, uint8_t out[11]) {
     int mode = e & 15, first = e >> 4 & 15, strength = e >> 8 & 15;
+    int rise = mode == SLOPE ? (int)(e >> 12 & 15) - strength : 0, cut = mode == SLOPE ? (int)(e >> 16) : 0;
     uint32_t zones = 0, forces = 0;
     memset(out, 0, 11);
-    out[0] = mode == RESIST ? 0x21 : mode == VIBRATE ? 0x26 : 0x05;
+    out[0] = mode == RESIST || mode == SLOPE ? 0x21 : mode == VIBRATE ? 0x26 : 0x05;
     if (out[0] == 0x05) return;
-    for (int z = first; z < 10; z++) zones |= 1u << z, forces |= (uint32_t)(strength - 1) << (3 * z);
+    for (int z = cut > first ? cut : first; z < 10; z++) {
+        int here = strength + (rise ? (int)lroundf((float)(rise * (z - first)) / (float)(9 - first)) : 0);
+        zones |= 1u << z, forces |= (uint32_t)(here - 1) << (3 * z);
+    }
     for (int i = 0; i < 2; i++) out[1 + i] = (uint8_t)(zones >> (8 * i));
     for (int i = 0; i < 4; i++) out[3 + i] = (uint8_t)(forces >> (8 * i));
     if (mode == VIBRATE) out[9] = (uint8_t)(e >> 16);
@@ -51,11 +60,16 @@ static DsTriggerEffect wanted(int t, uint64_t now) {
 }
 
 // An effect from a zone before the press point is for a finger at rest. Once the trigger is pressed it moves past that
-// point, so that it can never let go of a held button.
+// point, so that it can never let go of a held button. A slope stays whole until the finger is in the zones that are
+// left, so that no gap is felt on the way in, and keeps their strengths.
 static DsTriggerEffect past_press(SDL_Gamepad *pad, int t, DsTriggerEffect e) {
-    if (!e || (int)(e >> 4 & 15) >= DS_TRIGGER_PAST_PRESS) return e;
+    static bool past[DS_TRIGGER_COUNT];
     SDL_GamepadAxis axis = t == DS_TRIGGER_L2 ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
-    return SDL_GetGamepadAxis(pad, axis) < 13000 ? e : (e & ~0xf0u) | DS_TRIGGER_PAST_PRESS << 4;
+    int at = SDL_GetGamepadAxis(pad, axis);
+    bool slope = (e & 15) == SLOPE;
+    past[t] = at >= (slope && !past[t] ? 21000 : 13000);  // (of 32767; zone 6 starts at 19660)
+    if (!e || !past[t] || (int)(e >> 4 & 15) >= DS_TRIGGER_PAST_PRESS) return e;
+    return slope ? e | DS_TRIGGER_PAST_PRESS << 16 : (e & ~0xf0u) | DS_TRIGGER_PAST_PRESS << 4;
 }
 
 // ---- The event thread's, but for the end: exit may come from one of the game's threads.
@@ -75,6 +89,7 @@ static void note(int t, DsTriggerEffect e) {
     const char *name = t == DS_TRIGGER_L2 ? "L2" : "R2";
     int mode = e & 15, zone = e >> 4 & 15, strength = e >> 8 & 15;
     if (mode == RESIST) LOG("[triggers] %s resistance %d from zone %d\n", name, strength, zone);
+    else if (mode == SLOPE) LOG("[triggers] %s slope %d to %d from zone %d%s\n", name, strength, (int)(e >> 12 & 15), zone, e >> 16 ? ", pressed" : "");
     else if (mode == VIBRATE) LOG("[triggers] %s vibration %d at %d Hz from zone %d\n", name, strength, (int)(e >> 16), zone);
     else LOG("[triggers] %s loose\n", name);
 }

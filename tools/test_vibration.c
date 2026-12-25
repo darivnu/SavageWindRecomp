@@ -162,8 +162,8 @@ const char *language_text_code(void) { return "en-US"; }
 static uint8_t report[47];
 static unsigned reports;
 static bool effect_fails, menu_open;
-static Sint16 l2_axis;
-Sint16 SDL_GetGamepadAxis(SDL_Gamepad *p, SDL_GamepadAxis a) { (void)p; return a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? l2_axis : 0; }
+static Sint16 l2_axis, r2_axis;
+Sint16 SDL_GetGamepadAxis(SDL_Gamepad *p, SDL_GamepadAxis a) { (void)p; return a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? l2_axis : r2_axis; }
 bool SDL_SendGamepadEffect(SDL_Gamepad *p, const void *data, int size) {
     assert(p == ds_pad && size == sizeof report);
     if (effect_fails) return false;
@@ -562,6 +562,20 @@ int main(void) {
     now += 200; HOLD_L2(); update_sync(ds_pad, true); assert(report[L2 + 1] == 0xfe && report[R2] == 5);
     now += 100; l2_axis = 20000; HOLD_L2(); update_sync(ds_pad, true); assert(report[L2 + 1] == 0xc0);
     l2_axis = 0; now += 200; HOLD_R2(); update_sync(ds_pad, true); assert(report[L2] == 5 && report[R2] == 0x21);
+    // A slope: light where the finger rests, hard at the end. Whole on the way in, also at the press point; with the
+    // finger past it, what is left of it is as strong as before, and nothing pushes back over that point.
+#define HOLD_STRING() (ds_trigger_hold(DS_TRIGGER_R2, ds_trigger_slope(1, 2, 7)), update_sync(ds_pad, true))
+#define ZONE_FORCE(z) (1 + ((unsigned)FORCES() >> (3 * (z)) & 7))
+    now += 200; HOLD_STRING(); assert(report[R2] == 0x21 && report[R2 + 1] == 0xfe && report[R2 + 2] == 3);
+    assert(ZONE_FORCE(1) == 2 && ZONE_FORCE(9) == 7);
+    for (int z = 2; z < 10; z++) assert(ZONE_FORCE(z) >= ZONE_FORCE(z - 1));
+    unsigned at_six = ZONE_FORCE(6), string = reports;
+    now += 100; r2_axis = 16500; HOLD_STRING(); assert(reports == string);
+    now += 100; r2_axis = 25000; HOLD_STRING();
+    assert(reports == string + 1 && report[R2 + 1] == 0xc0 && ZONE_FORCE(6) == at_six && ZONE_FORCE(9) == 7);
+    now += 100; r2_axis = 16500; HOLD_STRING(); assert(reports == string + 1);
+    now += 100; r2_axis = 5000; HOLD_STRING(); assert(reports == string + 2 && report[R2 + 1] == 0xfe);
+    r2_axis = 0; now += 200; HOLD_R2(); update_sync(ds_pad, true); assert(report[R2 + 1] == 0xc0);
     // On the motors: a change waits until they stop.
     g_settings.vibration_mode = VIBRATION_MODE_CLASSIC;
     vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});

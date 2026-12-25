@@ -9,17 +9,23 @@
 
 #define STRING_SIDE .6f  // the right hand draws the string, the left one holds the bow
 
-// The string creaks louder and higher as it is drawn. Fully drawn, he may aim for long: a fine tremor is left.
+// The string itself is R2's: here only the wood, which creaks a few times as it bends. Drawn, and while he aims: silence.
 void rt_bow_draw(uint32_t drawn_bits) {
+    static const float creaks[] = {.3f, .6f, .85f};
+    static float last;  // (Link's update: one thread at a time)
     float drawn;
     memcpy(&drawn, &drawn_bits, sizeof drawn);
-    if (!(drawn > 0)) return;  // (not drawing, or not a number)
-    drawn = fminf(drawn, 1);
-    ds_effect_hold(DS_EFFECT_BOW_DRAW, drawn < 1 ? .4f + .6f * drawn : .45f, STRING_SIDE, .8f + .9f * drawn);
-    effects_triggers_bow(drawn);
+    drawn = drawn > 0 ? fminf(drawn, 1) : 0;  // (NaN: 0)
+    for (int i = 0; i < 3; i++)
+        if (last < creaks[i] && drawn >= creaks[i]) {
+            ds_effect_play(DS_EFFECT_BOW_CREAK, .6f + .2f * (float)i, STRING_SIDE);
+            break;
+        }
+    last = drawn;
+    effects_triggers_bow();
 }
 
 void rt_bow_shoot(void) {
     ds_effect_play(DS_EFFECT_BOW_SHOOT, 1, STRING_SIDE);
-    effects_triggers_bow(0);  // (the string is loose at once)
+    effects_triggers_bow_shot();
 }
