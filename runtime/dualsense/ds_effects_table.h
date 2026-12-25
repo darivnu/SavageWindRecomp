@@ -55,6 +55,15 @@ X(HOOF_WOOD,     STEP,  80,  58, 0.05f, 0.46f,  1,  16,  50, 25)
 // The paraglider: the cloth catching the wind, then the wind while it lasts (its pitch and strength with the speed).
 X(GLIDE_OPEN,    HIT,   60,  95, 0.50f, 0.55f,  4,  50, 120, 400)
 X(GLIDE_WIND,    STEP,  60,  60, 0.80f, 0.24f, 200, 100, 250, 0)
+// Swimming: the pull of the arms, a dash, and falling into the water.
+X(SWIM_STROKE,   STEP,  50,  75, 0.70f, 0.30f, 60,  90, 180, 300)
+X(SWIM_DASH,     HIT,   55,  90, 0.60f, 0.50f, 10,  80, 220, 200)
+X(WATER_SPLASH,  HIT,   80,  50, 0.75f, 0.70f,  2,  60, 220, 400)
+// What slides or rolls under Link (his shield, the Master Cycle's wheels), held while it lasts, and the cycle's engine.
+X(SLIDE_SOFT,    STEP,  55,  55, 0.85f, 0.26f, 60,  50, 120, 0)  // snow and sand
+X(SLIDE_GRASS,   STEP,  75,  75, 0.70f, 0.26f, 50,  50, 100, 0)
+X(SLIDE_HARD,    STEP, 105, 105, 0.45f, 0.30f, 30,  50,  80, 0)
+X(CYCLE_ENGINE,  STEP,  48,  48, 0.15f, 0.26f, 80,  50, 200, 0)
 X(LAND,          HIT,   70,  45, 0.20f, 0.75f,  1,  30,  90, 150)
 
 // A Guardian's beam (effects_guardian.c): a pulse of its sight, then the shot. The blast itself is damage or an explosion.
