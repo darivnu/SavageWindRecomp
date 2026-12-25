@@ -41,6 +41,13 @@ X(STEP_WOOD,     STEP,  85,  60, 0.05f, 0.30f,  1,  14,  40, 40)
 X(STEP_METAL,    STEP, 160, 140, 0.00f, 0.24f,  1,   8,  60, 40)
 X(STEP_WATER,    STEP,  65,  95, 0.70f, 0.26f,  4,  30,  60, 40)  // also bogs
 X(CLIMB,         STEP,  70,  55, 0.40f, 0.22f,  2,  14,  35, 40)
+// The ridden horse's hooves: heavier than Link's feet, dull on soft ground and sharp on hard ground.
+X(HOOF_SOFT,     STEP,  62,  48, 0.35f, 0.42f,  2,  18,  45, 25)
+X(HOOF_HARD,     STEP, 105,  80, 0.05f, 0.42f,  1,  10,  28, 25)
+X(HOOF_WOOD,     STEP,  80,  58, 0.05f, 0.46f,  1,  16,  50, 25)
+// The paraglider: the cloth catching the wind, then the wind while it lasts (its pitch and strength with the speed).
+X(GLIDE_OPEN,    HIT,   60,  95, 0.50f, 0.55f,  4,  50, 120, 400)
+X(GLIDE_WIND,    STEP,  60,  60, 0.80f, 0.24f, 200, 100, 250, 0)
 X(LAND,          HIT,   70,  45, 0.20f, 0.75f,  1,  30,  90, 150)
 
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
