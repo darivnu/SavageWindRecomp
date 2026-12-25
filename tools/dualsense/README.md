@@ -7,6 +7,7 @@
 | `vib_capture_run.sh`, `scenarios/` | plays a scripted scenario in the game, hidden and on a copy of a save, and captures its vibration |
 | `vib_capture_report.py` | plots and tables of those captures |
 | `effects_report.c` | how a whole session came out, from its log: how long the controller vibrates, what each effect takes up, what reaches the limiter and what plays together (`make effects-report`) |
+| `feel_steps.c` | Link's steps, climbing and hooves without the game: walk with the stick and compare three variants, or measure them with the accelerometer (`make feel-steps`) |
 
 How the haptics work, which effects there are and how to add one: `docs/dualsense/` (in Spanish). The effects are data:
 `runtime/dualsense/ds_effects_table.h`, one line each.

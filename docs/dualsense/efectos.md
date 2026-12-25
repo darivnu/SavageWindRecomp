@@ -24,7 +24,7 @@ dejar de cumplirse, lo que esté sonando se apaga en 5 ms.
 
 ## La tabla
 
-`runtime/dualsense/ds_effects_table.h`, una línea por efecto: tipo (`HIT`, o `STEP` para lo que se repite todo el rato),
+`runtime/dualsense/ds_effects_table.h`, una línea por efecto: tipo (`HIT`, o `STEP` para lo que se repite todo el rato, o `SOFT`, un `STEP` de forma redonda),
 frecuencia inicial y final, ruido, amplitud, ataque, cuerpo, caída y separación mínima entre repeticiones. Los actuadores
 responden más entre 40 y 120 Hz.
 
@@ -33,7 +33,7 @@ responden más entre 40 y 120 Hz.
 1. **Buscar el evento.** Primero, lo que ya llega al runtime, que no necesita enganche ni volver a generar:
    - las acciones de Link (`link_actions.h`): `SAVAGEWIND_LINK_ACTIONS=1` apunta cada una al empezar;
    - los contactos (`haptic_contacts.h`): pasos, golpes, aterrizajes, Stasis, árboles… `SAVAGEWIND_LOG_CONTACTS=1`.
-2. **Añadir la línea** en `ds_effects_table.h`, en el bloque de su zona. `STEP` si se repite todo el rato.
+2. **Añadir la línea** en `ds_effects_table.h`, en el bloque de su zona. `STEP` si se repite todo el rato, `SOFT` si además son golpes sueltos, como los pasos.
 3. **Llamarlo** desde el fichero de su zona (`effects_….c`), con `ds_effect_play` o `ds_effect_hold`. Los ficheros nuevos
    se añaden a `RT_SRC` en el `Makefile`.
 4. **Probarlo** en su test (`tests/test_effects_….c`), que hace de juego: qué suena, cuántas veces y cuándo no.
@@ -91,10 +91,10 @@ Daruk, que tienen su enganche (`effects_moves.c`):
 
 | Evento | Efecto | Intensidad | Lado |
 |---|---|---|---|
-| Paso | `STEP_…` según el suelo: tierra, hierba, arena o nieve, piedra, madera, metal, agua | sube con la velocidad: ~0,36 andando, ~0,8 corriendo | el del pie |
+| Paso | `STEP_…` según el suelo: tierra, hierba, arena o nieve, piedra, madera, metal, agua | sube con la velocidad: de 0,3 a 0,5 andando, 0,65 corriendo y 0,85 como mucho | los dos, algo más el del pie |
 | Aterrizar | `LAND`, más la textura del suelo | según la fuerza de la caída | los dos |
-| Trepar | `CLIMB` | según el agarre | el de la mano o el pie |
-| Escalera | `STEP_…` | 0,7 | el de la mano o el pie |
+| Trepar | `CLIMB` | según el agarre | los dos, algo más el de la mano o el pie |
+| Escalera | `STEP_…` | 0,6 | los dos, algo más el de la mano o el pie |
 | Cascos del caballo que monta Link | `HOOF_SOFT`, `HOOF_HARD` o `HOOF_WOOD` según el suelo; `STEP_WATER` en agua | sube con la velocidad | algo hacia el del casco |
 | Abrir la paravela | `GLIDE_OPEN` | 1 | los dos |
 | Planear | `GLIDE_WIND`, mientras dura | sube con la velocidad, y el tono también | los dos |
@@ -105,7 +105,11 @@ Daruk, que tienen su enganche (`effects_moves.c`):
 | Moto: motor | `CYCLE_ENGINE`, mientras Link va en ella | sube con el gas y la velocidad, y el tono también | los dos |
 | Moto: suelo | `SLIDE_…` según el suelo; `LAND` tras más de 0,3 s en el aire | sube con la velocidad | los dos |
 
-Son de tipo `STEP`, así que `haptics_steps` también los baja: los pasos, trepar, los cascos (`HOOF_…`), el viento de la
+Los pasos, trepar y los cascos son de tipo `SOFT`: entran y salen en curva, sin chasquido, y duran de 70 a 165 ms. Daniel
+los probó con golpes de 45 ms en un solo lado y molestaban al andar: se notaban como un punto. Por eso son largos, flojos
+y suenan en los dos lados. Para probarlos sin abrir el juego: `make feel-steps` y `build/feel_steps`.
+
+Son de tipo `STEP` o `SOFT`, así que `haptics_steps` también los baja: los pasos, trepar, los cascos (`HOOF_…`), el viento de la
 paravela (`GLIDE_WIND`), la brazada, el roce del suelo (`SLIDE_…`) y el motor.
 
 Los pasos de los demás caballos llegan igual: solo suenan los del que se está montando (`rt_horse_ride` dice cuál es).
@@ -213,7 +217,7 @@ En Opciones > Controles, y se aplican al momento. Las mismas claves valen en `sa
 | Opción | Clave | Por defecto | Qué es |
 |---|---|---|---|
 | Efectos hápticos adicionales | `haptics_effects` | `1` | `0`: solo la vibración del juego original |
-| Intensidad de los pasos | `haptics_steps` | `100` | 0–100: nivel de los efectos `STEP`, aparte del resto |
+| Intensidad de los pasos | `haptics_steps` | `100` | 0–100: nivel de los efectos `STEP` y `SOFT`, aparte del resto |
 
 El ini se edita con el juego cerrado: al cambiar cualquier opción, el menú lo vuelve a escribir. Los demás ajustes de los
 hápticos están en [motor.md](motor.md#ajustes), y el de los gatillos, en [gatillos.md](gatillos.md#ajuste).

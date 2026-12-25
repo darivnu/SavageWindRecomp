@@ -1179,6 +1179,16 @@ $(B)/effects_report: tools/dualsense/effects_report.c runtime/dualsense/ds_effec
 effects-report: $(B)/effects_report
 .PHONY: effects-report
 
+# Link's steps on the DualSense without the game, to tune them by hand or measure them (tools/dualsense/feel_steps.c)
+$(B)/feel_steps: tools/dualsense/feel_steps.c runtime/dualsense/ds_haptics_out.c runtime/dualsense/hd_haptics.c \
+                 runtime/dualsense/ds_effects.c runtime/dualsense/effects_movement.c runtime/settings.h \
+                 $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O2 -Wall $(OSFLAGS) $(DEPINC) -Iruntime -o $@ tools/dualsense/feel_steps.c runtime/dualsense/ds_haptics_out.c \
+	    runtime/dualsense/hd_haptics.c $(TEST_LD) -lSDL3 -lpthread -lm
+feel-steps: $(B)/feel_steps
+.PHONY: feel-steps
+
 # The wear of Link's gear as haptic events (runtime/dualsense/ds_wear.c); no game
 $(B)/test_ds_wear: tests/test_ds_wear.c runtime/dualsense/ds_wear.c runtime/dualsense/ds_wear.h \
                    runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h

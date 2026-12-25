@@ -59,7 +59,7 @@ int main(void) {
     // The table: every line is playable.
     for (int e = 0; e < DS_EFFECT_COUNT; e++) {
         const Effect *f = &table[e];
-        bool ok = (f->kind == HIT || f->kind == STEP) && f->hz0 >= 20 && f->hz0 <= 1000 && f->hz1 >= 20 && f->hz1 <= 1000 &&
+        bool ok = (f->kind == HIT || f->kind == STEP || f->kind == SOFT) && f->hz0 >= 20 && f->hz0 <= 1000 && f->hz1 >= 20 && f->hz1 <= 1000 &&
                   f->noise >= 0 && f->noise <= 1 && f->amp > 0 && f->amp <= 1 && f->attack >= 1 && f->body >= 0 &&
                   f->decay >= 5 && f->gap >= 0 && length(e) <= 2000;
         if (!ok) fprintf(stderr, "bad line in ds_effects_table.h: %s\n", f->name);
@@ -92,10 +92,21 @@ int main(void) {
     // haptics_steps turns down the repeating effects only.
     for (int e = 0; e < DS_EFFECT_COUNT; e++) {
         fresh(); ds_effects_set_gain(1, 0); ds_effect_play((DsEffect)e, 1, 0); run(len);
-        assert((peak(l, 0, len) == 0) == (table[e].kind == STEP));
+        assert((peak(l, 0, len) == 0) == (table[e].kind != HIT));
     }
     fresh(); ds_effects_set_gain(1, .4f); ds_effect_play(DS_EFFECT_TEST_STEP, 1, 0); run(80);
     assert(near(peak(l, 0, 80), .2f, .01f));
+    // Feet, hands and hooves are round: both ends start flat, the loudest point is well inside, and it is over before the
+    // next one (a sprint's steps come every 230 ms, and a hand and a foot climbing every 100).
+    for (int e = 0; e < DS_EFFECT_COUNT; e++) {
+        if (table[e].kind != SOFT) continue;
+        int ms = length(e);
+        fresh(); ds_effect_play((DsEffect)e, 1, 0); run(250);
+        float top = peak(l, 0, 250);
+        assert(top > table[e].amp * .5f && top <= table[e].amp);
+        assert(peak(l, 0, 3) < top * .2f && peak(l, ms - 8, ms) < top * .1f && peak(l, ms + 5, 250) == 0);
+        assert(table[e].attack >= 12 && ms >= 65 && ms <= 180);
+    }
     // A pure tone plays at the table's frequency, and at twice it with pitch 2.
     for (int k = 1; k <= 2; k++) {
         fresh();
