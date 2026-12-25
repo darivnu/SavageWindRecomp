@@ -226,11 +226,14 @@ def main():
         check(False, 'enemy regeneration: a changed branch accepted')
     except AssertionError:
         check(True, 'enemy regeneration: a changed branch refused')
-    # The haptic hooks on Link's bow and on explosions: the runtime is told, and the game's own instruction still runs
+    # The haptic hooks on Link's bow, his charge, Magnesis and explosions: the runtime is told, and the game's own instruction still runs
     for name, word, call, own in (('bow_draw', adrp(8, BASE, 0x7001e32000), 'rt_bow_draw((uint32_t)c->v[0])', 'c->x[8] = 0x7001e32000ull;'),
                                   ('explosion_bomb', 0xaa0003f3, 'rt_explosion(c->x[0])', 'c->x[19] = c->x[0];'),
                                   ('explosion_arrow', 0xaa0003f4, 'rt_explosion(c->x[0])', 'c->x[20] = c->x[0];'),
-                                  ('bow_shoot', 0xaa0003f3, 'rt_bow_shoot()', 'c->x[19] = c->x[0];')):
+                                  ('bow_shoot', 0xaa0003f3, 'rt_bow_shoot()', 'c->x[19] = c->x[0];'),
+                                  ('spin_charge', 0xa94b266a, 'rt_spin_charge(c->x[19], (uint32_t)c->v[0], (uint32_t)c->v[1])',
+                                   'c->x[10] = LD64(ea); c->x[9] = LD64(ea + 8);'),
+                                  ('magnesis_hold', 0xf9400660, 'rt_magnesis_hold()', 'c->x[0] = LD64(c->x[19] + 8);')):
         g = SimpleNamespace(base=BASE, nso=SimpleNamespace(image=struct.pack('<I', word)))
         code = patches.PATCHES[name](g, BASE)
         check(call in code and own in code, f'{name}: the call and the replaced instruction')
@@ -272,7 +275,7 @@ def main():
         from nso import Nso
         version, found = gs.for_module(Nso(main_nso), BASE, allow_unsupported=True)
         if version == '1.9.0':
-            for name in ('haptic_contact', 'link_action_enter', 'glide_tick'):
+            for name in ('haptic_contact', 'link_action_enter', 'glide_tick', 'spin_charge', 'magnesis_hold'):
                 check(name in found, f'{name}: found in the 1.9.0 files')
     print(f'ok: {checks} checks')
 

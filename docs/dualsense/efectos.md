@@ -57,6 +57,17 @@ Los pasos de los demás caballos llegan igual: solo suenan los del que se está 
 
 Los dos suenan más en el lado derecho, la mano de la cuerda.
 
+## Carga del giratorio y Magnesis
+
+`runtime/dualsense/effects_charge.c`, con dos enganches de solo lectura:
+
+| Mientras | Efecto | Intensidad y tono |
+|---|---|---|
+| Carga el ataque giratorio, a pie | `SPIN_CHARGE` | suben con el nivel de carga del juego; cargado del todo queda más suave |
+| Magnesis sostiene algo | `MAGNESIS` | un zumbido grave y flojo que late cada 1,4 s, en los dos lados |
+
+La carga a caballo va por otro código del juego y no suena.
+
 ## Explosiones
 
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.

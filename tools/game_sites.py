@@ -516,6 +516,10 @@ SITES = [
     # link_action_enter below
     Site('bow_draw', 'code', '90000008/9f00001f 91000108/ffc003ff f9400108 b4000008/ff00001f bd00a100 d65f03c0', 0),
     Site('bow_shoot', 'code', 'aa0003f3 71011d1f 54000001/ff00001f 528008e0 94000000/fc000000 f9400268 aa1303e0 b95f8e75', 0),
+    # what Link keeps up (tools/patches.py _spin_charge, _magnesis_hold; runtime/dualsense/effects_charge.c): by pattern
+    # only too
+    Site('spin_charge', 'code', 'a94b266a bd400122 1e280842 1f010800 bd400141 1e280821 1e211800 1e380009', 0),
+    Site('magnesis_hold', 'code', '360000c0 f9400660 52800021 52800102 bd60f400 94000000/fc000000 f9400660', 1),
     # explosions (tools/patches.py _explosion; runtime/dualsense/effects_explosion.c): by pattern only too
     Site('explosion_bomb', 'code', 'aa0003f3 b9451909 321b0129 b9051909 f9400408 f940c914 b4000014/ff00001f 52800261', 0),
     Site('explosion_arrow', 'code', 'aa0003f4 f9408508 d63f0100 aa1403e0 94000000/fc000000 f9402a88 39400108 34000008/ff00001f', 0),
@@ -948,6 +952,8 @@ OPTIONAL_GROUPS = [
     ('just_avoid_time_side_step', 'just_avoid_time_back_jump'),  # (Perfect dodge window: without both, the setting does nothing)
     ('explosion_bomb', 'explosion_arrow'),  # (haptic effects of explosions: without them they do not play)
     ('bow_draw', 'bow_shoot'),  # (haptic effects of Link's bow: without them they do not play)
+    ('spin_charge',),  # (haptic effect of a spin attack's charge: without it it does not play)
+    ('magnesis_hold',),  # (haptic effect of Magnesis: without it it does not play)
     ('link_action_enter',),  # (haptic effects of Link's actions: without it those effects do not play)
     ('guard_just_enter', 'guard_just_calc', 'guard_just_window'),  # (Perfect guard window: without all three, the setting does nothing)
     ('guard_just_read',),  # (Perfect guard window's independent part: without it, the window ends with the action's animation)
