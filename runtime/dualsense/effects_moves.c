@@ -1,4 +1,4 @@
-// The haptic effects of Link's moves, Stasis and trees (effects_moves.h). What each one feels like: ds_effects_table.h.
+// The haptic effects of Link's moves and Stasis (effects_moves.h). What each one feels like: ds_effects_table.h.
 #include "effects_moves.h"
 
 #include <stdatomic.h>
@@ -36,6 +36,5 @@ void effects_moves_contact(const HapticContact *k) {
     case CONTACT_BITA_LOCK_START: ds_effect_play(DS_EFFECT_STASIS_LOCK, 1, 0); break;
     case CONTACT_BITA_LOCK_HIT: ds_effect_play(DS_EFFECT_STASIS_HIT, 1, 0); break;
     case CONTACT_BITA_LOCK_END: ds_effect_play(DS_EFFECT_STASIS_END, 1, 0); break;
-    case CONTACT_TREE_SPLIT: ds_effect_play(DS_EFFECT_TREE_SPLIT, 1, 0); break;
     }
 }

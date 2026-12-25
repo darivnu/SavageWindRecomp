@@ -57,7 +57,7 @@ X(GLIDE_OPEN,    HIT,   60,  95, 0.50f, 0.55f,  4,  50, 120, 400)
 X(GLIDE_WIND,    STEP,  60,  60, 0.80f, 0.24f, 200, 100, 250, 0)
 X(LAND,          HIT,   70,  45, 0.20f, 0.75f,  1,  30,  90, 150)
 
-// Link's moves, Stasis and trees (effects_moves.c). The moves come often: soft, and STEP
+// Link's moves and Stasis (effects_moves.c). The moves come often: soft, and STEP
 X(ROLL,          STEP,  55,  75, 0.70f, 0.22f, 15,  70,  90, 150)
 X(HOP,           STEP,  80, 105, 0.35f, 0.20f,  3,  15,  40, 120)
 X(SLIDE,         STEP,  60,  50, 0.85f, 0.24f, 30, 220, 200, 400)
@@ -66,7 +66,6 @@ X(FLURRY,        HIT,   55, 125, 0.10f, 0.60f, 60, 120, 160, 500)  // time slows
 X(STASIS_LOCK,   HIT,  125,  70, 0.00f, 0.45f,  2,  40, 160, 200)
 X(STASIS_HIT,    HIT,  150, 150, 0.00f, 0.35f,  1,   8,  25, 50)   // a clean tick on top of the blow
 X(STASIS_END,    HIT,   60, 110, 0.30f, 0.75f,  5,  50, 180, 300)
-X(TREE_SPLIT,    HIT,   95,  45, 0.75f, 0.60f,  1,  45, 200, 300)
 
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
 X(TEST_STEP,     STEP, 100, 100, 0, 0.50f,  2,  40,  40,  0)
