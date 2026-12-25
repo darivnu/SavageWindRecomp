@@ -1578,22 +1578,17 @@ void build_items(void) {
                             RUMBLE_STRENGTH_DEFAULT_INDEX);
     it_rumble.value_off = [](const Item &, int) { return !g_settings.rumble; };
     v.push_back(it_rumble);
-    // a USB DualSense's haptic actuators play the game's HD rumble (runtime/dualsense/ds_haptics_out.c); what is in
-    // use now goes in the description
-    Item it_vib_mode = choice(P_CONTROLS, "Vibration mode", "Classic: the controller's motors.",
+    // a USB DualSense's haptic actuators play the game's HD rumble (runtime/dualsense/ds_haptics_out.c). This screen's
+    // help line holds some 80 characters, has no percent sign, and is read only as the cursor comes to the row: short
+    // texts here and below, and not what is in use now, which the F1 menu says (menu.mm)
+    Item it_vib_mode = choice(P_CONTROLS, "Vibration mode", "Classic: the motors. Haptics: a DualSense connected by USB.",
                               [](const Item &) { return N(k_vibration_mode); },
                               [](const Item &, int x) { return tr(k_vibration_mode[x]); },
                               [](const Item &) { return g_settings.vibration_mode; },
                               [](const Item &, int x) { g_settings.vibration_mode = x; }, VIBRATION_MODE_HAPTICS);
-    it_vib_mode.desc_fn = [](const Item &) {
-        static char buf[256];
-        snprintf(buf, sizeof buf, "%s %s", tr("DualSense haptics: a DualSense connected by USB plays the game's HD rumble on its haptic actuators; otherwise the motors. Now:"),
-                 ds_haptics_out_status());
-        return (const char *)buf;
-    };
     it_vib_mode.value_off = [](const Item &, int) { return !g_settings.rumble; };
     v.push_back(it_vib_mode);
-    Item it_haptics = choice(P_CONTROLS, "Haptics strength", "DualSense haptics only. 100% is the game's own.",
+    Item it_haptics = choice(P_CONTROLS, "Haptics strength", "DualSense haptics only.",
                              [](const Item &) { return N(k_haptics_strength); },
                              [](const Item &, int x) {
                                  static std::string str;
@@ -1607,21 +1602,23 @@ void build_items(void) {
     it_haptics.value_off = haptics_off;
     v.push_back(it_haptics);
     Item it_freq = choice(P_CONTROLS, "Haptics frequency",
-                          "DualSense haptics only. 160 Hz is the game's own; at 120 Hz the DualSense vibrates more strongly.",
+                          "At 120 Hz the DualSense vibrates more strongly.",
                           [](const Item &) { return N(k_haptics_freq); },
                           [](const Item &, int x) { return tr(k_haptics_freq[x]); },
                           [](const Item &) { return haptics_freq_index(g_settings.haptics_low_freq_scale); },
                           [](const Item &, int x) { g_settings.haptics_low_freq_scale = k_haptics_freq_scale[x]; }, 0);
     it_freq.value_off = haptics_off;
     v.push_back(it_freq);
-    Item it_effects = toggle(P_CONTROLS, "Extra haptic effects",
-                             "DualSense haptics only. Adds to the game's vibration: steps, sword, bow, damage, explosions and more.",
+    // (a choice and not a switch: only a choice's values can be shown grey)
+    Item it_effects = choice(P_CONTROLS, "Extra haptic effects", "Steps, sword, bow, damage, explosions and more.",
+                             [](const Item &) { return 2; },
+                             [](const Item &, int x) { return tr(x ? "On" : "Off"); },
                              [](const Item &) { return (int)g_settings.haptics_effects; },
                              [](const Item &, int x) { g_settings.haptics_effects = x; }, 1);
     it_effects.value_off = haptics_off;
     v.push_back(it_effects);
     Item it_steps = choice(P_CONTROLS, "Step strength",
-                           "How strongly steps, hooves and the paraglider's wind vibrate. Needs Extra haptic effects.",
+                           "Steps, hooves and the paraglider's wind.",
                            [](const Item &) { return N(k_haptics_steps); },
                            [](const Item &, int x) {
                                static std::string str;
@@ -1636,7 +1633,7 @@ void build_items(void) {
     };
     v.push_back(it_steps);
     v.push_back(toggle(P_CONTROLS, "Adaptive triggers",
-                       "A DualSense's L2 and R2 push back in play, as when drawing a bow. By USB or Bluetooth, in both vibration modes.",
+                       "L2 and R2 push back, as when drawing a bow.",
                        [](const Item &) { return (int)g_settings.adaptive_triggers; },
                        [](const Item &, int x) { g_settings.adaptive_triggers = x; }, 1));
     v.push_back(toggle(P_CONTROLS, "Free camera with both sticks",
@@ -2591,6 +2588,19 @@ void mark_all_rows(uint64_t screen) {
         if (uint64_t r = rd64(rows + 8 * i)) g_dirty.push_back(r);
 }
 
+// The Controls rows that can turn grey: the ones a switch or Vibration mode may have changed. The rest stay as they are
+// (one row is redrawn per frame)
+void mark_grey_rows(uint64_t screen) {
+    if (!screen) return;
+    int n = (int)rd32(screen + g_site.opt_screen_rows);
+    uint64_t rows = rd64(screen + g_site.opt_screen_rows + 8);
+    for (int i = 0; i < n && i < 64 && rows; i++) {
+        uint64_t r = rd64(rows + 8 * i);
+        const Item *it = item_of_row(r);
+        if (it && it->value_off) g_dirty.push_back(r);
+    }
+}
+
 // Only the binding rows of these two slots (the one just bound and the one it swapped with): a page of ~55 rows
 // redrawn one per frame took two seconds to show the new key
 void mark_bind_rows(uint64_t screen, int slot, int other) {
@@ -2968,6 +2978,11 @@ extern "C" int rt_opt_store(uint64_t row) {
         bool off = it->value_off && it->value_off(*it, x);  // (shown, not stored)
         if (idx < g_shown.size()) g_shown[idx] = off ? x : -1;
         if (!off) it->set(*it, x);
+        else if (it->page == P_CONTROLS && idx < g_shown.size()) {  // (the whole row is off: it stays on its value)
+            g_shown[idx] = -1;
+            wr32(row + 0x58, (uint32_t)(clamp_value(*it, it->get(*it)) + it->wrap));
+            g_dirty.push_back(row);
+        }
         if (getenv("SAVAGEWIND_LOG_OPTIONS"))  // (tests: when each value is stored)
             fprintf(stderr, "[options] %s = %d at %.3f s\n", it->title, x, SDL_GetTicksNS() / 1e9);
     }
@@ -2989,6 +3004,9 @@ extern "C" int rt_opt_store(uint64_t row) {
         }
         mark_all_rows(rd64(row));
     }
+    if (it->page == P_CONTROLS && (it->kind == KIND_TOGGLE || !strcmp(it->title, "Vibration mode") ||
+                                   !strcmp(it->title, "Extra haptic effects")))
+        mark_grey_rows(rd64(row));
     if (past_end) g_dirty.push_back(row);                // (first: the row shows the value at the other end)
     else if (it->page == P_ACCESS && it->desc_fn) g_dirty.push_back(row);  // (Colour vision: the text names the type)
     return 1;

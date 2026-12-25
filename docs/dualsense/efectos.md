@@ -149,6 +149,12 @@ lados y el escudo a la izquierda, su brazo. La descarga, el hielo y la caída no
 
 Los dos suenan más en el lado derecho, la mano de la cuerda.
 
+## Caída libre
+
+`runtime/dualsense/effects_fall.c`, con un enganche de solo lectura: mientras cae a más de 12 m/s suena `FALL_WIND`, un
+viento que sube de fuerza y de tono con la velocidad. Al abrir la paravela acaba la acción de caer y suena solo el suyo.
+`haptics_steps` baja también `FALL_WIND`.
+
 ## Carga del giratorio y Magnesis
 
 `runtime/dualsense/effects_charge.c`, con tres enganches de solo lectura:
