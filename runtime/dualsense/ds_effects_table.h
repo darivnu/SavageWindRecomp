@@ -57,6 +57,9 @@ X(GLIDE_OPEN,    HIT,   60,  95, 0.50f, 0.55f,  4,  50, 120, 400)
 X(GLIDE_WIND,    STEP,  60,  60, 0.80f, 0.24f, 200, 100, 250, 0)
 X(LAND,          HIT,   70,  45, 0.20f, 0.75f,  1,  30,  90, 150)
 
+// Link's own state (effects_heartbeat.c): one thump of the two in a beat. Soft and dull: it goes on for a while.
+X(HEARTBEAT,     HIT,   60,  45, 0.05f, 0.30f,  8,  25,  70, 100)
+
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
 X(TEST_STEP,     STEP, 100, 100, 0, 0.50f,  2,  40,  40,  0)
 #endif
