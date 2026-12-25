@@ -1936,6 +1936,21 @@ def _explosion(gen, a):
             f'  /* {a:#x}: mov x{w & 31}, x0 (something blows up) */')
 
 
+# Two of the Champions' abilities (runtime/dualsense/effects_champions.c). Urbosa's Fury: the function that lets the
+# lightning go (1.9.0 0x7000cdde1c, x0 Link), which only the two spin attacks call. Mipha's Grace: where Link comes back
+# with her effect (0x7000ceaefc, x19 Link), not a fairy's. The runtime is only told.
+def _urbosa_fury(gen, a):
+    assert _word(gen, a) == _sub_sp(0x60), hex(_word(gen, a))
+    return ('{ extern void rt_urbosa_fury(void); rt_urbosa_fury(); c->sp -= 0x60; }'
+            f"  /* {a:#x}: sub sp, sp, #0x60 (Urbosa's Fury) */")
+
+
+def _mipha_grace(gen, a):
+    assert _word(gen, a) == 0xf9462a68, hex(_word(gen, a))  # ldr x8, [x19, #0xc50]
+    return ('{ extern void rt_mipha_grace(void); rt_mipha_grace(); c->x[8] = LD64(c->x[19] + 0xc50); }'
+            f"  /* {a:#x}: ldr x8, [x19, #0xc50] (Mipha's Grace) */")
+
+
 # DualSense haptic contacts (runtime/dualsense/haptic_contacts.c): every contact event of the game (a step, a landing,
 # a weapon's hit) goes through one function (1.9.0 0x70011f1ab4; x1 the event), which plays its sound and particles.
 # The runtime reads the event there; nothing of the game changes.
@@ -2553,6 +2568,8 @@ PATCHES = {
     'link_action_enter': _link_action_enter,
     'explosion_bomb': _explosion,
     'explosion_arrow': _explosion,
+    'urbosa_fury': _urbosa_fury,
+    'mipha_grace': _mipha_grace,
     'bow_draw': _bow_draw,
     'bow_shoot': _bow_shoot,
     'guard_just_enter': _guard_just_begin,

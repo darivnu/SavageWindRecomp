@@ -70,6 +70,12 @@ X(STASIS_END,    HIT,   60, 110, 0.30f, 0.75f,  5,  50, 180, 300)
 // Link's own state (effects_heartbeat.c): one thump of the two in a beat. Soft and dull: it goes on for a while.
 X(HEARTBEAT,     HIT,   60,  45, 0.05f, 0.30f,  8,  25,  70, 100)
 
+// The Champions' abilities (effects_champions.c)
+X(GALE_CHARGE,   HIT,   50, 115, 0.60f, 0.45f, 800,  50, 150, 300)  // the wind gathers ...
+X(GALE_JUMP,     HIT,  120,  55, 0.45f, 0.90f,  3,  90, 380, 300)  // ... and throws him up
+X(FURY,          HIT,  120,  50, 0.55f, 1.00f,  1, 220, 380, 500)
+X(GRACE,         HIT,   50,  80, 0.00f, 0.50f, 700, 200, 700, 1000)  // warm: it grows and goes, with no edge
+
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
 X(TEST_STEP,     STEP, 100, 100, 0, 0.50f,  2,  40,  40,  0)
 #endif
