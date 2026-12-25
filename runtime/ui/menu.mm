@@ -2521,7 +2521,7 @@ static void tab_about(void) {
         if (g_settings.vibration_mode == VIBRATION_MODE_HAPTICS) {
             float h = (float)g_settings.haptics_strength;
             if (opt_slider("Haptics strength", &h, HAPTICS_STRENGTH_MIN, HAPTICS_STRENGTH_MAX, 25, HAPTICS_STRENGTH_DEFAULT,
-                           "%g%%", "DualSense haptics only. 100% is the game's own."))
+                           "%g%%", "DualSense haptics only."))
                 g_settings.haptics_strength = (int)h;
             static const char *const freqs[] = {"160 Hz", "120 Hz"};
             int freq = haptics_freq_index(g_settings.haptics_low_freq_scale);

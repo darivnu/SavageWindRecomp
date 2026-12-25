@@ -34,13 +34,28 @@ int main(int argc, char **argv) {
     const char *path = argv[1];
     setenv("SAVAGEWIND_SETTINGS", path, 1);
 
-    // Defaults: haptics when a DualSense has them, 100 %, actuators on channels 3 and 4.
-    load_text(path, "settings_version = 3\n");
+    // A new install, with no file: haptics when a DualSense has them, 100 %, the game's low band raised, every effect
+    // and the triggers on, actuators on channels 3 and 4.
+    remove(path);
+    settings_reload();
     assert(g_settings.vibration_mode == VIBRATION_MODE_HAPTICS);
     assert(g_settings.haptics_strength == HAPTICS_STRENGTH_DEFAULT);
-    assert(g_settings.haptics_low_freq_scale == 1);
+    assert(g_settings.rumble && g_settings.rumble_strength == RUMBLE_STRENGTH_DEFAULT);
+    assert(g_settings.haptics_low_gain == 16 && g_settings.haptics_high_gain == 1);
+    assert(g_settings.haptics_side_gain[0] == 1 && g_settings.haptics_side_gain[1] == 1);
+    assert(g_settings.haptics_low_freq_scale == 1 && g_settings.haptics_curve_points == 0);
     assert(g_settings.haptics_effects && g_settings.haptics_steps == 100 && g_settings.adaptive_triggers);
     assert(g_settings.haptics_map[0] == 2 && g_settings.haptics_map[1] == 3);
+
+    // An older file without these keys gets the same; one that has them keeps its own.
+    load_text(path, "settings_version = 3\n");
+    assert(g_settings.vibration_mode == VIBRATION_MODE_HAPTICS && g_settings.haptics_low_gain == 16);
+    load_text(path, "settings_version = 3\nvibration_mode = classic\nhaptics_low_gain = 1\n");
+    assert(settings_save_to(path));
+    g_settings.vibration_mode = VIBRATION_MODE_HAPTICS;
+    g_settings.haptics_low_gain = 16;
+    settings_reload();
+    assert(g_settings.vibration_mode == VIBRATION_MODE_CLASSIC && g_settings.haptics_low_gain == 1);
 
     // Round trip.
     g_settings.vibration_mode = VIBRATION_MODE_CLASSIC;

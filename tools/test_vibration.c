@@ -10,7 +10,7 @@
 Settings g_settings = {.rumble = true, .rumble_strength = 100, .vibration_mode = VIBRATION_MODE_HAPTICS,
                        .haptics_strength = 100, .haptics_map = {2, 3}, .haptics_low_gain = 1, .haptics_high_gain = 1,
                        .haptics_low_freq_scale = 1, .haptics_effects = true, .haptics_steps = 100, .adaptive_triggers = true,
-                       .haptics_side_gain = {1, 1}};  // (settings.c's defaults)
+                       .haptics_side_gain = {1, 1}};  // (settings.c's defaults, but for a low gain of 1: plain levels to check)
 
 static uint64_t now;
 static unsigned calls;
@@ -469,6 +469,25 @@ int main(void) {
     open_fails = false;
     now += 3000; update_sync(ds_pad, true);
     assert(ds_haptics_out_active() && motor_low == 0);
+
+    // A new install's low gain: the game's strongest hit (.1125) is .056 on the actuators at 1, and nearly full at the
+    // default. On the motors (Classic, Bluetooth, another controller) the gain changes nothing.
+    vibration_send(left, &(VibrationValue){.1125f, 160, 0, 320});
+    update_sync(ds_pad, true);
+    pull(4800, pk); assert(near(pk[2], .056f));
+    g_settings.haptics_low_gain = HAPTICS_LOW_GAIN_DEFAULT;
+    vibration_pad_closed(ds_pad);
+    now += 3000; update_sync(ds_pad, true);
+    pull(4800, pk); assert(ds_haptics_out_active() && pk[2] > .8f && pk[2] <= 1 && pk[3] == 0);
+    uint16_t plain = (uint16_t)lroundf(.1125f * 65535);
+    g_settings.vibration_mode = VIBRATION_MODE_CLASSIC;
+    now += 100; update_sync(ds_pad, true); assert(motor_low == plain && motor_high == 0 && streams_open == 0);
+    g_settings.vibration_mode = VIBRATION_MODE_HAPTICS;
+    ds_wireless = true;
+    now += 3000; update_sync(ds_pad, true); assert(motor_low == plain && motor_high == 0 && streams_open == 0);
+    ds_wireless = false;
+    now += 100; update_sync(pad, true); assert(motor_low == plain && motor_high == 0 && streams_open == 0);
+    vibration_pad_closed(pad);
 
     // The ini's tuning keys reach the core when the device opens.
     g_settings.haptics_low_gain = 1; g_settings.haptics_high_gain = 3;
