@@ -51,6 +51,7 @@ void ds_haptics_out_feed(int side, const VibrationValue *value);
 void ds_haptics_out_silence(void);
 void ds_haptics_out_set_gain(float gain);  // 0.5 = the game's own (hd_haptics' default)
 bool ds_haptics_out_active(void);
+DsHapticsState ds_haptics_out_state(void);
 const char *ds_haptics_out_status(void);  // "DualSense haptics (<device>)" or "classic rumble (<reason>)"
 
 #define DS_HAPTICS_LEASE_S 0.1

@@ -1994,6 +1994,7 @@ def _chest_open(gen, a):
     return ('{ extern void rt_chest_open(uint64_t); rt_chest_open(c->x[20]); c->x[8] = LD64(c->x[19] + 0xd0); }'
             f'  /* {a:#x}: ldr x8, [x19, #0xd0] (a chest opens) */')
 
+
 # Two of the Champions' abilities (runtime/dualsense/effects_champions.c). Urbosa's Fury: the function that lets the
 # lightning go (1.9.0 0x7000cdde1c, x0 Link), which only the two spin attacks call. Mipha's Grace: where Link comes back
 # with her effect (0x7000ceaefc, x19 Link), not a fairy's. The runtime is only told.
@@ -2007,6 +2008,7 @@ def _mipha_grace(gen, a):
     assert _word(gen, a) == 0xf9462a68, hex(_word(gen, a))  # ldr x8, [x19, #0xc50]
     return ('{ extern void rt_mipha_grace(void); rt_mipha_grace(); c->x[8] = LD64(c->x[19] + 0xc50); }'
             f"  /* {a:#x}: ldr x8, [x19, #0xc50] (Mipha's Grace) */")
+
 
 # A Guardian's beam (runtime/dualsense/effects_guardian.c). The actions that aim one share a sight: its update runs every
 # frame (1.9.0 0x7000ba4774; x0 the sight, x1 the point it aims at), and one function makes it flash and go when the beam
