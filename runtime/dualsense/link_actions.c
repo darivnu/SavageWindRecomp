@@ -2,6 +2,7 @@
 #include "link_actions.h"
 
 #include <math.h>
+#include <stdatomic.h>
 
 #include "../hle.h"
 #include "ds_effects.h"
@@ -29,13 +30,19 @@ static float guest_float(uint64_t at) {
     return v.f;
 }
 
-// How hard a fall that hurts lands, 0.6..1: the game's own scale for it, 0 at a drop of 20 m and 1 at 50. Link's highest
-// point is at +0x20d0 and his height at +0x1774 (1.9.0's PlayerLandDamage).
-static float fall_force(uint64_t action) {
-    uint64_t link = LD64(action + 8);
-    if (link < GUEST_LO || link >= GUEST_HI - 0x20d4) return 1;
-    float x = (guest_float(link + 0x20d0) - guest_float(link + 0x1774) - 20) / 30;
-    return isfinite(x) ? .6f + .4f * fminf(fmaxf(x, 0), 1) : 1;
+// Link's height, or NAN when the action does not lead to him (+0x1774 in 1.9.0's actor).
+static float link_height(uint64_t action) {
+    uint64_t link = action >= GUEST_LO && action < GUEST_HI - 16 ? LD64(action + 8) : 0;
+    return link >= GUEST_LO && link < GUEST_HI - 0x1778 ? guest_float(link + 0x1774) : NAN;
+}
+
+// How hard a fall that hurts lands, 0.6..1: the game's own scale for it, 0 at a drop of 20 m and 1 at 50. By the time
+// PlayerLandDamage starts, the game has brought both its copies of the highest point (+0x860, +0x20d0) down to the ground:
+// the drop is from where the action before it, the fall, started.
+static float fall_force(float from, float to) {
+    float drop = from - to;
+    if (ENV("SAVAGEWIND_HAPTICS_EVENTS")) LOG("[haptics] fall of %.1f m\n", drop);
+    return isfinite(drop) ? .6f + .4f * fminf(fmaxf((drop - 20) / 30, 0), 1) : 1;
 }
 
 // The side a blow comes from; `unknown` when the game doesn't tell.
@@ -46,6 +53,8 @@ static float blow_side(uint64_t action, float unknown) {
 
 // Which effect follows which action. Runs before the action's own code: read guest memory only, never write or call it.
 static void play_effects(LinkAction a, uint64_t action) {
+    static _Atomic float last_height = NAN;  // where the action before this one started
+    float height = link_height(action), from = atomic_exchange(&last_height, height);
     ds_weapon_action(a);
     effects_moves_action(a);
     effects_champions_action(a);
@@ -63,7 +72,7 @@ static void play_effects(LinkAction a, uint64_t action) {
     case LINK_ACTION_PlayerIceBreak: ds_effect_play(DS_EFFECT_ICE_BREAK, 1, 0); break;
     case LINK_ACTION_PlayerGuardSlip: ds_effect_play(DS_EFFECT_GUARD_HIT, 1, blow_side(action, -.7f)); break;  // (a blow on the shield)
     case LINK_ACTION_PlayerGuardBreak: ds_effect_play(DS_EFFECT_GUARD_BREAK, 1, blow_side(action, -.7f)); break;
-    case LINK_ACTION_PlayerLandDamage: ds_effect_play(DS_EFFECT_FALL_DAMAGE, fall_force(action), 0); break;
+    case LINK_ACTION_PlayerLandDamage: ds_effect_play(DS_EFFECT_FALL_DAMAGE, fall_force(from, height), 0); break;
     default: break;
     }
 }

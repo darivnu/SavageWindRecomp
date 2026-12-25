@@ -289,7 +289,7 @@ static_assert(k_haptics_strength[HAPTICS_STRENGTH_DEFAULT_INDEX] == HAPTICS_STRE
 constexpr int k_haptics_steps[] = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};  // steps' and hooves' haptics %
 constexpr int HAPTICS_STEPS_DEFAULT_INDEX = 10;
 static_assert(k_haptics_steps[HAPTICS_STEPS_DEFAULT_INDEX] == 100);
-const char *const k_haptics_freq[] = {"160 Hz", "120 Hz"};  // HAPTICS_FREQ_SCALES (settings.h)
+const char *const k_haptics_freq[] = {"160 Hz", "120 Hz"};  // k_haptics_freq_scale's (settings.h)
 const char *const k_invert[] = {"Off", "Up and down", "Left and right", "Both"};  // (MOTION_INVERT_* bits)
 constexpr int k_motion_sens_y[] = MOTION_SENS_Y_CHOICES;  // vertical motion aiming, % of the motion sensitivity
 constexpr int MOTION_SENS_Y_DEFAULT = 5;

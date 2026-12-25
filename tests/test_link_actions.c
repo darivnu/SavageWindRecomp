@@ -49,7 +49,7 @@ int main(void) {
     }
     assert(!strcmp(link_action_name(LINK_ACTION_PlayerJump), "PlayerJump"));
     assert(!strcmp(link_action_name(LINK_ACTION_COUNT), "?") && !strcmp(link_action_name((LinkAction)-1), "?"));
-    // (the action's address is not read: 0 here would crash)
+    // (an action that is no guest object is not read: 0 would crash)
     rt_link_action(k_actions[LINK_ACTION_PlayerLargeDamage].crc, 0);
     assert(logs == 1 && !strcmp(last, "[link_action] 1.500 PlayerLargeDamage\n"));
     assert(told == LINK_ACTION_PlayerLargeDamage);
@@ -69,9 +69,22 @@ int main(void) {
     static uint64_t action[2] = {0, 0x10};
     rt_link_action(k_actions[LINK_ACTION_PlayerLandDamage].crc, (uint64_t)(uintptr_t)action);
     assert(played == DS_EFFECT_FALL_DAMAGE && force == 1);
+    // A higher fall lands harder. The game's own copies of the highest point (+0x860, +0x20d0) are already down at the
+    // ground: the drop is from where the fall started.
+    action[1] = (uint64_t)(uintptr_t)link;
+    static const struct { float drop, force; } falls[] = {{10, .6f}, {20, .6f}, {35, .8f}, {50, 1}, {200, 1}, {35, .8f}};
+    for (size_t i = 0; i < sizeof falls / sizeof *falls; i++) {
+        float ground = 260, top = ground + falls[i].drop;
+        memcpy(link + 0x860, &ground, 4);
+        memcpy(link + 0x20d0, &ground, 4);
+        memcpy(link + 0x1774, &top, 4);
+        rt_link_action(k_actions[LINK_ACTION_PlayerFall].crc, (uint64_t)(uintptr_t)action);
+        memcpy(link + 0x1774, &ground, 4);
+        rt_link_action(k_actions[LINK_ACTION_PlayerLandDamage].crc, (uint64_t)(uintptr_t)action);
+        assert(fabsf(force - falls[i].force) < .001f);
+    }
     // Blows lean to the side they come from; what is not a blow doesn't.
     attacker = .5f;
-    action[1] = (uint64_t)(uintptr_t)link;
     static const struct { LinkAction a; float side; } blows[] = {
         {LINK_ACTION_PlayerDamage, .5f}, {LINK_ACTION_PlayerSquatDamage, .5f}, {LINK_ACTION_PlayerMiddleDamage, .5f},
         {LINK_ACTION_PlayerLargeDamage, .5f}, {LINK_ACTION_PlayerLaunch, .5f}, {LINK_ACTION_PlayerGuardSlip, .5f},

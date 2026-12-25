@@ -91,8 +91,10 @@ RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects of Link's actions)
 RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, landings and hits)
 RT_SRC   += runtime/dualsense/effects_bow.c  # (the haptic effects of Link's bow)
+RT_SRC   += runtime/dualsense/effects_charge.c  # (the haptic effects of the spin attack's charge and of Magnesis)
 RT_SRC   += runtime/dualsense/hit_side.c  # (the side a blow or an explosion comes from)
 RT_SRC   += runtime/dualsense/effects_explosion.c  # (the haptic effects of explosions)
+RT_SRC   += runtime/dualsense/effects_guardian.c  # (the haptic effects of a Guardian's beam)
 RT_SRC   += runtime/dualsense/effects_heartbeat.c  # (the haptic heartbeat of low life and stamina)
 RT_SRC   += runtime/dualsense/effects_champions.c  # (the haptic effects of the Champions' abilities)
 RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
@@ -1237,6 +1239,14 @@ test-effects-bow: $(B)/test_effects_bow
 	$(B)/test_effects_bow
 .PHONY: test-effects-bow
 
+# The haptic effects of the spin attack's charge and of Magnesis (runtime/dualsense/effects_charge.c); no game files
+$(B)/test_effects_charge: tests/test_effects_charge.c runtime/dualsense/effects_charge.c $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_charge.c -lm
+test-effects-charge: $(B)/test_effects_charge
+	$(B)/test_effects_charge
+.PHONY: test-effects-charge
+
 # The side a blow or an explosion comes from (runtime/dualsense/hit_side.c), on made-up objects; no game files
 $(B)/test_hit_side: tests/test_hit_side.c runtime/dualsense/hit_side.c runtime/dualsense/hit_side.h runtime/control_cells.h runtime/control_mem.h
 	@mkdir -p $(B)
@@ -1253,6 +1263,13 @@ test-effects-explosion: $(B)/test_effects_explosion
 	$(B)/test_effects_explosion
 .PHONY: test-effects-explosion
 
+# The haptic effects of a Guardian's beam (runtime/dualsense/effects_guardian.c); no game files
+$(B)/test_effects_guardian: tests/test_effects_guardian.c runtime/dualsense/effects_guardian.c $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_guardian.c -lpthread -lm
+test-effects-guardian: $(B)/test_effects_guardian
+	$(B)/test_effects_guardian
+.PHONY: test-effects-guardian
 # The haptic heartbeat of low life and stamina (runtime/dualsense/effects_heartbeat.c); no game files
 $(B)/test_effects_heartbeat: tests/test_effects_heartbeat.c runtime/dualsense/effects_heartbeat.c $(wildcard runtime/dualsense/*.h)
 	@mkdir -p $(B)
