@@ -30,8 +30,9 @@ DsTriggerEffect ds_trigger_vibrate(int zone, int strength, int hz);  // shakes f
 
 void ds_trigger_hold(DsTrigger t, DsTriggerEffect e);
 
-// ---- For runtime/hle/vibration.c, on the SDL event thread.
-// live: the game has the controller. motors: SDL's rumble is on; changes wait, as a report without it would stop it.
+// ---- For runtime/hle/vibration.c, on the SDL event thread (ds_triggers_shutdown: any).
+// live: the game has the controller. motors: SDL's rumble is on; while live, changes wait, as a report without
+// it would stop it.
 void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors);
 void ds_triggers_pad_closed(SDL_Gamepad *pad);
 void ds_triggers_shutdown(void);  // the game ends: both loose, and time for the report to go out

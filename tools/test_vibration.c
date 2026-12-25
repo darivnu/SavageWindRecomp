@@ -168,11 +168,17 @@ bool SDL_SendGamepadEffect(SDL_Gamepad *p, const void *data, int size) {
     memcpy(report, data, sizeof report);
     assert(report[0] == 0x0c);
     for (int i = 1; i < size; i++) assert((i >= 10 && i < 32) || !report[i]);
-    assert(!motor_low && !motor_high);  // (it would stop them)
+    assert((!motor_low && !motor_high) || (report[10] == 5 && report[21] == 5));  // (it would stop them)
     reports++;
     return true;
 }
-void SDL_Delay(Uint32 ms) { now += ms; }
+static bool hold_at_exit;
+void SDL_Delay(Uint32 ms) {
+    now += ms;
+    if (!hold_at_exit) return;  // (the event thread, still running while the game ends)
+    ds_trigger_hold(DS_TRIGGER_R2, ds_trigger_resist(6, 3));
+    ds_triggers_update(ds_pad, true, false);
+}
 bool menu_input_captured(void) { return menu_open; }
 bool framepace_paused(void) { return false; }  // (ds_effects.c: the game is not in a menu)
 uint64_t rt_log_bytes;  // (rt.h's LOG: runtime/dispatch.c)
@@ -546,13 +552,19 @@ int main(void) {
     now += 200; update_sync(ds_pad, true); assert(reports == waiting && motor_low == 32768);
     vibration_clear(); update_sync(ds_pad, true); assert(motor_low == 0);
     now += 1; update_sync(ds_pad, true); assert(reports == waiting + 1 && report[R2] == 5);
+    // Stiff with the motors on, then another controller: the old one is let go of all the same.
+    now += 100; HOLD_R2(); update_sync(ds_pad, true); update_sync(ds_pad, true); assert(report[R2] == 0x21);
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    HOLD_R2(); update_sync(ds_pad, true); assert(motor_low == 32768 && report[R2] == 0x21);
+    update_sync(ds_pad, false); assert(report[R2] == 5);  // (pad_use's call)
+    waiting = reports - 1;
     // One that does not take them is asked once; it plugged in again, once more. At the end both are loose for good.
     vibration_pad_closed(ds_pad);
     effect_fails = true; HOLD_R2(); update_sync(ds_pad, true);
     effect_fails = false; now += 50; HOLD_R2(); update_sync(ds_pad, true); assert(reports == waiting + 1);
     vibration_pad_closed(ds_pad);
     now += 50; HOLD_R2(); update_sync(ds_pad, true); assert(reports == waiting + 2 && report[R2] == 0x21);
-    ds_triggers_shutdown(); assert(reports == waiting + 3 && report[R2] == 5);
+    hold_at_exit = true; ds_triggers_shutdown(); assert(reports == waiting + 3 && report[R2] == 5);
     now += 50; HOLD_R2(); update_sync(ds_pad, true); assert(reports == waiting + 3);
     vibration_pad_closed(ds_pad);
 

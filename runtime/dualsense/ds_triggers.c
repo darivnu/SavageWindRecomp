@@ -2,6 +2,7 @@
 #include "ds_triggers.h"
 
 #include <SDL3/SDL.h>
+#include <pthread.h>
 #include <stdatomic.h>
 #include <string.h>
 
@@ -49,7 +50,8 @@ static DsTriggerEffect wanted(int t, uint64_t now) {
     return (int32_t)((uint32_t)(h >> 32) - (uint32_t)now) > 0 ? (DsTriggerEffect)h : DS_TRIGGER_OFF;
 }
 
-// ---- The event thread's.
+// ---- The event thread's, but for the end: exit may come from one of the game's threads.
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;  // (over everything below)
 static SDL_Gamepad *cur, *failed;
 static DsTriggerEffect sent[DS_TRIGGER_COUNT];
 static uint64_t sent_ms;
@@ -84,7 +86,7 @@ static bool send(SDL_Gamepad *pad, const DsTriggerEffect want[DS_TRIGGER_COUNT])
     return true;
 }
 
-void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors) {
+static void update(SDL_Gamepad *pad, bool live, bool motors) {
     if (pad != cur) {  // (the last one was let go of first: pad_use)
         cur = pad;
         memset(sent, 0, sizeof sent);
@@ -92,6 +94,7 @@ void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors) {
         known = false;
     }
     if (!pad || pad == failed || ended) return;
+    motors = motors && live;  // (not live: they are being stopped too, and this pad may not be seen again)
     live = live && g_settings.adaptive_triggers && !menu_input_captured();
     uint64_t now = SDL_GetTicks();
     DsTriggerEffect want[DS_TRIGGER_COUNT];
@@ -106,14 +109,24 @@ void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors) {
     send(pad, want);
 }
 
+void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors) {
+    pthread_mutex_lock(&lock);
+    update(pad, live, motors);
+    pthread_mutex_unlock(&lock);
+}
+
 void ds_triggers_pad_closed(SDL_Gamepad *pad) {
+    pthread_mutex_lock(&lock);
     if (pad && pad == failed) failed = NULL;
     if (pad && pad == cur) cur = NULL;
+    pthread_mutex_unlock(&lock);
 }
 
 void ds_triggers_shutdown(void) {
     static const DsTriggerEffect loose[DS_TRIGGER_COUNT];
-    if (cur && !ended && (sent[DS_TRIGGER_L2] || sent[DS_TRIGGER_R2]) && send(cur, loose))
-        SDL_Delay(40);  // (SDL's own thread writes it, and drops what is left when the process ends)
-    ended = true;
+    pthread_mutex_lock(&lock);
+    bool sending = cur && !ended && (sent[DS_TRIGGER_L2] || sent[DS_TRIGGER_R2]) && send(cur, loose);
+    ended = true;  // (before the wait: the event thread may still be running)
+    pthread_mutex_unlock(&lock);
+    if (sending) SDL_Delay(40);  // (SDL's own thread writes it, and drops what is left when the process ends)
 }
