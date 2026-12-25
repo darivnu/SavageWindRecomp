@@ -25,7 +25,8 @@ static void test_log(const char *fmt, ...) {
 #define GUEST_HI UINT64_MAX
 #include "../runtime/dualsense/haptic_contacts.c"
 uint64_t plat_now_ns(void) { return 1500000000ull; }
-static int moves;
+static int moves, all;
+void effects_moves_contact(const HapticContact *k) { assert(k); all++; }
 static unsigned hits, struck;
 void ds_weapon_contact(unsigned type, unsigned material) { hits += type == CONTACT_NORMAL_HIT; struck = material; }
 void effects_movement_other(const HapticContact *k) { assert(!k->is_link); }
@@ -98,7 +99,7 @@ int main(void) {
     assert(read_contact(at(event), &k));
     assert(!read_contact(0, &k) && !read_contact(UINT64_MAX - 8, &k));
     rt_haptic_contact(0);
-    assert(logs == 2);
+    assert(logs == 2 && all == 2);
     puts("haptic_contacts: fields, actor, bad pointers and log checks passed");
     return 0;
 }

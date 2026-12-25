@@ -7,6 +7,7 @@
 #include "ds_effects.h"
 #include "ds_weapon.h"
 #include "effects_movement.h"
+#include "effects_moves.h"
 #include "hit_side.h"
 
 static const struct { uint32_t crc; const char *name; } k_actions[LINK_ACTION_COUNT] = {
@@ -47,6 +48,7 @@ static float blow_side(uint64_t action, float unknown) {
 static void play_effects(LinkAction a, uint64_t action) {
     ds_weapon_action(a);
     effects_movement_action(a);
+    effects_moves_action(a);
     switch (a) {
     // Combat taken, on the side it comes from: when that is not known, on both, and on the left arm for the shield.
     case LINK_ACTION_PlayerDamage:
