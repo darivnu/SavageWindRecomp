@@ -1176,7 +1176,7 @@ BOW_FEEL := tools/dualsense/bow_feel.c runtime/hle/vibration.c $(addprefix runti
             ds_triggers.c ds_effects.c ds_haptics_out.c hd_haptics.c vib_capture.c)
 $(B)/bow_feel: $(BOW_FEEL) runtime/settings.h runtime/vibration.h $(wildcard runtime/dualsense/*.h)
 	@mkdir -p $(B)
-	$(CC) -O2 -Wall $(OSFLAGS) $(DEPINC) -Iruntime -o $@ $(BOW_FEEL) -lSDL3 -lpthread -lm
+	$(CC) -O2 -Wall $(OSFLAGS) $(DEPINC) -Iruntime -o $@ $(BOW_FEEL) $(TEST_LD) -lSDL3 -lpthread -lm
 bow-feel: $(B)/bow_feel
 .PHONY: bow-feel
 
