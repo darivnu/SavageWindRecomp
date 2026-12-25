@@ -734,6 +734,8 @@ void rt_vfr_update(uint64_t vfr) {
     g_fs_vfr = plat_now_ns();
     extern void freecam_frame(void);  // (hle/freecam.c)
     freecam_frame();
+    extern void effects_triggers_frame(void);  // (dualsense/effects_triggers.h)
+    effects_triggers_frame();
     extern void game_opt_tick(void);  // (runtime/game_flags.c)
     game_opt_tick();
     clock_probe(vfr);

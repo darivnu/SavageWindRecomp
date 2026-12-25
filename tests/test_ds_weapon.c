@@ -23,6 +23,7 @@ enum { SITE = 0, SLOT = 8, MGR = 0x100, ITEMS = 0x1000, ITEM = 0x100, OFFSET = 8
 static void item(int i, uint32_t type, bool equipped, const char *name) {
     uint64_t a = POOL + ITEMS + (uint64_t)i * ITEM;
     ST32(a + 0x18, type);
+    ST32(a + 0x20, (uint32_t)(100 + i));
     ST8(a + 0x24, equipped);
     ST64(a + 0x30, a + 0x80);
     strcpy((char *)(uintptr_t)(a + 0x80), name);
@@ -56,6 +57,8 @@ int main(void) {
     item(3, 0, true, "Weapon_Sword_044");
     chain(3); assert(ds_weapon_equipped() == DS_GEAR_OTHER);  // (a shield and a bow, no weapon in hand)
     chain(4); assert(ds_weapon_equipped() == DS_GEAR_SWORD);
+    DsItem shield = ds_equipped_item(DS_ITEM_SHIELD);
+    assert(!strcmp(shield.name, "Weapon_Shield_001") && shield.value == 101 && !ds_equipped_item(DS_ITEM_ARROW).name);
 
     static const struct { const char *name; DsEffect e; } kinds[] = {
         {"Weapon_Sword_044", DS_EFFECT_SWING_SWORD}, {"Weapon_Lsword_036", DS_EFFECT_SWING_LSWORD},

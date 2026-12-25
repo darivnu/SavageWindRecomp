@@ -34,8 +34,11 @@ float hit_attacker_side(uint64_t at, float unknown) { assert(at == (uint64_t)(ui
 
 static LinkAction told = LINK_ACTION_COUNT;
 void ds_weapon_action(LinkAction a) { told = a; }
+static LinkAction trigger_told = LINK_ACTION_COUNT;
+void effects_triggers_action(LinkAction a, uint64_t action) { (void)action; trigger_told = a; }
 void effects_movement_action(LinkAction a) { assert(a == told); }
 void effects_moves_action(LinkAction a) { assert(a == told); }
+void effects_champions_action(LinkAction a) { assert(a == told); }
 
 int main(void) {
 #ifdef _WIN32
@@ -52,7 +55,7 @@ int main(void) {
     // (an action that is no guest object is not read: 0 would crash)
     rt_link_action(k_actions[LINK_ACTION_PlayerLargeDamage].crc, 0);
     assert(logs == 1 && !strcmp(last, "[link_action] 1.500 PlayerLargeDamage\n"));
-    assert(told == LINK_ACTION_PlayerLargeDamage);
+    assert(told == LINK_ACTION_PlayerLargeDamage && trigger_told == told);
     rt_link_action(0x12345678, 0);
     assert(logs == 1);
     assert(played == DS_EFFECT_DAMAGE_HEAVY && force == 1 && at_side == 0);

@@ -23,6 +23,7 @@
 
 #include "control.h"
 #include "cpu.h"
+#include "dualsense/effects_items.h"
 #include "game_sites.h"
 #include "gamelib.h"
 #include "hle.h"
@@ -446,6 +447,7 @@ static bool items_is_stackable(const char *actor) {
 }
 
 uint32_t rt_item_get_scale(uint64_t safe_str, uint32_t value) {
+    if (!g_in_give) effects_items_got();  // (haptics)
     int mult = g_settings.item_multiplier;
     if ((mult != 2 && mult != 4 && mult != 8) || g_in_give || value == 0 || value >= 1000)
         return value;
@@ -470,6 +472,7 @@ uint32_t rt_item_get_scale(uint64_t safe_str, uint32_t value) {
 // Item pickup multiplier the extra copies go in first through the item get (get), unscaled; the game then adds its
 // one. Only stackable items, as rt_item_get_scale.
 void rt_item_get_one(Cpu *c, uint64_t get) {
+    if (!g_in_give) effects_items_got();  // (haptics)
     int mult = g_settings.item_multiplier;
     if ((mult != 2 && mult != 4 && mult != 8) || g_in_give) return;
     uint64_t mgr = c->x[0], sstr = c->x[1];
