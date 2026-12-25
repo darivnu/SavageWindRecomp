@@ -590,6 +590,14 @@ SITES = [
     # effects_movement.c). By pattern only, as the other haptic hooks.
     Site('glide_tick', 'code', 'd10103ff a9017bfd f90013f5 a9034ff4 910043fd aa0003f3 94000000/fc000000 f9400674 '
          '3973ca88 36380008/fff8001f', 0),
+    # The same for PlayerSwimMove (Link swims), PlayerShieldRideMove (he surfs on his shield) and
+    # MotorcycleRiddenByPlayer (he rides the Master Cycle Zero): _swim_tick, _surf_tick, _cycle_tick.
+    Site('swim_tick', 'code', 'd10103ff fd000be8 f90017f5 a901fbfd a9034ff4 910063fd aa0003f3 f9400400 '
+         '94000000/fc000000 b50000e0 fd400be8', 0),
+    Site('surf_tick', 'code', 'd102c3ff fd0033e8 a9077bfd a9085ff8 a90957f6 a90a4ff4 9101c3fd aa0003f6 aa0003f3 '
+         'f8408ec0 f9400008 f9430908 d63f0100 36000440 f94002c8', 0),
+    Site('cycle_tick', 'code', 'd102c3ff fd000bee 6d0233ed 6d032beb 6d0423e9 a9057bfd a9066ffc a90767fa a9085ff8 '
+         'a90957f6 a90a4ff4 910143fd f9400414 aa0003f3 94000000/fc000000 b4000114', 0),
     # DualSense haptic contacts: the one function every contact event goes through (steps, landings, hits), past its
     # check that events are on; x1 is the event (tools/patches.py _haptic_contact, runtime/dualsense/haptic_contacts.c)
     Site('haptic_contact', 'code', '3942c015 34000175 39431028 aa0103f3 aa0003f4 362801a8 b9409269 7100053f', 2),
@@ -972,6 +980,9 @@ OPTIONAL_GROUPS = [
     ('horse_crash', 'horse_stop_check'),  # (Cheats > Improved horse controls' stops: without them it does nothing)
     ('parry_hit',),  # (DualSense effect of a perfect guard: without it it stays silent)
     ('glide_tick',),  # (DualSense effects of the paraglider: without it they stay silent)
+    ('swim_tick',),  # (DualSense effects of swimming, of shield surfing and of the Master Cycle: without them they stay silent)
+    ('surf_tick',),
+    ('cycle_tick',),
     ('haptic_contact',),  # (DualSense effects of steps, landings and hits: without it they stay silent)
     ('horse_ride', 'horse_stick_scale', 'horse_play_rate'),  # (Cheats > Improved horse controls' steering: without them it does nothing)
     ('tp_gate',),  # (a far teleport of the control endpoint: without it a long jump freezes the world)
