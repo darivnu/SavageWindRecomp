@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/media/banner.png" alt="Savage Wind" width="640"></p>
 
 <p align="center">
-  <a href="https://github.com/Revivedx/SavageWindRecomp/releases/latest"><b>Download</b></a> ·
-  <a href="#get-started">Get started</a> ·
+  <a href="#dualsense-fork-start-here"><b>DualSense fork: start here</b></a> ·
+  <a href="https://github.com/Revivedx/SavageWindRecomp/releases/latest">Download the original</a> ·
   <a href="docs/STATUS.md">Status</a> ·
   <a href="docs/FAQ.md">FAQ</a> ·
   <a href="https://github.com/Revivedx/SavageWindRecomp/issues">Issues</a> ·
