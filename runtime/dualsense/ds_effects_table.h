@@ -1,7 +1,8 @@
 // The haptic effects, one line each (ds_effects.h). Tune them here. No include guard: included once per use of X.
 //
 //   X(name, kind, hz0, hz1, noise, amp, attack, body, decay, gap)
-//   kind            HIT, or STEP for what repeats all the time (steps, hooves): haptics_steps turns those down apart
+//   kind            HIT, or STEP for what repeats all the time (sliding, wind): haptics_steps turns those down apart.
+//                   SOFT is a STEP with a round shape (feet, hands, hooves): it swells and goes with no edge at all
 //   hz0, hz1        frequency at the start and at the end, in Hz. The actuators answer most at 40-120 Hz
 //   noise           0: a pure tone .. 1: rough noise around that frequency (sand, wind)
 //   amp             peak at intensity 1 (0..1). The game's own strongest hit comes out at 0.9 with haptics_low_gain 16
@@ -39,19 +40,21 @@ X(BOW_DRAW,      HIT,   75,  75, 0.35f, 0.35f, 20,   1,  40,   0)  // held; the 
 X(BOW_SHOOT,     HIT,  120,  65, 0.10f, 0.85f,  1,  15,  70, 100)
 
 // Movement: steps, horse, paraglider, climbing, swimming (which one follows what: effects_movement.c)
-// The steps sound all the time: soft, and told apart by their texture more than by their strength.
-X(STEP_SOIL,     STEP,  75,  55, 0.25f, 0.26f,  2,  12,  30, 40)
-X(STEP_GRASS,    STEP,  90,  70, 0.60f, 0.18f,  3,  15,  30, 40)
-X(STEP_SAND,     STEP,  60,  50, 0.80f, 0.24f,  6,  30,  45, 40)  // sand and snow
-X(STEP_STONE,    STEP, 115,  90, 0.05f, 0.24f,  1,   8,  18, 40)  // also ice, glass and bone
-X(STEP_WOOD,     STEP,  85,  60, 0.05f, 0.30f,  1,  14,  40, 40)
-X(STEP_METAL,    STEP, 160, 140, 0.00f, 0.24f,  1,   8,  60, 40)
-X(STEP_WATER,    STEP,  65,  95, 0.70f, 0.26f,  4,  30,  60, 40)  // also bogs
-X(CLIMB,         STEP,  70,  55, 0.40f, 0.22f,  2,  14,  35, 40)
-// The ridden horse's hooves: heavier than Link's feet, dull on soft ground and sharp on hard ground.
-X(HOOF_SOFT,     STEP,  62,  48, 0.35f, 0.42f,  2,  18,  45, 25)
-X(HOOF_HARD,     STEP, 105,  80, 0.05f, 0.42f,  1,  10,  28, 25)
-X(HOOF_WOOD,     STEP,  80,  58, 0.05f, 0.46f,  1,  16,  50, 25)
+// The steps sound all the time: a wide, soft swell and never a tap, told apart by pitch, length and a little roughness.
+// On both sides at once they add up: these amplitudes are far below a one-sided tap's for the same strength in the hand.
+// They end well before the next foot (350 ms walking, 230 ms sprinting), so that they do not run into a hum.
+X(STEP_SOIL,     SOFT,  62,  50, 0.10f, 0.070f, 35,  15,  80, 40)
+X(STEP_GRASS,    SOFT,  72,  60, 0.25f, 0.045f, 45,  20,  80, 40)
+X(STEP_SAND,     SOFT,  50,  44, 0.35f, 0.100f, 50,  25,  90, 40)  // sand and snow
+X(STEP_STONE,    SOFT,  88,  74, 0.00f, 0.085f, 22,  12,  60, 40)  // also ice, glass and bone
+X(STEP_WOOD,     SOFT,  70,  54, 0.00f, 0.070f, 25,  15,  80, 40)
+X(STEP_METAL,    SOFT, 105,  95, 0.00f, 0.080f, 22,  10,  95, 40)
+X(STEP_WATER,    SOFT,  52,  68, 0.35f, 0.075f, 45,  25,  90, 40)  // also bogs
+X(CLIMB,         SOFT,  60,  50, 0.15f, 0.065f, 25,  10,  60, 40)  // (a hand, and a foot 100 ms later)
+// The ridden horse's hooves: heavier than Link's feet, dull on soft ground and shorter on hard ground.
+X(HOOF_SOFT,     SOFT,  55,  46, 0.12f, 0.210f, 20,  12,  58, 25)
+X(HOOF_HARD,     SOFT,  80,  66, 0.00f, 0.160f, 14,  10,  46, 25)
+X(HOOF_WOOD,     SOFT,  66,  52, 0.00f, 0.190f, 16,  14,  60, 25)
 // The paraglider: the cloth catching the wind, then the wind while it lasts (its pitch and strength with the speed).
 X(GLIDE_OPEN,    HIT,   60,  95, 0.50f, 0.55f,  4,  50, 120, 400)
 X(GLIDE_WIND,    STEP,  60,  60, 0.80f, 0.24f, 200, 100, 250, 0)

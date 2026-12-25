@@ -13,13 +13,16 @@
 
 extern bool framepace_paused(void);  // runtime/hle/framepace.c: reads the game's memory, so on its threads only
 
-enum { HIT, STEP };
+enum { HIT, STEP, SOFT };
 typedef struct {
     const char *name;
     int kind;
     float hz0, hz1, noise, amp, attack, body, decay, gap;  // (ds_effects_table.h; times in ms)
 } Effect;
-static const Effect table[DS_EFFECT_COUNT] = {
+#ifndef DS_EFFECTS_TUNE  // (tools/dualsense/feel_steps.c changes its lines as it runs)
+const
+#endif
+static Effect table[DS_EFFECT_COUNT] = {
 #define X(name, ...) {#name, __VA_ARGS__},
 #include "ds_effects_table.h"
 #undef X
@@ -159,6 +162,8 @@ static void start(const Event *e) {
     if (!e->hold) last_start[e->effect] = clock_ms;
 }
 
+static double swell(double x) { return .5 - .5 * cos(3.141592653589793 * x); }  // 0..1, flat at both ends
+
 static void mix_voice(Voice *v, float *left, float *right, int frames, double ms, float g) {
     const Effect *f = &table[v->effect];
     double sweep = v->hold ? fmax(f->body, 1) : f->attack + f->body + f->decay;
@@ -167,10 +172,11 @@ static void mix_voice(Voice *v, float *left, float *right, int frames, double ms
     for (int i = 0; i < frames; i++) {
         if (v->release < 0 && (v->hold ? v->since > DS_EFFECT_HOLD_S * 1000 : v->age >= f->attack + f->body)) v->release = 0;
         double env = fmin(v->age / f->attack, 1);
+        if (f->kind == SOFT) env = swell(env);
         if (v->release >= 0) {
             double x = v->release / v->end_ms;
             if (x >= 1) { v->on = false; return; }
-            env *= (1 - x) * (1 - x);
+            env *= f->kind == SOFT ? swell(1 - x) : (1 - x) * (1 - x);
             v->release += ms;
         }
         for (int s = 0; s < 2; s++) v->level[s] += (v->target[s] - v->level[s]) * follow;
@@ -212,7 +218,7 @@ void ds_effects_mix(float *left, float *right, int frames, float sample_rate) {
             v->end_ms = 5;
             v->release = x * 5;
         }
-        mix_voice(v, left, right, frames, ms, table[v->effect].kind == STEP ? g * s : g);
+        mix_voice(v, left, right, frames, ms, table[v->effect].kind == HIT ? g : g * s);
     }
     clock_ms += frames * ms;
 }
