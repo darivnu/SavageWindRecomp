@@ -31,6 +31,11 @@ static float frequency(float hz, int band) {
 
 static float positive(float v, float fallback) { return isfinite(v) && v >= 0 ? v : fallback; }
 
+static float freq_scale(float v) {
+    if (!isfinite(v) || v <= 0) return 1;
+    return fminf(fmaxf(v, HD_HAPTICS_FREQ_SCALE_MIN), HD_HAPTICS_FREQ_SCALE_MAX);
+}
+
 void hd_haptics_default_params(HdHapticsParams *p) {
     *p = (HdHapticsParams){.sample_rate = 48000, .ramp_ms = 4, .gain = .5f, .low_gain = 1, .high_gain = 1,
                             .low_freq_scale = 1, .side_gain = {1, 1}, .limit = 1};
@@ -46,8 +51,7 @@ void hd_haptics_configure(HdHaptics *h, const HdHapticsParams *params) {
     p.gain = positive(p.gain, d.gain);
     p.low_gain = positive(p.low_gain, d.low_gain);
     p.high_gain = positive(p.high_gain, d.high_gain);
-    if (!isfinite(p.low_freq_scale) || p.low_freq_scale <= 0) p.low_freq_scale = d.low_freq_scale;
-    p.low_freq_scale = fminf(fmaxf(p.low_freq_scale, HD_HAPTICS_FREQ_SCALE_MIN), HD_HAPTICS_FREQ_SCALE_MAX);
+    p.low_freq_scale = freq_scale(p.low_freq_scale);
     for (int s = 0; s < 2; s++) p.side_gain[s] = positive(p.side_gain[s], d.side_gain[s]);
     p.limit = isfinite(p.limit) && p.limit > 0 ? p.limit : d.limit;
     // A curve that is not usable as a whole (bad count, non-finite or unordered points) is dropped: flat.
@@ -58,6 +62,7 @@ void hd_haptics_configure(HdHaptics *h, const HdHapticsParams *params) {
             p.curve_points = 0;
     h->p = p;
     atomic_store(&h->gain_bits, float_bits(p.gain));
+    atomic_store(&h->low_freq_scale_bits, float_bits(p.low_freq_scale));
     h->ramp_samples = (int)lroundf(p.ramp_ms * p.sample_rate / 1000);
     h->block_samples = (int)lroundf(p.sample_rate / 1000);  // targets are read once per millisecond
     if (h->block_samples < 1) h->block_samples = 1;
@@ -77,11 +82,16 @@ void hd_haptics_init(HdHaptics *h, const HdHapticsParams *params) {
         }
     }
     atomic_init(&h->gain_bits, 0);
+    atomic_init(&h->low_freq_scale_bits, 0);
     hd_haptics_configure(h, params);
 }
 
 void hd_haptics_set_gain(HdHaptics *h, float gain) {
     atomic_store_explicit(&h->gain_bits, float_bits(positive(gain, h->p.gain)), memory_order_relaxed);
+}
+
+void hd_haptics_set_low_freq_scale(HdHaptics *h, float scale) {
+    atomic_store_explicit(&h->low_freq_scale_bits, float_bits(freq_scale(scale)), memory_order_relaxed);
 }
 
 void hd_haptics_set_mix(HdHaptics *h, HdHapticsMix mix) { h->mix = mix; }
@@ -211,6 +221,7 @@ void hd_haptics_render(HdHaptics *h, float *out, int frames, int channels, HdHap
     if (!out || frames <= 0 || channels <= 0) return;
     memset(out, 0, (size_t)frames * (size_t)channels * sizeof *out);
     float gain = bits_float(atomic_load_explicit(&h->gain_bits, memory_order_relaxed));
+    float low_scale = bits_float(atomic_load_explicit(&h->low_freq_scale_bits, memory_order_relaxed));
     int ch[2] = {map.left >= 0 && map.left < channels ? map.left : -1,
                  map.right >= 0 && map.right < channels ? map.right : -1};
     if (ch[0] >= 0 && ch[0] == ch[1]) ch[1] = -1;  // (one channel for both: the left side only, never a sum)
@@ -227,7 +238,7 @@ void hd_haptics_render(HdHaptics *h, float *out, int frames, int channels, HdHap
             HdHapticsVoice *v = &h->voice[s];
             float t[4];
             if (read_target(&h->target[s], t)) {
-                t[1] = frequency(t[1] * h->p.low_freq_scale, 0);
+                t[1] = frequency(t[1] * low_scale, 0);
                 if (memcmp(t, v->target, sizeof t)) retarget(h, v, t);
             }
             render_side(h, v, gain * h->p.side_gain[s], h->mix ? add[s] : NULL, out + (long)done * channels, n, channels, ch[s]);

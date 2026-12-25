@@ -9,7 +9,7 @@
 #undef GUEST_LO
 #undef GUEST_HI
 #define GUEST_LO 0x1000ull  // (the test's own memory stands for the game's)
-#define GUEST_HI (~0ull)
+#define GUEST_HI UINT64_MAX
 
 static char last[256];
 static int logs;
@@ -28,8 +28,13 @@ static float force, at_side;
 void ds_effect_play(DsEffect e, float intensity, float side) { played = e; force = intensity; at_side = side; }
 uint64_t plat_now_ns(void) { return 1500000000ull; }
 
+static _Alignas(8) unsigned char link[0x2100];
+static float attacker = NAN;  // (hit_side.c: NAN, nobody known)
+float hit_attacker_side(uint64_t at, float unknown) { assert(at == (uint64_t)(uintptr_t)link); return isnan(attacker) ? unknown : attacker; }
+
 static LinkAction told = LINK_ACTION_COUNT;
 void ds_weapon_action(LinkAction a) { told = a; }
+void effects_moves_action(LinkAction a) { assert(a == told); }
 
 int main(void) {
 #ifdef _WIN32
@@ -65,7 +70,6 @@ int main(void) {
     assert(played == DS_EFFECT_FALL_DAMAGE && force == 1);
     // A higher fall lands harder. The game's own copies of the highest point (+0x860, +0x20d0) are already down at the
     // ground: the drop is from where the fall started.
-    static uint8_t link[0x20d8];
     action[1] = (uint64_t)(uintptr_t)link;
     static const struct { float drop, force; } falls[] = {{10, .6f}, {20, .6f}, {35, .8f}, {50, 1}, {200, 1}, {35, .8f}};
     for (size_t i = 0; i < sizeof falls / sizeof *falls; i++) {
@@ -78,6 +82,21 @@ int main(void) {
         rt_link_action(k_actions[LINK_ACTION_PlayerLandDamage].crc, (uint64_t)(uintptr_t)action);
         assert(fabsf(force - falls[i].force) < .001f);
     }
+    // Blows lean to the side they come from; what is not a blow doesn't.
+    attacker = .5f;
+    static const struct { LinkAction a; float side; } blows[] = {
+        {LINK_ACTION_PlayerDamage, .5f}, {LINK_ACTION_PlayerSquatDamage, .5f}, {LINK_ACTION_PlayerMiddleDamage, .5f},
+        {LINK_ACTION_PlayerLargeDamage, .5f}, {LINK_ACTION_PlayerLaunch, .5f}, {LINK_ACTION_PlayerGuardSlip, .5f},
+        {LINK_ACTION_PlayerGuardBreak, .5f}, {LINK_ACTION_PlayerElectric, 0}, {LINK_ACTION_PlayerLandDamage, 0},
+    };
+    for (size_t i = 0; i < sizeof blows / sizeof *blows; i++) {
+        at_side = 9;
+        rt_link_action(k_actions[blows[i].a].crc, (uint64_t)(uintptr_t)action);
+        assert(at_side == blows[i].side);
+    }
+    attacker = NAN;
+    rt_link_action(k_actions[LINK_ACTION_PlayerGuardSlip].crc, (uint64_t)(uintptr_t)action);
+    assert(at_side < 0);
     puts("link_actions: names, unknown actions, log and combat effects checks passed");
     return 0;
 }

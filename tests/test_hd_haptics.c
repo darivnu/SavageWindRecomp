@@ -396,6 +396,23 @@ static int test_low_freq_scale(void) {
     hd_haptics_render(&h, a, RATE, CH, HD_HAPTICS_MAP_DUALSENSE);
     channel(a, RATE, 2, x);
     CHECK(fabs(rms(x, RATE) - .125 / sqrt(2)) < .002, "the curve at 120 Hz: rms %g", rms(x, RATE));
+    // Changed while a tone plays: it glides to the new frequency (no jump in the output) and keeps its level.
+    hd_haptics_init(&h, NULL);
+    tone(&h, HD_HAPTICS_LEFT, .5f, 160, 0, 320);
+    hd_haptics_render(&h, a, 4800, CH, HD_HAPTICS_MAP_DUALSENSE);
+    float last = a[4799 * CH + 2];
+    static const struct { float set; double hz; } live[] = {{.75f, 120}, {NAN, 160}, {.01f, 40.875}, {1, 160}};
+    for (int k = 0; k < 4; k++) {
+        hd_haptics_set_low_freq_scale(&h, live[k].set);
+        hd_haptics_render(&h, a, RATE, CH, HD_HAPTICS_MAP_DUALSENSE);
+        channel(a, RATE, 2, x);
+        float jump = fabsf(x[0] - last);
+        for (int i = 1; i < RATE; i++) jump = fmaxf(jump, fabsf(x[i] - x[i - 1]));
+        CHECK(jump < .25 * 2 * 3.1416 * 161 / RATE, "live scale %g: a jump of %g", live[k].set, jump);
+        last = x[RATE - 1];
+        double hz = dominant(x, RATE, 40, 400);
+        CHECK(fabs(hz - live[k].hz) <= 1, "live scale %g plays %g Hz", live[k].set, hz);
+    }
     return 0;
 }
 

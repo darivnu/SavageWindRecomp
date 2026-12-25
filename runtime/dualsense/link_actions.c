@@ -7,6 +7,8 @@
 #include "../hle.h"
 #include "ds_effects.h"
 #include "ds_weapon.h"
+#include "effects_moves.h"
+#include "hit_side.h"
 
 static const struct { uint32_t crc; const char *name; } k_actions[LINK_ACTION_COUNT] = {
 #define X(name, crc) {crc, #name},
@@ -42,25 +44,32 @@ static float fall_force(float from, float to) {
     return isfinite(drop) ? .6f + .4f * fminf(fmaxf((drop - 20) / 30, 0), 1) : 1;
 }
 
+// The side a blow comes from; `unknown` when the game doesn't tell.
+static float blow_side(uint64_t action, float unknown) {
+    if (action < GUEST_LO || action >= GUEST_HI - 16) return unknown;
+    return hit_attacker_side(LD64(action + 8), unknown);
+}
+
 // Which effect follows which action. Runs before the action's own code: read guest memory only, never write or call it.
 static void play_effects(LinkAction a, uint64_t action) {
     static _Atomic float last_height = NAN;  // where the action before this one started
     float height = link_height(action), from = atomic_exchange(&last_height, height);
     ds_weapon_action(a);
+    effects_moves_action(a);
     switch (a) {
-    // Combat taken. The shield is on the left arm; the side a blow comes from is not known yet: both.
+    // Combat taken, on the side it comes from: when that is not known, on both, and on the left arm for the shield.
     case LINK_ACTION_PlayerDamage:
     case LINK_ACTION_PlayerSquatDamage:
-    case LINK_ACTION_PlayerSwimDamage: ds_effect_play(DS_EFFECT_DAMAGE_LIGHT, 1, 0); break;
-    case LINK_ACTION_PlayerMiddleDamage: ds_effect_play(DS_EFFECT_DAMAGE_MEDIUM, 1, 0); break;
+    case LINK_ACTION_PlayerSwimDamage: ds_effect_play(DS_EFFECT_DAMAGE_LIGHT, 1, blow_side(action, 0)); break;
+    case LINK_ACTION_PlayerMiddleDamage: ds_effect_play(DS_EFFECT_DAMAGE_MEDIUM, 1, blow_side(action, 0)); break;
     case LINK_ACTION_PlayerLargeDamage:
     case LINK_ACTION_PlayerSuperBlow:
-    case LINK_ACTION_PlayerLaunch: ds_effect_play(DS_EFFECT_DAMAGE_HEAVY, 1, 0); break;
+    case LINK_ACTION_PlayerLaunch: ds_effect_play(DS_EFFECT_DAMAGE_HEAVY, 1, blow_side(action, 0)); break;
     case LINK_ACTION_PlayerElectric: ds_effect_play(DS_EFFECT_SHOCKED, 1, 0); break;
     case LINK_ACTION_PlayerIce: ds_effect_play(DS_EFFECT_FROZEN, 1, 0); break;
     case LINK_ACTION_PlayerIceBreak: ds_effect_play(DS_EFFECT_ICE_BREAK, 1, 0); break;
-    case LINK_ACTION_PlayerGuardSlip: ds_effect_play(DS_EFFECT_GUARD_HIT, 1, -.7f); break;  // (a blow on the shield)
-    case LINK_ACTION_PlayerGuardBreak: ds_effect_play(DS_EFFECT_GUARD_BREAK, 1, -.7f); break;
+    case LINK_ACTION_PlayerGuardSlip: ds_effect_play(DS_EFFECT_GUARD_HIT, 1, blow_side(action, -.7f)); break;  // (a blow on the shield)
+    case LINK_ACTION_PlayerGuardBreak: ds_effect_play(DS_EFFECT_GUARD_BREAK, 1, blow_side(action, -.7f)); break;
     case LINK_ACTION_PlayerLandDamage: ds_effect_play(DS_EFFECT_FALL_DAMAGE, fall_force(from, height), 0); break;
     default: break;
     }
