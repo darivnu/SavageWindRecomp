@@ -2538,6 +2538,8 @@ static void tab_about(void) {
             }
         }
     }
+    opt_toggle("Adaptive triggers", &g_settings.adaptive_triggers, true,
+               "A DualSense's L2 and R2 push back in play, as when drawing a bow. By USB or Bluetooth, in both vibration modes.");
     opt_toggle("Free camera with both sticks", &g_settings.freecam_sticks, true,
                "Clicking both sticks together turns the free camera on and off. Home on the keyboard always does. "
                "While it's on: F8 or d-pad up changes the filter, [ and ] or d-pad left and right the hour, F7 or "

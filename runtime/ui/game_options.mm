@@ -1635,6 +1635,10 @@ void build_items(void) {
         return !g_settings.rumble || g_settings.vibration_mode != VIBRATION_MODE_HAPTICS || !g_settings.haptics_effects;
     };
     v.push_back(it_steps);
+    v.push_back(toggle(P_CONTROLS, "Adaptive triggers",
+                       "A DualSense's L2 and R2 push back in play, as when drawing a bow. By USB or Bluetooth, in both vibration modes.",
+                       [](const Item &) { return (int)g_settings.adaptive_triggers; },
+                       [](const Item &, int x) { g_settings.adaptive_triggers = x; }, 1));
     v.push_back(toggle(P_CONTROLS, "Free camera with both sticks",
                        "Clicking both sticks together turns the free camera on and off. Home on the keyboard always does. "
                        "While it's on: F8 or d-pad up changes the filter, [ and ] or d-pad left and right the hour, F7 or "

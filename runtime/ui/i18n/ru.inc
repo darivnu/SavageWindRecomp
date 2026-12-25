@@ -904,6 +904,8 @@ T("Extra haptic effects", "Дополнительные тактильные э�
 T("DualSense haptics only. Adds to the game's vibration: steps, sword, bow, damage, explosions and more.", "Только для тактильной отдачи DualSense. Дополняют вибрацию игры: шаги, меч, лук, урон, взрывы и другое.")
 T("Step strength", "Сила шагов")
 T("How strongly steps, hooves and the paraglider's wind vibrate. Needs Extra haptic effects.", "Насколько сильно вибрируют шаги, копыта и ветер параплана. Требуются Дополнительные тактильные эффекты.")
+T("Adaptive triggers", "Адаптивные триггеры")
+T("A DualSense's L2 and R2 push back in play, as when drawing a bow. By USB or Bluetooth, in both vibration modes.", "L2 и R2 на DualSense сопротивляются нажатию во время игры, например при натягивании лука. По USB или Bluetooth, в обоих режимах вибрации.")
 T("Free camera with both sticks", "Свободная камера обоими стиками")
 T("Allow Controller in background", "Разрешить геймпад в фоновом режиме")
 T("Allow Controller use when the game is in the background", "Разрешить использовать геймпад, когда игра в фоновом режиме")

@@ -900,6 +900,8 @@ T("Extra haptic effects", "เอฟเฟกต์แฮปติกเพิ�
 T("DualSense haptics only. Adds to the game's vibration: steps, sword, bow, damage, explosions and more.", "เฉพาะระบบสั่นแฮปติก DualSense เพิ่มจากการสั่นของเกม: ก้าวเท้า ดาบ ธนู ความเสียหาย ระเบิด และอื่น ๆ")
 T("Step strength", "ความแรงของก้าวเท้า")
 T("How strongly steps, hooves and the paraglider's wind vibrate. Needs Extra haptic effects.", "ความแรงของการสั่นจากก้าวเท้า กีบม้า และลมของร่มร่อน ต้องเปิดเอฟเฟกต์แฮปติกเพิ่มเติม")
+T("Adaptive triggers", "ทริกเกอร์แบบปรับได้")
+T("A DualSense's L2 and R2 push back in play, as when drawing a bow. By USB or Bluetooth, in both vibration modes.", "L2 และ R2 ของ DualSense จะมีแรงต้านระหว่างเล่น เช่น ตอนง้างธนู ใช้ได้ทั้ง USB และ Bluetooth ในโหมดการสั่นทั้งสองแบบ")
 T("Free camera with both sticks", "กล้องอิสระด้วยสติกทั้งสอง")
 T("Allow Controller in background", "ยอมให้ใช้คอนโทรลเลอร์เบื้องหลัง")
 T("Allow Controller use when the game is in the background", "ยอมให้ใช้คอนโทรลเลอร์เมื่อเกมอยู่เบื้องหลัง")
