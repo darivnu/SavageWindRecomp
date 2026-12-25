@@ -32,7 +32,7 @@ static float positive(float v, float fallback) { return isfinite(v) && v >= 0 ? 
 
 void hd_haptics_default_params(HdHapticsParams *p) {
     *p = (HdHapticsParams){.sample_rate = 48000, .ramp_ms = 4, .gain = .5f, .low_gain = 1, .high_gain = 1,
-                            .side_gain = {1, 1}, .limit = 1};
+                            .low_freq_scale = 1, .side_gain = {1, 1}, .limit = 1};
 }
 
 void hd_haptics_configure(HdHaptics *h, const HdHapticsParams *params) {
@@ -45,6 +45,8 @@ void hd_haptics_configure(HdHaptics *h, const HdHapticsParams *params) {
     p.gain = positive(p.gain, d.gain);
     p.low_gain = positive(p.low_gain, d.low_gain);
     p.high_gain = positive(p.high_gain, d.high_gain);
+    if (!isfinite(p.low_freq_scale) || p.low_freq_scale <= 0) p.low_freq_scale = d.low_freq_scale;
+    p.low_freq_scale = fminf(fmaxf(p.low_freq_scale, HD_HAPTICS_FREQ_SCALE_MIN), HD_HAPTICS_FREQ_SCALE_MAX);
     for (int s = 0; s < 2; s++) p.side_gain[s] = positive(p.side_gain[s], d.side_gain[s]);
     p.limit = isfinite(p.limit) && p.limit > 0 ? p.limit : d.limit;
     // A curve that is not usable as a whole (bad count, non-finite or unordered points) is dropped: flat.
@@ -211,7 +213,10 @@ void hd_haptics_render(HdHaptics *h, float *out, int frames, int channels, HdHap
         for (int s = 0; s < 2; s++) {
             HdHapticsVoice *v = &h->voice[s];
             float t[4];
-            if (read_target(&h->target[s], t) && memcmp(t, v->target, sizeof t)) retarget(h, v, t);
+            if (read_target(&h->target[s], t)) {
+                t[1] = frequency(t[1] * h->p.low_freq_scale, 0);
+                if (memcmp(t, v->target, sizeof t)) retarget(h, v, t);
+            }
             render_side(h, v, gain * h->p.side_gain[s], out + (long)done * channels, n, channels, ch[s]);
         }
         done += n;

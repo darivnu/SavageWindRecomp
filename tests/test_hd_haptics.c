@@ -339,6 +339,66 @@ static int test_curve_and_gains(void) {
     return 0;
 }
 
+// low_freq_scale moves the low band's output frequency: 1 (the default) changes no sample, .75 plays 160 Hz at 120.
+static int test_low_freq_scale(void) {
+    static float a[RATE * CH], b[RATE * CH], x[RATE];
+    HdHaptics h;
+    HdHapticsParams p;
+    hd_haptics_default_params(&p);
+    CHECK(p.low_freq_scale == 1, "default scale %g", p.low_freq_scale);
+    static const float bad[] = {0, -1, NAN, INFINITY};
+    for (int k = 0; k < 4; k++) {
+        p.low_freq_scale = bad[k];
+        hd_haptics_init(&h, &p);
+        CHECK(h.p.low_freq_scale == 1, "scale %g became %g", bad[k], h.p.low_freq_scale);
+    }
+    p.low_freq_scale = .01f; hd_haptics_init(&h, &p);
+    CHECK(h.p.low_freq_scale == HD_HAPTICS_FREQ_SCALE_MIN, "low limit");
+    p.low_freq_scale = 50; hd_haptics_init(&h, &p);
+    CHECK(h.p.low_freq_scale == HD_HAPTICS_FREQ_SCALE_MAX, "high limit");
+
+    for (int run = 0; run < 2; run++) {  // against no parameters at all, both bands, with changes on the way
+        p.low_freq_scale = 1;
+        hd_haptics_init(&h, run ? &p : NULL);
+        for (int k = 0; k < 10; k++) {
+            tone(&h, k & 1, .1f * (float)k, 41 + 60.0f * (float)k, .3f, 90 + 100.0f * (float)k);
+            hd_haptics_render(&h, (run ? b : a) + k * 4800 * CH, 4800, CH, HD_HAPTICS_MAP_DUALSENSE);
+        }
+    }
+    CHECK(memcmp(a, b, sizeof a) == 0, "scale 1 changes the output");
+
+    p.low_freq_scale = .75f;
+    for (int side = 0; side < 2; side++) {
+        hd_haptics_init(&h, &p);
+        tone(&h, side, .5f, 160, 0, 320);
+        hd_haptics_render(&h, a, 4800, CH, HD_HAPTICS_MAP_DUALSENSE);  // (past the ramp)
+        hd_haptics_render(&h, a, RATE, CH, HD_HAPTICS_MAP_DUALSENSE);
+        channel(a, RATE, 2 + side, x);
+        double hz = dominant(x, RATE, 40, 400), level = rms(x, RATE);
+        CHECK(fabs(hz - 120) <= 1, "160 Hz at .75 plays %g Hz", hz);
+        CHECK(fabs(level - .25 / sqrt(2)) < .002, "the level changed: rms %g", level);
+    }
+    // The high band keeps its frequency; the low one stays inside its band; the curve sees the frequency played.
+    hd_haptics_init(&h, &p);
+    tone(&h, HD_HAPTICS_LEFT, 0, 160, .5f, 320);
+    hd_haptics_render(&h, a, RATE, CH, HD_HAPTICS_MAP_DUALSENSE);
+    channel(a, RATE, 2, x);
+    CHECK(fabs(dominant(x, RATE, 81, 600) - 320) <= 1, "the high band moved");
+    tone(&h, HD_HAPTICS_LEFT, .5f, 45, 0, 320);
+    hd_haptics_render(&h, a, RATE, CH, HD_HAPTICS_MAP_DUALSENSE);
+    CHECK(h.voice[0].target[1] == HD_HAPTICS_LOW_MIN_HZ, "45 Hz at .75: %g", h.voice[0].target[1]);
+    p.curve_points = 2;
+    p.curve_hz[0] = 120; p.curve_gain[0] = .5f;
+    p.curve_hz[1] = 160; p.curve_gain[1] = 1;
+    hd_haptics_init(&h, &p);
+    tone(&h, HD_HAPTICS_LEFT, .5f, 160, 0, 320);
+    hd_haptics_render(&h, a, 4800, CH, HD_HAPTICS_MAP_DUALSENSE);
+    hd_haptics_render(&h, a, RATE, CH, HD_HAPTICS_MAP_DUALSENSE);
+    channel(a, RATE, 2, x);
+    CHECK(fabs(rms(x, RATE) - .125 / sqrt(2)) < .002, "the curve at 120 Hz: rms %g", rms(x, RATE));
+    return 0;
+}
+
 static int test_deterministic(void) {
     static float a[RATE * CH], b[RATE * CH];
     for (int run = 0; run < 2; run++) {
@@ -398,8 +458,8 @@ static int test_threads(void) {
 
 int main(void) {
     int fails = test_frequency_amplitude() + test_left_right() + test_continuity() + test_silence() + test_sanitize() +
-                test_curve_and_gains() + test_deterministic() + test_threads();
+                test_curve_and_gains() + test_low_freq_scale() + test_deterministic() + test_threads();
     if (fails) return 1;
-    puts("hd_haptics: frequency, amplitude, left/right, continuity, silence, sanitizing, curve, determinism and thread checks passed");
+    puts("hd_haptics: frequency, amplitude, left/right, continuity, silence, sanitizing, curve, frequency scale, determinism and thread checks passed");
     return 0;
 }

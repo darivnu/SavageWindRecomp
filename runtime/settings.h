@@ -169,6 +169,7 @@ typedef struct {
     int haptics_map[2];  // output channel (0-based) of the left / right actuator; ini only (haptics_channel_map = 2,3)
     // DualSense haptics tuning, ini only, read when the device opens (runtime/dualsense/hd_haptics.h's parameters):
     float haptics_low_gain, haptics_high_gain;  // per band (haptics_low_gain / haptics_high_gain = 1)
+    float haptics_low_freq_scale;  // the low band's output frequency over the game's: 0.25..2 (default 1)
     float haptics_side_gain[2];                 // per actuator (haptics_side_gain = 1,1)
     int haptics_curve_points;                   // frequency response correction (haptics_curve = 40:1,160:.5,...;
     float haptics_curve_hz[HAPTICS_CURVE_MAX], haptics_curve_gain[HAPTICS_CURVE_MAX];  // empty: flat)

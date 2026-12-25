@@ -53,7 +53,7 @@ hd_haptics_render(&h, out, frames, 4, HD_HAPTICS_MAP_DUALSENSE);   // {2, 3}: ca
 
 - `HdHapticsMap {left, right}`: canal (desde 0) de cada actuador. El orden real lo mide la #4; por eso es un
   parámetro y no una constante. `-1` o un canal que el búfer no tiene deja ese lado fuera.
-- `HdHapticsParams`: `sample_rate`, `ramp_ms`, `gain`, `low_gain`, `high_gain`, `side_gain[2]` (por actuador), la curva (`curve_points`,
+- `HdHapticsParams`: `sample_rate`, `ramp_ms`, `gain`, `low_gain`, `high_gain`, `low_freq_scale`, `side_gain[2]` (por actuador), la curva (`curve_points`,
   `curve_hz[]`, `curve_gain[]`, hasta 16 puntos, interpolada en log2 de la frecuencia y plana fuera de los extremos) y
   `limit`. `hd_haptics_configure` los sanea: un valor no finito o negativo vuelve al de defecto, y una curva
   desordenada o con valores raros pasa a ser plana.
@@ -201,6 +201,7 @@ Solo en el ini (se leen al abrir el dispositivo; para la #8, sin recompilar):
 |---|---|---|
 | `haptics_channel_map` | `2,3` | canal (desde 0) del actuador izquierdo y del derecho; `-1` deja fuera ese lado |
 | `haptics_low_gain`, `haptics_high_gain` | `1` | ganancia por banda |
+| `haptics_low_freq_scale` | `1` | frecuencia de salida de la banda baja respecto a la del juego, de 0,25 a 2: con `0.75`, los 160 Hz del juego salen a 120 Hz, donde el actuador responde más; el resultado no sale de la banda (40,875–626,25 Hz) y `haptics_curve` se aplica a la frecuencia que sale |
 | `haptics_side_gain` | `1,1` | ganancia por actuador (izquierdo, derecho); la #4 midió el canal 4 unas 2,6 veces más fuerte |
 | `haptics_curve` | vacío (plana) | corrección por frecuencia: `hz:ganancia,...` en Hz crecientes, hasta 16 puntos; mal formada → plana |
 
@@ -212,7 +213,7 @@ Bluetooth…)»).
 ```
 [haptics] mode: classic rumble (the controller is not a DualSense)
 [haptics] opened 'DualSense Wireless Controller': 48000 Hz, 4 channels, 256-frame device buffer, actuators on channels 3 and 4
-[haptics] tuning: band gains 1 / 1, side gains 1 / 1, curve 0 points
+[haptics] tuning: band gains 1 / 1, low frequency x1, side gains 1 / 1, curve 0 points
 [haptics] mode: DualSense haptics on 'DualSense Wireless Controller'
 [haptics] closed 'DualSense Wireless Controller' (device removed)
 ```

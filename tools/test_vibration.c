@@ -8,6 +8,7 @@
 
 Settings g_settings = {.rumble = true, .rumble_strength = 100, .vibration_mode = VIBRATION_MODE_HAPTICS,
                        .haptics_strength = 100, .haptics_map = {2, 3}, .haptics_low_gain = 1, .haptics_high_gain = 1,
+                       .haptics_low_freq_scale = 1,
                        .haptics_side_gain = {1, 1}};  // (settings.c's defaults)
 
 static uint64_t now;
@@ -431,13 +432,15 @@ int main(void) {
 
     // The ini's tuning keys reach the core when the device opens.
     g_settings.haptics_low_gain = 1; g_settings.haptics_high_gain = 3;
+    g_settings.haptics_low_freq_scale = .75f;
     g_settings.haptics_side_gain[0] = 1; g_settings.haptics_side_gain[1] = .4f;
     g_settings.haptics_curve_points = 2;
     g_settings.haptics_curve_hz[0] = 80; g_settings.haptics_curve_gain[0] = 1;
     g_settings.haptics_curve_hz[1] = 320; g_settings.haptics_curve_gain[1] = .5f;
     vibration_pad_closed(ds_pad);
     now += 3000; update_sync(ds_pad, true);
-    assert(ds_haptics_out_active() && haptics.p.high_gain == 3 && haptics.p.side_gain[1] == .4f && haptics.p.curve_points == 2);
+    assert(ds_haptics_out_active() && haptics.p.high_gain == 3 && haptics.p.low_freq_scale == .75f &&
+           haptics.p.side_gain[1] == .4f && haptics.p.curve_points == 2);
     vibration_send(right, &(VibrationValue){.5f, 80, 0, 320});
     vibration_send(left, &(VibrationValue){.5f, 80, 0, 320});
     pull(4800, pk); assert(near(pk[2], .25f) && near(pk[3], .1f));  // (the right side at .4)
