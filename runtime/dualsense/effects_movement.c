@@ -41,6 +41,34 @@ static float land_intensity(float power) {
     return power < 10 ? .3f + .025f * power : clamp01(.55f + .45f * log10f(power / 10));
 }
 
+// ---- What Link rides on the ground: his shield (surfing) and the Master Cycle Zero. Each sends a contact every 0.2 s
+// while it touches the ground (material_a), and its own update tells the speed.
+#define GROUND_NS 300000000ull  // no contact for this long: in the air
+#define AIR_NS 400000000ull     // and after this long in it, the next contact is a landing
+
+typedef struct { _Atomic uint64_t ns; _Atomic unsigned material; } Ground;
+static Ground surf_ground, cycle_ground;
+
+// Notes the contact; the time since the one before.
+static uint64_t touch(Ground *g, unsigned material) {
+    uint64_t now = plat_now_ns();
+    atomic_store(&g->material, material);
+    return now - atomic_exchange(&g->ns, now);
+}
+static bool on_ground(Ground *g) { return plat_now_ns() - atomic_load(&g->ns) < GROUND_NS; }
+
+static void surf_contact(const HapticContact *k) {
+    if (touch(&surf_ground, k->material_a) > AIR_NS) ds_effect_play(DS_EFFECT_LAND, land_intensity(k->land_power), 0);
+}
+
+static DsEffect slide_effect(unsigned material) {
+    switch (step_effect(material)) {
+    case DS_EFFECT_STEP_SAND: case DS_EFFECT_STEP_WATER: return DS_EFFECT_SLIDE_SOFT;
+    case DS_EFFECT_STEP_GRASS: case DS_EFFECT_STEP_SOIL: return DS_EFFECT_SLIDE_GRASS;
+    default: return DS_EFFECT_SLIDE_HARD;
+    }
+}
+
 void effects_movement_contact(const HapticContact *k) {
     switch (k->type) {
     case CONTACT_PLAYER_STEP:
@@ -55,6 +83,9 @@ void effects_movement_contact(const HapticContact *k) {
         break;
     case CONTACT_PLAYER_LADDER_STEP:
         ds_effect_play(step_effect(k->material_b), .7f, side_of(k->limb));
+        break;
+    case CONTACT_DEFAULT:
+        if (k->material_b == MATERIAL_SURFING) surf_contact(k);
         break;
     }
 }
@@ -80,7 +111,14 @@ static DsEffect hoof_effect(unsigned material) {
     }
 }
 
+static _Atomic uint64_t cycle;  // the one Link rides: compared only
+#define CYCLE_TYRE 28            // the material of its wheels
+
 void effects_movement_other(const HapticContact *k) {
+    if (k->type == CONTACT_DEFAULT && k->material_b == CYCLE_TYRE && k->actor_at && k->actor_at == atomic_load(&cycle)) {
+        touch(&cycle_ground, k->material_a);
+        return;
+    }
     if (k->type != CONTACT_HORSE_STEP && k->type != CONTACT_HORSE_WILD_STEP) return;
     if (!k->actor_at || k->actor_at != atomic_load(&ridden) || plat_now_ns() - atomic_load(&ridden_ns) > RIDE_NS) return;
     ds_effect_play(hoof_effect(k->material_b), clamp01(.35f + 1.6f * k->speed), k->limb & 1 ? FOOT_SIDE / 2 : -FOOT_SIDE / 2);
@@ -90,16 +128,115 @@ void effects_movement_other(const HapticContact *k) {
 #define GLIDE_NS 250000000ull  // no update for this long: it was put away, and the next one opens it
 enum { ACTOR_VELOCITY = 0x400 };  // three floats, metres per frame at 30 fps
 
+static float ldf(uint64_t a) {
+    float f;
+    memcpy(&f, (const void *)(uintptr_t)a, sizeof f);
+    return f;
+}
+
+// How fast the actor goes, or -1.
+static float actor_speed(uint64_t actor) {
+    if (!guest(actor, ACTOR_VELOCITY + 12)) return -1;
+    float x = ldf(actor + ACTOR_VELOCITY), y = ldf(actor + ACTOR_VELOCITY + 4), z = ldf(actor + ACTOR_VELOCITY + 8);
+    float speed = sqrtf(x * x + y * y + z * z);
+    return isfinite(speed) ? speed : -1;
+}
+
 void rt_glide_tick(uint64_t action) {
     static _Atomic uint64_t last_ns;
     if (!guest(action, 16)) return;
-    uint64_t link = LD64(action + 8), now = plat_now_ns(), before = atomic_exchange(&last_ns, now);
-    if (!guest(link, ACTOR_VELOCITY + 12)) return;
-    float v[3];
-    memcpy(v, (const void *)(uintptr_t)(link + ACTOR_VELOCITY), sizeof v);
-    float speed = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-    if (!isfinite(speed)) return;
+    uint64_t now = plat_now_ns(), before = atomic_exchange(&last_ns, now);
+    float speed = actor_speed(LD64(action + 8));
+    if (speed < 0) return;
     if (now - before > GLIDE_NS) ds_effect_play(DS_EFFECT_GLIDE_OPEN, 1, 0);
     float wind = clamp01(speed / .5f);
     ds_effect_hold(DS_EFFECT_GLIDE_WIND, .35f + .65f * wind, 0, .8f + .7f * wind);
+}
+
+// ---- Swimming. The stroke is an animation of 40 frames that starts with the action and plays at 36 frames a second times
+// how far the stick is pushed (measured); the arms pull from frame 24 on.
+#define SWIM_NS 250000000ull  // no update for this long: a new swim, from the first frame
+#define STROKE_FRAMES 40
+#define STROKE_PULL 24
+#define STROKE_RATE 36
+enum { LINK_CONTROLLER = 0x17d0, CONTROLLER_STICK = 0x128 };  // (the left stick's x and y)
+
+void rt_swim_tick(uint64_t action) {
+    static uint64_t last_ns;  // (Link's update: one thread at a time)
+    static float frame;
+    if (!guest(action, 16)) return;
+    uint64_t link = LD64(action + 8), now = plat_now_ns(), gap = now - last_ns;
+    last_ns = now;
+    if (gap > SWIM_NS) frame = 0;
+    if (gap > SWIM_NS || !guest(link, LINK_CONTROLLER + 8)) return;
+    uint64_t pad = LD64(link + LINK_CONTROLLER);
+    if (!guest(pad, CONTROLLER_STICK + 8)) return;
+    float x = ldf(pad + CONTROLLER_STICK), y = ldf(pad + CONTROLLER_STICK + 4), push = clamp01(sqrtf(x * x + y * y));
+    float before = frame;
+    frame += push * STROKE_RATE * (float)gap / 1e9f;
+    if (before < STROKE_PULL && frame >= STROKE_PULL) ds_effect_play(DS_EFFECT_SWIM_STROKE, .4f + .6f * push, 0);
+    if (frame >= STROKE_FRAMES) frame -= STROKE_FRAMES;
+}
+
+static bool swims(LinkAction a) {
+    switch (a) {
+    case LINK_ACTION_PlayerSwimDamage: case LINK_ACTION_PlayerSwimDash: case LINK_ACTION_PlayerSwimJump:
+    case LINK_ACTION_PlayerSwimLand: case LINK_ACTION_PlayerSwimMove: case LINK_ACTION_PlayerSwimSpinAttack:
+    case LINK_ACTION_PlayerSwimWait: return true;
+    default: return false;
+    }
+}
+
+void effects_movement_action(LinkAction a) {
+    static _Atomic int last = LINK_ACTION_COUNT;
+    LinkAction before = (LinkAction)atomic_exchange(&last, a);
+    if (a == LINK_ACTION_PlayerSwimDash) ds_effect_play(DS_EFFECT_SWIM_DASH, 1, 0);
+    else if (swims(a) && (before == LINK_ACTION_PlayerFall || before == LINK_ACTION_PlayerDiveMove ||
+                          before == LINK_ACTION_PlayerWaterDivingJump || before == LINK_ACTION_PlayerSwimJump))
+        ds_effect_play(DS_EFFECT_WATER_SPLASH, 1, 0);
+}
+
+// ---- Shield surfing: the ground under the shield, stronger and higher with the speed (.25 on a gentle slope, .9 steep).
+void rt_surf_tick(uint64_t action) {
+    if (!guest(action, 16) || !on_ground(&surf_ground)) return;
+    float speed = actor_speed(LD64(action + 8));
+    if (speed < .02f) return;
+    float v = clamp01(speed / .8f);
+    ds_effect_hold(slide_effect(atomic_load(&surf_ground.material)), .3f + .7f * v, 0, .8f + .5f * v);
+}
+
+// ---- The Master Cycle Zero (1.9.0's fields): its engine, the ground under the wheels and its landings.
+enum {
+    CYCLE_WHEELS = 0xdd0,    // two objects, front and rear
+    WHEEL_ON_GROUND = 0x13d,  // (a byte)
+    CYCLE_THROTTLE = 0xe3c,  // 0 or 1
+    CYCLE_SPEED = 0xe58,     // metres per second: 16 flat out
+};
+#define CYCLE_TOP 16
+
+void rt_cycle_tick(uint64_t action) {
+    static uint64_t last_ns, ground_ns;  // (its update: one thread at a time)
+    if (!guest(action, 16)) return;
+    uint64_t at = LD64(action + 8), now = plat_now_ns();
+    if (!guest(at, CYCLE_SPEED + 4)) return;
+    atomic_store(&cycle, at);
+    if (now - last_ns > RIDE_NS) ground_ns = now;  // (he just got on)
+    last_ns = now;
+
+    float speed = fabsf(ldf(at + CYCLE_SPEED)), throttle = clamp01(ldf(at + CYCLE_THROTTLE));
+    if (!isfinite(speed)) return;
+    float v = clamp01(speed / CYCLE_TOP);
+    ds_effect_hold(DS_EFFECT_CYCLE_ENGINE, .3f + .25f * v + .45f * throttle, 0, .8f + .9f * v + .2f * throttle);
+
+    bool ground = false;
+    for (int i = 0; i < 2; i++) {
+        uint64_t wheel = LD64(at + CYCLE_WHEELS + 8 * i);
+        if (guest(wheel, WHEEL_ON_GROUND + 1) && LD8(wheel + WHEEL_ON_GROUND)) ground = true;
+    }
+    if (!ground) return;
+    float air = (float)(now - ground_ns) / 1e9f;
+    ground_ns = now;
+    if (air > .3f) ds_effect_play(DS_EFFECT_LAND, clamp01(.3f + .5f * air), 0);
+    if (speed > 1 && on_ground(&cycle_ground))
+        ds_effect_hold(slide_effect(atomic_load(&cycle_ground.material)), .2f + .4f * v, 0, .8f + .4f * v);
 }
