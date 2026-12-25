@@ -85,7 +85,7 @@ RT_SRC   := $(filter-out runtime/control.c runtime/control_game.c,$(wildcard run
             runtime/control.c runtime/control_game.c $(wildcard runtime/hle/*.c) $(wildcard runtime/services/*.c) \
             $(wildcard runtime/nvn/*.c) $(wildcard runtime/nvn/maxwell/*.c) runtime/platform/$(PLATFORM).c
 RT_SRC   += runtime/dualsense/hd_haptics.c runtime/dualsense/ds_haptics_out.c  # (DualSense haptics output)
-RT_SRC   += runtime/dualsense/ds_effects.c  # (our own haptic effects)
+RT_SRC   += runtime/dualsense/ds_effects.c runtime/dualsense/ds_wear.c  # (our own haptic effects, and their events)
 RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
             $(wildcard runtime/dualsense/*.h) \
@@ -1154,6 +1154,17 @@ test-ds-effects: $(B)/test_ds_effects
 	$(B)/test_ds_effects
 
 .PHONY: test-ds-effects
+
+# The wear of Link's gear as haptic events (runtime/dualsense/ds_wear.c); no game
+$(B)/test_ds_wear: tests/test_ds_wear.c runtime/dualsense/ds_wear.c runtime/dualsense/ds_wear.h \
+                   runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Wextra -Wno-unused-parameter $(OSFLAGS) -Iruntime -o $@ tests/test_ds_wear.c
+
+test-ds-wear: $(B)/test_ds_wear
+	$(B)/test_ds_wear
+
+.PHONY: test-ds-wear
 
 # The DualSense haptics settings saved and read back (needs SDL3 to link: LIBRARY_PATH=/opt/homebrew/lib on a Mac)
 $(B)/test_haptics_settings: tests/test_haptics_settings.c runtime/settings.c runtime/settings.h runtime/hle/bindings.c
