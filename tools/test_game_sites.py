@@ -238,7 +238,8 @@ def main():
                                    'c->x[10] = LD64(ea); c->x[9] = LD64(ea + 8);'),
                                   ('spin_heavy', 0xd10283ff, 'rt_spin_heavy(c->x[0])', 'c->sp -= 0xa0;'),
                                   ('magnesis_hold', 0xf9400660, 'rt_magnesis_hold()', 'c->x[0] = LD64(c->x[19] + 8);'),
-                                  ('parry_hit', 0xaa0003f3, 'rt_parry_hit(c->x[0])', 'c->x[19] = c->x[0];')):
+                                  ('parry_hit', 0xaa0003f3, 'rt_parry_hit(c->x[0])', 'c->x[19] = c->x[0];'),
+                                  ('climb_slip', 0x91004117, 'rt_climb_slip()', 'c->x[23] = c->x[8] + 0x10;')):
         g = SimpleNamespace(base=BASE, nso=SimpleNamespace(image=struct.pack('<I', word)))
         code = patches.PATCHES[name](g, BASE)
         check(call in code and own in code, f'{name}: the call and the replaced instruction')
@@ -283,7 +284,7 @@ def main():
             for name in ('haptic_contact', 'link_action_enter', 'glide_tick', 'swim_tick', 'surf_tick', 'cycle_tick',
                          'spin_charge', 'spin_heavy', 'magnesis_hold', 'parry_hit', 'explosion_bomb', 'explosion_arrow',
                          'bow_draw', 'bow_shoot', 'beam_sight', 'beam_fire', 'urbosa_fury', 'mipha_grace', 'chest_open',
-                         'fall_tick'):
+                         'fall_tick', 'climb_slip'):
                 check(name in found, f'{name}: found in the 1.9.0 files')
     print(f'ok: {checks} checks')
 
