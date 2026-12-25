@@ -564,6 +564,9 @@ SITES = [
     Site('camera_leave', 'code',
          '94000000/fc000000 14000000/fc000000 90000008/9f00001f 91000108/ffc003ff f9400100 14000000/fc000000 '
          'a9be7bfd f9000bf3 910003fd aa0003f3 f9400400 94000000/fc000000 37000000/fff8001f 94000000/fc000000', 4),
+    # DualSense haptic contacts: the one function every contact event goes through (steps, landings, hits), past its
+    # check that events are on; x1 is the event (tools/patches.py _haptic_contact, runtime/dualsense/haptic_contacts.c)
+    Site('haptic_contact', 'code', '3942c015 34000175 39431028 aa0103f3 aa0003f4 362801a8 b9409269 7100053f', 2),
     # the ridden horse's update after its prologue (x0: the riding action), its steering loading the gear's stick
     # scale, and its steering storing the horse's play rate (tools/patches.py _horse_ride, _horse_stick_scale,
     # _horse_play_rate; runtime/improved_horse.c; Cheats > Improved horse controls)
@@ -934,6 +937,7 @@ OPTIONAL_GROUPS = [
     ('sprint_cost', 'sprint_press_cost', 'battle_info_field', 'battle_info_b', 'battle_info_c'),  # (Cheats > Free sprint: without them it does nothing)
     ('camera_squat_idle', 'camera_enter_start', 'camera_exit_finished', 'camera_exit_active', 'camera_leave'),
     ('horse_crash', 'horse_stop_check'),  # (Cheats > Improved horse controls' stops: without them it does nothing)
+    ('haptic_contact',),  # (DualSense effects of steps, landings and hits: without it they stay silent)
     ('horse_ride', 'horse_stick_scale', 'horse_play_rate'),  # (Cheats > Improved horse controls' steering: without them it does nothing)
     ('tp_gate',),  # (a far teleport of the control endpoint: without it a long jump freezes the world)
     ('title_version_text_a', 'title_version_text_b'),  # (the title's version line in full: without them it stops at 15 letters)

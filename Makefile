@@ -87,6 +87,7 @@ RT_SRC   := $(filter-out runtime/control.c runtime/control_game.c,$(wildcard run
 RT_SRC   += runtime/dualsense/hd_haptics.c runtime/dualsense/ds_haptics_out.c  # (DualSense haptics output)
 RT_SRC   += runtime/dualsense/ds_effects.c  # (our own haptic effects)
 RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
+RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, landings and hits)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
             $(wildcard runtime/dualsense/*.h) \
             $(wildcard runtime/nvn/maxwell/*.h) $(wildcard runtime/nvn/vulkan/*.h) \
@@ -1174,6 +1175,14 @@ $(B)/test_vib_capture: tests/test_vib_capture.c runtime/dualsense/vib_capture.c 
 test-vib-capture: $(B)/test_vib_capture
 	$(B)/test_vib_capture
 .PHONY: test-vib-capture
+
+# The game's contact events as the haptic effects read them (runtime/dualsense/haptic_contacts.c); no game files
+$(B)/test_haptic_contacts: tests/test_haptic_contacts.c runtime/dualsense/haptic_contacts.c runtime/dualsense/haptic_contacts.h $(RT_HDRS)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_haptic_contacts.c -lm
+test-haptic-contacts: $(B)/test_haptic_contacts
+	$(B)/test_haptic_contacts
+.PHONY: test-haptic-contacts
 
 $(B)/test_movie_stop: tests/test_movie_stop.c runtime/hle/movie.c runtime/mods.c runtime/mods.h runtime/hle.h runtime/kernel.h runtime/settings.h
 	@mkdir -p $(B)

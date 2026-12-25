@@ -1792,6 +1792,16 @@ def _horse_stop_check(gen, a):
 # play rate in its unit (0x70006b218c, +0x154): the runtime raises it while the horse turns, so the turning run keeps
 # the straight run's speed.
 
+# DualSense haptic contacts (runtime/dualsense/haptic_contacts.c): every contact event of the game (a step, a landing,
+# a weapon's hit) goes through one function (1.9.0 0x70011f1ab4; x1 the event), which plays its sound and particles.
+# The runtime reads the event there; nothing of the game changes.
+def _haptic_contact(gen, a):
+    assert _word(gen, a) == 0x39431028, hex(_word(gen, a))  # ldrb w8, [x1, #0xc4]
+    return ('{ extern void rt_haptic_contact(uint64_t); '
+            'c->x[8] = LD8(c->x[1] + 0xc4); rt_haptic_contact(c->x[1]); }'
+            f'  /* {a:#x}: ldrb w8, [x1, #0xc4] (a contact event) */')
+
+
 def _horse_ride(gen, a):
     assert _word(gen, a) == _sub_sp(0x280), hex(_word(gen, a))
     return ('{ extern void rt_horse_ride(uint64_t); rt_horse_ride(c->x[0]); c->sp -= 0x280; }'
@@ -2404,6 +2414,7 @@ PATCHES = {
     'camera_exit_finished': _camera_exit_finished,
     'camera_exit_active': _camera_exit_active,
     'camera_leave': _camera_leave,
+    'haptic_contact': _haptic_contact,
     'horse_ride': _horse_ride,
     'horse_stick_scale': _horse_stick_scale,
     'horse_play_rate': _horse_play_rate,
