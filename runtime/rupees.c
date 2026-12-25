@@ -16,6 +16,7 @@
 #include "control.h"
 #include "control_mem.h"
 #include "cpu.h"
+#include "dualsense/effects_heartbeat.h"
 #include "framepace.h"
 #include "game_sites.h"
 #include "hle.h"
@@ -266,6 +267,7 @@ void rt_hearts_tick(Cpu *c) {
         if (cur >= 0 && max_h >= HEARTS_MIN * 4 && max_h <= HEARTS_MAX * 4) {
             __atomic_store_n(&live_cur_q, cur, __ATOMIC_RELAXED);
             __atomic_store_n(&live_max_q, max_h, __ATOMIC_RELAXED);
+            effects_heartbeat_frame(cur, max_h, pinfo);  // (haptics: low life and stamina)
         }
     }
     int32_t life = __atomic_load_n(&want_life_tick, __ATOMIC_RELAXED);

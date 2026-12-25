@@ -91,7 +91,9 @@ RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects of Link's actions)
 RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, landings and hits)
 RT_SRC   += runtime/dualsense/effects_bow.c  # (the haptic effects of Link's bow)
+RT_SRC   += runtime/dualsense/hit_side.c  # (the side a blow or an explosion comes from)
 RT_SRC   += runtime/dualsense/effects_explosion.c  # (the haptic effects of explosions)
+RT_SRC   += runtime/dualsense/effects_heartbeat.c  # (the haptic heartbeat of low life and stamina)
 RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
             $(wildcard runtime/dualsense/*.h) \
@@ -1233,6 +1235,14 @@ test-effects-bow: $(B)/test_effects_bow
 	$(B)/test_effects_bow
 .PHONY: test-effects-bow
 
+# The side a blow or an explosion comes from (runtime/dualsense/hit_side.c), on made-up objects; no game files
+$(B)/test_hit_side: tests/test_hit_side.c runtime/dualsense/hit_side.c runtime/dualsense/hit_side.h runtime/control_cells.h runtime/control_mem.h
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_hit_side.c -lm
+test-hit-side: $(B)/test_hit_side
+	$(B)/test_hit_side
+.PHONY: test-hit-side
+
 # The haptic effects of explosions (runtime/dualsense/effects_explosion.c); no game files
 $(B)/test_effects_explosion: tests/test_effects_explosion.c runtime/dualsense/effects_explosion.c $(wildcard runtime/dualsense/*.h)
 	@mkdir -p $(B)
@@ -1240,6 +1250,14 @@ $(B)/test_effects_explosion: tests/test_effects_explosion.c runtime/dualsense/ef
 test-effects-explosion: $(B)/test_effects_explosion
 	$(B)/test_effects_explosion
 .PHONY: test-effects-explosion
+
+# The haptic heartbeat of low life and stamina (runtime/dualsense/effects_heartbeat.c); no game files
+$(B)/test_effects_heartbeat: tests/test_effects_heartbeat.c runtime/dualsense/effects_heartbeat.c $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_heartbeat.c -lm
+test-effects-heartbeat: $(B)/test_effects_heartbeat
+	$(B)/test_effects_heartbeat
+.PHONY: test-effects-heartbeat
 
 # The haptic effects of Link's movement (runtime/dualsense/effects_movement.c); no game files
 $(B)/test_effects_movement: tests/test_effects_movement.c runtime/dualsense/effects_movement.c $(wildcard runtime/dualsense/*.h)

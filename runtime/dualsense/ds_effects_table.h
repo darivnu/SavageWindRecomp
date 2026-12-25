@@ -66,6 +66,9 @@ X(SLIDE_HARD,    STEP, 105, 105, 0.45f, 0.30f, 30,  50,  80, 0)
 X(CYCLE_ENGINE,  STEP,  48,  48, 0.15f, 0.26f, 80,  50, 200, 0)
 X(LAND,          HIT,   70,  45, 0.20f, 0.75f,  1,  30,  90, 150)
 
+// Link's own state (effects_heartbeat.c): one thump of the two in a beat. Soft and dull: it goes on for a while.
+X(HEARTBEAT,     HIT,   60,  45, 0.05f, 0.30f,  8,  25,  70, 100)
+
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
 X(TEST_STEP,     STEP, 100, 100, 0, 0.50f,  2,  40,  40,  0)
 #endif
