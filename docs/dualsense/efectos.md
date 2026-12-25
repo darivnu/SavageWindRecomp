@@ -66,6 +66,35 @@ lados y el escudo a la izquierda, su brazo. La descarga, el hielo y la caída no
 
 Los dos suenan más en el lado derecho, la mano de la cuerda.
 
+## Carga del giratorio y Magnesis
+
+`runtime/dualsense/effects_charge.c`, con tres enganches de solo lectura:
+
+| Mientras | Efecto | Intensidad y tono |
+|---|---|---|
+| Carga el ataque giratorio a pie, con arma de una mano o lanza | `SPIN_CHARGE` | suben con el nivel de carga del juego; cargado del todo queda más suave |
+| Gira con un arma a dos manos | `SPIN_CHARGE` | suben con la velocidad del giro |
+| Magnesis sostiene algo | `MAGNESIS` | un zumbido grave y flojo que late cada 1,4 s, en los dos lados |
+
+La carga a caballo va por otro código del juego y no suena.
+
+## Láser de Guardián
+
+`runtime/dualsense/effects_guardian.c`, con dos enganches en la mira que comparten los Guardianes (no los pequeños):
+
+- `BEAM_AIM`: pulsos mientras apunta a Link, por el lado desde el que apunta. Se aceleran de 0,45 a 0,13 s y ganan
+  fuerza según se fija la mira y se acerca el disparo, unos 5 s después de empezar.
+- `BEAM_FIRE`: el disparo. El impacto suena aparte, como daño o como explosión.
+
+## Poderes de los Elegidos
+
+`runtime/dualsense/effects_champions.c`:
+
+- Revali: `GALE_CHARGE` al cargar y `GALE_JUMP` al salir, por las acciones de Link.
+- Urbosa: `FURY`, la descarga, con un enganche. La carga es el zumbido del ataque giratorio.
+- Mipha: `GRACE` al revivir, un pulso que crece despacio, con un enganche. Un hada no lo hace sonar.
+- La Protección de Daruk va con la parada perfecta (`effects_moves.c`).
+
 ## Explosiones
 
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.

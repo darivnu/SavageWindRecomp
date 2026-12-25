@@ -167,11 +167,12 @@ typedef struct {
     int vibration_mode;  // VIBRATION_MODE_*: the motors only, or a USB DualSense's haptic actuators when it has them
     int haptics_strength;  // DualSense haptics intensity percent: 0..200 (default 100), on top of rumble_strength
     int haptics_map[2];  // output channel (0-based) of the left / right actuator; ini only (haptics_channel_map = 2,3)
-    // Our own haptic effects on top of the game's vibration (dualsense/ds_effects.h), ini only, followed at once
+    // Our own haptic effects on top of the game's vibration (dualsense/ds_effects.h), followed at once
     bool haptics_effects;  // (default on)
     int haptics_steps;     // the ones that repeat all the time (steps, hooves), percent: 0..100 (default 100)
     bool adaptive_triggers;  // a DualSense's L2 / R2 resistance (dualsense/ds_triggers.h; default on)
-    // DualSense haptics tuning, ini only, read when the device opens (runtime/dualsense/hd_haptics.h's parameters):
+    // DualSense haptics tuning (runtime/dualsense/hd_haptics.h's parameters), ini only and read when the device opens,
+    // but for haptics_low_freq_scale, which is in the menus and followed at once:
     float haptics_low_gain, haptics_high_gain;  // per band (haptics_low_gain / haptics_high_gain = 1)
     float haptics_low_freq_scale;  // the low band's output frequency over the game's: 0.25..2 (default 1)
     float haptics_side_gain[2];                 // per actuator (haptics_side_gain = 1,1)

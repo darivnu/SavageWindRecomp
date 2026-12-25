@@ -516,12 +516,29 @@ SITES = [
     # link_action_enter below
     Site('bow_draw', 'code', '90000008/9f00001f 91000108/ffc003ff f9400108 b4000008/ff00001f bd00a100 d65f03c0', 0),
     Site('bow_shoot', 'code', 'aa0003f3 71011d1f 54000001/ff00001f 528008e0 94000000/fc000000 f9400268 aa1303e0 b95f8e75', 0),
+    # what Link keeps up (tools/patches.py _spin_charge, _spin_heavy, _magnesis_hold; runtime/dualsense/effects_charge.c): by pattern
+    # only too
+    Site('spin_charge', 'code', 'a94b266a bd400122 1e280842 1f010800 bd400141 1e280821 1e211800 1e380009', 0),
+    Site('spin_heavy', 'code', 'd10283ff fd0033e8 f9003ff7 a906fbfd a90857f6 a9094ff4 9101a3fd aa0003f3 f9400400 5282fe08', 0),
+    Site('magnesis_hold', 'code', '360000c0 f9400660 52800021 52800102 bd60f400 94000000/fc000000 f9400660', 1),
     # explosions (tools/patches.py _explosion; runtime/dualsense/effects_explosion.c): by pattern only too
     Site('explosion_bomb', 'code', 'aa0003f3 b9451909 321b0129 b9051909 f9400408 f940c914 b4000014/ff00001f 52800261', 0),
     Site('explosion_arrow', 'code', 'aa0003f4 f9408508 d63f0100 aa1403e0 94000000/fc000000 f9402a88 39400108 34000008/ff00001f', 0),
     # a closed chest that starts to open (tools/patches.py _chest_open; runtime/dualsense/effects_items.c): by pattern only
     Site('chest_open', 'code', 'f9406a68 b4000008/ff00001f 52800029 39011109 f9403a60 91020275 94000000/fc000000 f9403a61 '
          '2a0003f6 91032264 12000002 aa1403e0', 0),
+    # Urbosa's Fury let go, and Mipha's Grace bringing Link back (tools/patches.py _urbosa_fury, _mipha_grace;
+    # runtime/dualsense/effects_champions.c): by pattern only too
+    Site('urbosa_fury', 'code', 'd10183ff a9047bfd a9054ff4 910103fd b95cd008 aa0003f3 71000508 b91cd008 5400000c/ff00001f '
+         'f942ba68', 0),
+    Site('mipha_grace', 'code', 'f9462a68 b2590108 f9062a68 90000008/9f00001f f9400108/ffc003ff f9400108 b4000008/ff00001f '
+         '9100a100 52800081 52800022 94000000/fc000000', 0),
+    # a Guardian's sight: every frame it aims, and when it fires (tools/patches.py _beam_sight, _beam_fire;
+    # runtime/dualsense/effects_guardian.c): by pattern only too
+    Site('beam_sight', 'code', 'd10303ff 6d0533ed f9004bf7 6d062beb 6d0723e9 a9087bfd a90a57f6 a90b4ff4 910203fd bd408400 '
+         '1e2e1008', 0),
+    Site('beam_fire', 'code', 'd10143ff a9027bfd f9001bf5 a9044ff4 910083fd aa0003f3 9100e000 aa0103f4 94000000/fc000000 '
+         '9100a260 94000000/fc000000', 0),
     # the start of one of Link's actions (tools/patches.py _link_action_enter; runtime/dualsense/link_actions.c). By
     # pattern only: not in KNOWN on purpose, so code that changed is left alone instead of patched at an old address.
     Site('link_action_enter', 'code', 'a9be7bfd f9000bf3 910003fd aa0003f3 3900701f f9400400 f940d008 b4000008/ff00001f', 0),
@@ -955,7 +972,12 @@ OPTIONAL_GROUPS = [
     ('just_avoid_time_side_step', 'just_avoid_time_back_jump'),  # (Perfect dodge window: without both, the setting does nothing)
     ('explosion_bomb', 'explosion_arrow'),  # (haptic effects of explosions: without them they do not play)
     ('chest_open',),  # (haptic effect of a chest that opens: without it it does not play)
+    ('urbosa_fury',), ('mipha_grace',),  # (haptic effects of two Champions' abilities: without them they do not play)
+    ('beam_sight', 'beam_fire'),  # (haptic effects of a Guardian's beam: without them they do not play)
     ('bow_draw', 'bow_shoot'),  # (haptic effects of Link's bow: without them they do not play)
+    ('spin_charge',),  # (haptic effect of a spin attack's charge: without it it does not play)
+    ('spin_heavy',),  # (the same with a two-handed weapon)
+    ('magnesis_hold',),  # (haptic effect of Magnesis: without it it does not play)
     ('link_action_enter',),  # (haptic effects of Link's actions: without it those effects do not play)
     ('guard_just_enter', 'guard_just_calc', 'guard_just_window'),  # (Perfect guard window: without all three, the setting does nothing)
     ('guard_just_read',),  # (Perfect guard window's independent part: without it, the window ends with the action's animation)
