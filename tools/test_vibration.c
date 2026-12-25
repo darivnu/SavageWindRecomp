@@ -368,6 +368,14 @@ int main(void) {
     g_settings.haptics_strength = 100; update_sync(ds_pad, true);
     pull(4800, pk); assert(near(pk[2], .25f));
 
+    // The frequency scale changes what is playing, without reopening the stream.
+    pull(4800, pk); assert(near(haptics.voice[0].target[1], 160));
+    int opened = streams_open;
+    g_settings.haptics_low_freq_scale = .75f; update_sync(ds_pad, true);
+    pull(4800, pk); assert(near(haptics.voice[0].target[1], 120) && near(pk[2], .25f) && streams_open == opened);
+    g_settings.haptics_low_freq_scale = 1; update_sync(ds_pad, true);
+    pull(4800, pk); assert(near(haptics.voice[0].target[1], 160));
+
     // Permission, the player's toggle and focus silence the haptics as they do the motors.
     allow = 0; command(204, &allow, 1); update_sync(ds_pad, true);
     pull(4800, pk); assert(pk[2] == 0 && pk[3] == 0);

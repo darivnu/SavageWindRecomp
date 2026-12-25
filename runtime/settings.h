@@ -170,7 +170,7 @@ typedef struct {
     // Our own haptic effects on top of the game's vibration (dualsense/ds_effects.h), ini only, followed at once
     bool haptics_effects;  // (default on)
     int haptics_steps;     // the ones that repeat all the time (steps, hooves), percent: 0..100 (default 100)
-    bool adaptive_triggers;  // a DualSense's L2 / R2 resistance (dualsense/ds_triggers.h), ini only (default on)
+    bool adaptive_triggers;  // a DualSense's L2 / R2 resistance (dualsense/ds_triggers.h; default on)
     // DualSense haptics tuning, ini only, read when the device opens (runtime/dualsense/hd_haptics.h's parameters):
     float haptics_low_gain, haptics_high_gain;  // per band (haptics_low_gain / haptics_high_gain = 1)
     float haptics_low_freq_scale;  // the low band's output frequency over the game's: 0.25..2 (default 1)
@@ -388,6 +388,10 @@ typedef struct {
 #define RUMBLE_STRENGTH_MIN 10
 #define RUMBLE_STRENGTH_MAX 100
 #define RUMBLE_STRENGTH_DEFAULT 100
+// The menus' Haptics frequency, as haptics_low_freq_scale: the game's 160 Hz, or 120. Another value in the ini shows as
+// the nearest one and stays until the player picks one.
+static const float k_haptics_freq_scale[2] = {1, .75f};
+static inline int haptics_freq_index(float scale) { return scale < .875f; }
 enum { VIBRATION_MODE_CLASSIC, VIBRATION_MODE_HAPTICS, VIBRATION_MODE_COUNT };  // (runtime/dualsense/ds_haptics_out.h)
 #define HAPTICS_STRENGTH_MIN 0
 #define HAPTICS_STRENGTH_MAX 200
