@@ -1900,6 +1900,15 @@ def _horse_stop_check(gen, a):
             f'  /* {a:#x}: ldr w10, [x1, #0x38] (the horse\'s stop check: no stop with Cheats) */')
 
 
+# DualSense haptics of a perfect guard (runtime/dualsense/effects_moves.c): the function that plays GuardJustHit (1.9.0
+# 0x7000cec378; x0 Link). Only a blow that is parried gets there, or one that Daruk's Protection takes (0x7000cddf48),
+# which sets bit 15 of Link's +0xc40 first. The gesture alone is PlayerGuardJust. The runtime only reads.
+def _parry_hit(gen, a):
+    assert _word(gen, a) == 0xaa0003f3, hex(_word(gen, a))  # mov x19, x0
+    return ('{ extern void rt_parry_hit(uint64_t); rt_parry_hit(c->x[0]); c->x[19] = c->x[0]; }'
+            f'  /* {a:#x}: mov x19, x0 (a blow is parried) */')
+
+
 # DualSense haptics of the paraglider (runtime/dualsense/effects_movement.c): the update of PlayerParashawlGlide (1.9.0
 # 0x7000c86020, x0 the action, Link at +8), which runs every frame he glides. The runtime only reads.
 def _glide_tick(gen, a):
@@ -2589,6 +2598,7 @@ PATCHES = {
     'camera_exit_active': _camera_exit_active,
     'camera_leave': _camera_leave,
     'glide_tick': _glide_tick,
+    'parry_hit': _parry_hit,
     'haptic_contact': _haptic_contact,
     'horse_ride': _horse_ride,
     'horse_stick_scale': _horse_stick_scale,
