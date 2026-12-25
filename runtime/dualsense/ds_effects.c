@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "../hle.h"
 
@@ -68,13 +69,25 @@ static bool pop(Event *e) {
     return true;
 }
 
+// One line per call, with the time, which tools/dualsense/effects_report.c reads. The first one ties that clock to the
+// wall clock, as a vibration capture (vib_capture.h) does with its own.
+static void log_event(const char *name, float intensity, float side, float pitch, bool hold, const char *off) {
+    static atomic_bool tied;
+    double now = (double)plat_now_ns() / 1e9;
+    if (!atomic_exchange(&tied, true)) {
+        struct timespec wall;
+        clock_gettime(CLOCK_REALTIME, &wall);
+        LOG("[haptics] clock %.3f unix_ms %.0f\n", now, (double)wall.tv_sec * 1000 + (double)wall.tv_nsec / 1e6);
+    }
+    LOG("[haptics] %.3f %s %s intensity %.2f side %.2f pitch %.2f%s%s\n", now, hold ? "hold" : "play", name, intensity,
+        side, pitch, off ? ": " : "", off ? off : "");
+}
+
 static void send(DsEffect effect, float intensity, float side, float pitch, bool hold) {
     if ((int)effect < 0 || effect >= DS_EFFECT_COUNT || !isfinite(intensity) || !isfinite(side) || !isfinite(pitch)) return;
     if (intensity <= 0) return;
     const char *off = !atomic_load_explicit(&live, memory_order_relaxed) ? "off" : framepace_paused() ? "paused" : NULL;
-    if (ENV("SAVAGEWIND_HAPTICS_EVENTS"))
-        LOG("[haptics] %s %s intensity %.2f side %.2f pitch %.2f%s%s\n", hold ? "hold" : "play", table[effect].name,
-            intensity, side, pitch, off ? ": " : "", off ? off : "");
+    if (ENV("SAVAGEWIND_HAPTICS_EVENTS")) log_event(table[effect].name, intensity, side, pitch, hold, off);
     if (off) return;
     intensity = fminf(intensity, 1);
     side = fminf(fmaxf(side, -1), 1);

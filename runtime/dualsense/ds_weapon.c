@@ -12,26 +12,28 @@
 static bool guest(uint64_t a, uint64_t size) { return a >= GUEST_LO && a < GUEST_HI && size <= GUEST_HI - a; }
 
 // The pouch keeps its entries in a list: the head at +0x68 (the first link at +0x70), the link's offset in an entry at
-// +0x7c, the next one 8 past it. An entry: type +0x18, equipped +0x24, name +0x30. As the game's own store of an
-// equipped item's wear walks it (tools/patches.py _no_wear), but without its lock: this only reads, and the worst a change
-// in the middle can do is a swing of another weapon's kind, or none.
-DsGear ds_weapon_equipped(void) {
+// +0x7c, the next one 8 past it. An entry: type +0x18, value +0x20, equipped +0x24, name +0x30. As the game's own
+// store of an equipped item's wear walks it (tools/patches.py _no_wear), but without its lock: this only reads, and
+// the worst a change in the middle can do is a swing of another weapon's kind, or none.
+DsItem ds_equipped_item(DsItemType type) {
     uint64_t slot = guest(g_site.replace_pouch_manager_slot, 8) ? LD64(g_site.replace_pouch_manager_slot) : 0;
     uint64_t mgr = guest(slot, 8) ? LD64(slot) : 0;  // (runtime/quick_drop_action.c reads it the same way)
-    if (!guest(mgr, 0x80)) return DS_GEAR_OTHER;
+    if (!guest(mgr, 0x80)) return (DsItem){0};
     uint64_t head = mgr + 0x68, link = LD64(mgr + 0x70);
     int64_t off = (int32_t)LD32(mgr + 0x7c);
     for (int i = 0; i < 600 && link != head; i++) {
         uint64_t item = link - (uint64_t)off;
         if (!guest(link, 16) || !guest(item, 0x38)) break;
-        if (LD32(item + 0x18) == 0 && LD8(item + 0x24)) {
+        if (LD32(item + 0x18) == (uint32_t)type && LD8(item + 0x24)) {
             uint64_t name = LD64(item + 0x30);
-            return guest(name, 64) ? ds_gear_of(0, (const char *)(uintptr_t)name) : DS_GEAR_OTHER;
+            return (DsItem){guest(name, 64) ? (const char *)(uintptr_t)name : NULL, (int32_t)LD32(item + 0x20)};
         }
         link = LD64(link + 8);
     }
-    return DS_GEAR_OTHER;
+    return (DsItem){0};
 }
+
+DsGear ds_weapon_equipped(void) { return ds_gear_of(0, ds_equipped_item(DS_ITEM_WEAPON).name); }
 
 static void swing(DsGear gear, float intensity) {
     switch (gear) {

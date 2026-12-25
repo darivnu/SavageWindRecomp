@@ -179,6 +179,6 @@ La tabla de arriba es el diseño. Lo que ya suena está en [efectos.md](efectos.
 comprobado uno por uno.
 
 **Hecho pero sin ver en el juego:** voltereta, ráfaga, resbalar al trepar, daño leve, subir a un caballo manso, los saltos
-del caballo, un árbol que cae lejos, el ritmo final de los pulsos del Guardián y los Guardianes que andan o vuelan.
+del caballo, un árbol que cae lejos, el gatillo L2 al romperse la guardia y los Guardianes que andan o vuelan.
 
 **Sin probar:** Windows y Bluetooth.
