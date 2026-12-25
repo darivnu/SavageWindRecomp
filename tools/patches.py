@@ -1900,6 +1900,14 @@ def _horse_stop_check(gen, a):
             f'  /* {a:#x}: ldr w10, [x1, #0x38] (the horse\'s stop check: no stop with Cheats) */')
 
 
+# DualSense haptics of the paraglider (runtime/dualsense/effects_movement.c): the update of PlayerParashawlGlide (1.9.0
+# 0x7000c86020, x0 the action, Link at +8), which runs every frame he glides. The runtime only reads.
+def _glide_tick(gen, a):
+    assert _word(gen, a) == _sub_sp(0x40), hex(_word(gen, a))
+    return ('{ extern void rt_glide_tick(uint64_t); rt_glide_tick(c->x[0]); c->sp -= 0x40; }'
+            f'  /* {a:#x}: sub sp, sp, #0x40 (Link glides) */')
+
+
 # Link's bow (runtime/dualsense/effects_bow.c). His bow's state machine (1.9.0 0x7000ce7400) runs every frame. While he
 # draws, it stores how far the string is, 0 to 1, with a small setter that only it calls (0x7000e7eb60; s0 the value;
 # 0 when he does not draw). When he shoots it calls one function, once (0x7000ce81ac, the BowShoot animation; the hook
@@ -2563,6 +2571,7 @@ PATCHES = {
     'camera_exit_finished': _camera_exit_finished,
     'camera_exit_active': _camera_exit_active,
     'camera_leave': _camera_leave,
+    'glide_tick': _glide_tick,
     'haptic_contact': _haptic_contact,
     'horse_ride': _horse_ride,
     'horse_stick_scale': _horse_stick_scale,

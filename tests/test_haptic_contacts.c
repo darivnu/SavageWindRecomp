@@ -28,6 +28,7 @@ uint64_t plat_now_ns(void) { return 1500000000ull; }
 static int moves;
 static unsigned hits, struck;
 void ds_weapon_contact(unsigned type, unsigned material) { hits += type == CONTACT_NORMAL_HIT; struck = material; }
+void effects_movement_other(const HapticContact *k) { assert(!k->is_link); }
 void effects_movement_contact(const HapticContact *k) { assert(k->is_link); moves++; }
 
 static _Alignas(8) unsigned char event[EV_SIZE], before[EV_SIZE], actor[ACTOR_NAME + 8];

@@ -3,7 +3,21 @@
 #include <assert.h>
 #include <stdio.h>
 
+#include "../runtime/hle.h"
+#undef GUEST_LO
+#undef GUEST_HI
+#define GUEST_LO 0x1000ull  // (the test's own memory stands for the game's)
+#define GUEST_HI UINT64_MAX
 #include "../runtime/dualsense/effects_movement.c"
+
+static uint64_t now_ns = 10000000000ull;
+uint64_t plat_now_ns(void) { return now_ns; }
+static int holds;
+static float hold_i, hold_p;
+void ds_effect_hold(DsEffect e, float i, float s, float p) {
+    assert(e == DS_EFFECT_GLIDE_WIND && i > 0 && i <= 1 && s == 0 && p >= .5f && p <= 2);
+    holds++, hold_i = i, hold_p = p;
+}
 
 static DsEffect effect[4];
 static float intensity[4], side[4];
@@ -40,6 +54,39 @@ int main(void) {
     assert(plays == 1 && effect[0] == DS_EFFECT_STEP_WOOD && side[0] > 0);
     send((HapticContact){.type = CONTACT_NORMAL_HIT, .material_b = MATERIAL_STONE}); assert(!plays);  // (not ours)
     send((HapticContact){.type = CONTACT_NPC_STEP}); assert(!plays);
-    puts("effects_movement: steps, materials, landing and climbing checks passed");
+
+    // The hooves: only the ridden horse's, and only while its update runs.
+    static uint64_t horse[2], ride[2], stray[2];
+    ride[1] = (uint64_t)(uintptr_t)horse;
+    HapticContact hoof = {.type = CONTACT_HORSE_STEP, .limb = 0x12, .material_b = MATERIAL_STONE, .speed = .1f, .actor_at = ride[1]};
+    plays = 0; effects_movement_other(&hoof); assert(!plays);  // (nobody rides)
+    effects_movement_ride((uint64_t)(uintptr_t)ride);
+    effects_movement_other(&hoof); assert(plays == 1 && effect[0] == DS_EFFECT_HOOF_HARD);
+    float trot = intensity[0];
+    hoof.speed = .4f, hoof.material_b = MATERIAL_GRASS;
+    plays = 0; effects_movement_other(&hoof); assert(effect[0] == DS_EFFECT_HOOF_SOFT && intensity[0] > trot);
+    hoof.actor_at = (uint64_t)(uintptr_t)stray;
+    plays = 0; effects_movement_other(&hoof); assert(!plays);  // (another horse)
+    hoof.actor_at = ride[1], hoof.type = CONTACT_NPC_STEP;
+    effects_movement_other(&hoof); assert(!plays);
+    hoof.type = CONTACT_HORSE_STEP, now_ns += RIDE_NS + 1;
+    effects_movement_other(&hoof); assert(!plays);  // (he got off)
+    effects_movement_ride(0);
+
+    // The paraglider: one opening per glide, and the wind every frame, stronger and higher with the speed.
+    static _Alignas(8) unsigned char link[ACTOR_VELOCITY + 12];
+    uint64_t glide[2] = {0, (uint64_t)(uintptr_t)link};
+    float slow[3] = {.1f, 0, 0}, fast[3] = {.3f, -.3f, 0}, nan[3] = {NAN, 0, 0};
+    memcpy(link + ACTOR_VELOCITY, slow, 12);
+    for (int i = 0; i < 30; i++) { now_ns += 16666667; rt_glide_tick((uint64_t)(uintptr_t)glide); }
+    assert(plays == 1 && effect[0] == DS_EFFECT_GLIDE_OPEN && holds == 30);
+    float i0 = hold_i, p0 = hold_p;
+    memcpy(link + ACTOR_VELOCITY, fast, 12);
+    rt_glide_tick((uint64_t)(uintptr_t)glide); assert(plays == 1 && hold_i > i0 && hold_p > p0);
+    now_ns += GLIDE_NS + 1;
+    rt_glide_tick((uint64_t)(uintptr_t)glide); assert(plays == 2);
+    memcpy(link + ACTOR_VELOCITY, nan, 12); holds = 0;
+    rt_glide_tick((uint64_t)(uintptr_t)glide); rt_glide_tick(0); assert(!holds);
+    puts("effects_movement: steps, materials, landing, climbing, hooves and paraglider checks passed");
     return 0;
 }

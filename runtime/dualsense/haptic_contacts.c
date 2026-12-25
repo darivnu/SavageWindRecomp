@@ -55,9 +55,9 @@ static bool read_contact(uint64_t e, HapticContact *k) {
         .type = LD32(e + EV_TYPE), .limb = LD32(e + EV_LIMB), .kind = LD32(e + EV_KIND),
         .material_a = LD32(e + EV_MATERIAL_A) & 63, .material_b = LD32(e + EV_MATERIAL_B) & 63,
         .speed = sqrtf(x * x + y * y + z * z), .land_power = ldf(e + EV_LAND_POWER), .climb = LD32(e + EV_CLIMB),
-        .flags = flags,
+        .flags = flags, .actor_at = LD64(e + EV_ACTOR),
     };
-    actor_name(LD64(e + EV_ACTOR), k->actor, sizeof k->actor);
+    actor_name(k->actor_at, k->actor, sizeof k->actor);
     k->is_link = !strcmp(k->actor, k_link);
     return true;
 }
@@ -73,6 +73,7 @@ static void link_contact(const HapticContact *k) {
 // Contacts about everyone and everything else: their steps, and the hits they take, from Link or not.
 static void other_contact(const HapticContact *k) {
     ds_weapon_contact(k->type, k->material_b);  // (Link's hits, told apart there)
+    effects_movement_other(k);
 }
 
 void rt_haptic_contact(uint64_t event) {

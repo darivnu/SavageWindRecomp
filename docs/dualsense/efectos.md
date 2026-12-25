@@ -38,6 +38,11 @@ responden más entre 40 y 120 Hz.
 | Aterrizar | `LAND`, más la textura del suelo | según la fuerza de la caída | los dos |
 | Trepar | `CLIMB` | según el agarre | el de la mano o el pie |
 | Escalera | `STEP_…` | 0,7 | el de la mano o el pie |
+| Cascos del caballo que monta Link | `HOOF_SOFT`, `HOOF_HARD` o `HOOF_WOOD` según el suelo; `STEP_WATER` en agua | sube con la velocidad | algo hacia el del casco |
+| Abrir la paravela | `GLIDE_OPEN` | 1 | los dos |
+| Planear | `GLIDE_WIND`, mientras dura | sube con la velocidad, y el tono también | los dos |
+
+Los pasos de los demás caballos llegan igual: solo suenan los del que se está montando (`rt_horse_ride` dice cuál es).
 
 `SAVAGEWIND_LOG_CONTACTS=1` apunta todos los contactos, también los de los demás personajes.
 
