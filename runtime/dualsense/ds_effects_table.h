@@ -67,6 +67,9 @@ X(STASIS_LOCK,   HIT,  125,  70, 0.00f, 0.45f,  2,  40, 160, 200)
 X(STASIS_HIT,    HIT,  150, 150, 0.00f, 0.35f,  1,   8,  25, 50)   // a clean tick on top of the blow
 X(STASIS_END,    HIT,   60, 110, 0.30f, 0.75f,  5,  50, 180, 300)
 
+// Link's own state (effects_heartbeat.c): one thump of the two in a beat. Soft and dull: it goes on for a while.
+X(HEARTBEAT,     HIT,   60,  45, 0.05f, 0.30f,  8,  25,  70, 100)
+
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
 X(TEST_STEP,     STEP, 100, 100, 0, 0.50f,  2,  40,  40,  0)
 #endif
