@@ -7,6 +7,7 @@
 #include "../hle.h"
 #include "ds_weapon.h"
 #include "effects_movement.h"
+#include "effects_moves.h"
 
 // The event's fields (1.9.0).
 enum {
@@ -87,6 +88,7 @@ void rt_haptic_contact(uint64_t event) {
             " (a %s, b %s)\n", (double)plat_now_ns() / 1e9, k.type, k.limb, k.kind, k.flags, k.material_a, k.material_b,
             k.speed, k.land_power, k.climb, k.actor[0] ? k.actor : "-", a[0] ? a : "-", b[0] ? b : "-");
     }
+    effects_moves_contact(&k);
     if (k.is_link) link_contact(&k);
     else other_contact(&k);
 }
