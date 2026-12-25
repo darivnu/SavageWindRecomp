@@ -55,7 +55,7 @@ Los dos suenan más en el lado derecho, la mano de la cuerda.
 ## Explosiones
 
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
-`EXPLOSION` suena entera a 4 m o menos de Link, baja con la distancia y desaparece a los 50 m.
+`EXPLOSION` suena entera a 4 m o menos de Link, baja con la distancia hasta un mínimo de 0,15 y desaparece a los 50 m.
 
 ## Ajustes (solo en `savagewind.ini`)
 

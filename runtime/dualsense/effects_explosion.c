@@ -12,6 +12,7 @@ enum { ACTOR = 8, ACTOR_MATRIX = 0x398 };  // (1.9.0) the actor's 3x4 matrix, ro
 enum { PLAYER_POSITION = 0x88 };           // PlayerInfo: Link's x, y, z
 #define NEAR_M 4.0f  // all of it from here in
 #define FAR_M 50.0f  // nothing from here on
+#define FAINT .15f    // the least of it in between: the actuators barely move for less
 
 static bool floats(uint64_t at, float *out, int n) {
     if (at < GUEST_LO || at >= GUEST_HI - 4 * (uint64_t)n) return false;
@@ -43,7 +44,7 @@ static bool link_position(float p[3]) {
 
 static float force_at(float metres) {
     float x = (FAR_M - metres) / (FAR_M - NEAR_M);
-    return x <= 0 ? 0 : x >= 1 ? 1 : x * x;
+    return x <= 0 ? 0 : x >= 1 ? 1 : FAINT + (1 - FAINT) * x * x;
 }
 
 void rt_explosion(uint64_t action) {

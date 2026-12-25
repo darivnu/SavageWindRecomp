@@ -46,6 +46,8 @@ int main(void) {
     place(100, 20, -10); blow_up(); assert(plays == 3 && level < 1);
     float at_20 = level;
     place(100, 60, -30); blow_up(); assert(plays == 4 && level < at_20);
+    place(149, 20, -30); blow_up(); assert(plays == 5 && level >= .15f && level < .2f);  // (far, but still felt)
+    plays = 4;
     place(160, 20, -30); blow_up(); assert(plays == 4);
 
     // What is not an actor's matrix, no actor, no Link: nothing, and no crash.
