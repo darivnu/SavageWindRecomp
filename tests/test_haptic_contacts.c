@@ -50,6 +50,7 @@ int main(void) {
     put32(EV_MATERIAL_B, 0x40 | MATERIAL_WOOD);
     put(EV_VELOCITY, v, sizeof v);
     put(EV_LAND_POWER, &power, 4);
+    event[EV_FLAGS] = 6;
 
     HapticContact k;
     name(link);
@@ -58,7 +59,7 @@ int main(void) {
     assert(k.material_a == MATERIAL_CHAR_CONTROL && k.material_b == MATERIAL_WOOD);
     assert(fabsf(k.speed - .2f) < 1e-5f && k.land_power == 4);
     rt_haptic_contact(at(event));
-    assert(logs == 1 && !strcmp(last, "[contact] 1.500 type 15 limb 0xf kind 0 material 18 / 7 speed 0.200 land 4.00 climb 0"
+    assert(logs == 1 && !strcmp(last, "[contact] 1.500 type 15 limb 0xf kind 0 flags 0x6 material 18 / 7 speed 0.200 land 4.00 climb 0"
                                       " by GameROMPlayer\n"));
     assert(!memcmp(before, event, sizeof event));  // (the game's event is only read)
 
@@ -76,6 +77,15 @@ int main(void) {
     assert(read_contact(at(event), &k) && !k.by_link && !k.causer[0]);
     put(EV_CAUSER, &low, 8);
     assert(read_contact(at(event), &k) && !k.by_link);
+    put32(EV_TYPE, CONTACT_NORMAL_HIT);  // (the hit the game itself drops: all three conditions)
+    put32(EV_KIND, 5);
+    assert(read_contact(at(event), &k) && k.flags == 6);
+    event[EV_FLAGS] = 0x26;
+    assert(!read_contact(at(event), &k));
+    put32(EV_KIND, 4);
+    assert(read_contact(at(event), &k));
+    put32(EV_KIND, 5), put32(EV_TYPE, CONTACT_IMPACT_HIT);
+    assert(read_contact(at(event), &k));
     assert(!read_contact(0, &k) && !read_contact(UINT64_MAX - 8, &k));
     rt_haptic_contact(0);
     assert(logs == 1);

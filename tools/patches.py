@@ -1892,14 +1892,6 @@ def _horse_stop_check(gen, a):
             f'  /* {a:#x}: ldr w10, [x1, #0x38] (the horse\'s stop check: no stop with Cheats) */')
 
 
-# Cheats > Improved horse controls, its steering (runtime/improved_horse.c). The ridden horse's update (1.9.0
-# 0x70006afe4c, x0 the riding action) runs its stick through smoothers that take the frame's delta: the lean
-# (+0x268) is the rider's steering (the turn at +0x278 and the term at +0x290 are the horse's own: roads, obstacles).
-# Its steering scales the stick by a per-gear table first (0x70006b1cf4: half at the top gear). The runtime sets the
-# lean's rates in the action at the update's entry and answers the table load. The steering then stores the horse's
-# play rate in its unit (0x70006b218c, +0x154): the runtime raises it while the horse turns, so the turning run keeps
-# the straight run's speed.
-
 # DualSense haptic contacts (runtime/dualsense/haptic_contacts.c): every contact event of the game (a step, a landing,
 # a weapon's hit) goes through one function (1.9.0 0x70011f1ab4; x1 the event), which plays its sound and particles.
 # The runtime reads the event there; nothing of the game changes.
@@ -1909,6 +1901,14 @@ def _haptic_contact(gen, a):
             'c->x[8] = LD8(c->x[1] + 0xc4); rt_haptic_contact(c->x[1]); }'
             f'  /* {a:#x}: ldrb w8, [x1, #0xc4] (a contact event) */')
 
+
+# Cheats > Improved horse controls, its steering (runtime/improved_horse.c). The ridden horse's update (1.9.0
+# 0x70006afe4c, x0 the riding action) runs its stick through smoothers that take the frame's delta: the lean
+# (+0x268) is the rider's steering (the turn at +0x278 and the term at +0x290 are the horse's own: roads, obstacles).
+# Its steering scales the stick by a per-gear table first (0x70006b1cf4: half at the top gear). The runtime sets the
+# lean's rates in the action at the update's entry and answers the table load. The steering then stores the horse's
+# play rate in its unit (0x70006b218c, +0x154): the runtime raises it while the horse turns, so the turning run keeps
+# the straight run's speed.
 
 def _horse_ride(gen, a):
     assert _word(gen, a) == _sub_sp(0x280), hex(_word(gen, a))
