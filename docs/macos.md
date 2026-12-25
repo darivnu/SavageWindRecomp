@@ -14,7 +14,7 @@ against Unicorn by `tools/test_simd.py --simd asm`). Intel Macs are not supporte
 Needs: an Apple Silicon Mac, the Xcode command line tools (`xcode-select --install`) and [Homebrew](https://brew.sh).
 
     brew install sdl3 ffmpeg python@3.12 molten-vk vulkan-loader vulkan-headers shaderc
-    git clone -b test https://github.com/Revivedx/SavageWindRecomp.git && cd SavageWindRecomp
+    git clone https://github.com/darivnu/SavageWindRecomp.git && cd SavageWindRecomp
     python3.12 -m venv tools/venv && tools/venv/bin/pip install lz4 capstone unicorn
 
 Put your own extracted game files in `extracted/` (`exefs/`, `romfs/`, and the DLC's `aoc1/` / `aoc2/` if you have it:

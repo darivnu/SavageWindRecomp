@@ -13,7 +13,8 @@ $bash = 'C:\msys64\usr\bin\bash.exe'
 & $bash -lc 'pacman -Syuu --noconfirm' | Out-Null
 & $bash -lc 'pacman -Syuu --noconfirm' | Out-Null  # second pass after a core update
 $pkgs = 'make', 'mingw-w64-ucrt-x86_64-clang', 'mingw-w64-ucrt-x86_64-lld', 'mingw-w64-ucrt-x86_64-sdl3',
-        'mingw-w64-ucrt-x86_64-ffmpeg', 'mingw-w64-ucrt-x86_64-vulkan-headers', 'mingw-w64-ucrt-x86_64-vulkan-loader',
+        'mingw-w64-ucrt-x86_64-ffmpeg', 'mingw-w64-ucrt-x86_64-curl',  # (FFmpeg's DLLs need curl's, and don't ask for it)
+        'mingw-w64-ucrt-x86_64-vulkan-headers', 'mingw-w64-ucrt-x86_64-vulkan-loader',
         'mingw-w64-ucrt-x86_64-shaderc',
         'mingw-w64-ucrt-x86_64-spirv-tools', 'mingw-w64-ucrt-x86_64-pkgconf', 'mingw-w64-ucrt-x86_64-gdb',
         'mingw-w64-ucrt-x86_64-vulkan-memory-allocator', 'mingw-w64-ucrt-x86_64-vulkan-validation-layers',

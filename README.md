@@ -1,13 +1,128 @@
 <p align="center"><img src="docs/media/banner.png" alt="Savage Wind" width="640"></p>
 
 <p align="center">
-  <a href="https://github.com/Revivedx/SavageWindRecomp/releases/latest"><b>Download</b></a> ·
-  <a href="#get-started">Get started</a> ·
+  <a href="#dualsense-fork-start-here"><b>DualSense fork: start here</b></a> ·
+  <a href="https://github.com/Revivedx/SavageWindRecomp/releases/latest">Download the original</a> ·
   <a href="docs/STATUS.md">Status</a> ·
   <a href="docs/FAQ.md">FAQ</a> ·
   <a href="https://github.com/Revivedx/SavageWindRecomp/issues">Issues</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
+
+## DualSense fork: start here
+
+This is a fork of **[Savage Wind Recomp](https://github.com/Revivedx/SavageWindRecomp)** by Revivedx and its contributors,
+who made everything described from [the next section](#savage-wind-recomp) on. It adds full support for the PlayStation 5
+DualSense controller:
+
+- **Real haptics over USB:** the game's own HD rumble, left and right, on the controller's haptic actuators.
+- **New vibrations** the game never had: footsteps by type of ground, sword, shield, bow, horse, runes, explosions and more.
+- **Adaptive triggers:** L2 pushes back behind a shield, and R2 pulls like a bow string.
+
+Any other controller works as in the original.
+
+| | |
+|---|---|
+| **Tested** | Mac with Apple Silicon, DualSense by USB |
+| **Not tested** | Windows with the new effects and triggers; Linux; anything over Bluetooth; the DualSense Edge |
+
+### What you need
+
+- **Your own copy of the game** for Nintendo Switch, updated to **1.9.0** and extracted from your own console. It isn't
+  included, and we can't help you find or extract it. The folders it has to have: [Game files](docs/game-files.md).
+- **A DualSense and a USB cable** that carries data, not only power.
+- A computer that runs Savage Wind ([requirements](#get-started)), with about 40 GB free.
+
+This fork has no downloads: you build it. The original's releases don't have any of this.
+
+### Mac (Apple Silicon)
+
+1. Install the Xcode command line tools (`xcode-select --install`) and [Homebrew](https://brew.sh).
+2. In Terminal:
+
+   ```sh
+   brew install sdl3 ffmpeg python@3.12 molten-vk vulkan-loader vulkan-headers shaderc
+   git clone https://github.com/darivnu/SavageWindRecomp.git
+   cd SavageWindRecomp
+   python3.12 -m venv tools/venv
+   tools/venv/bin/pip install lz4 capstone unicorn
+   mkdir extracted
+   ```
+
+3. Copy your game's `exefs` and `romfs` folders into `extracted` (and `aoc1` and `aoc2`, if you have the DLC).
+4. Build it, once:
+
+   ```sh
+   make gen
+   make -j$(sysctl -n hw.ncpu)
+   ```
+
+5. Connect the DualSense by USB and play. This is also how you start it from then on, from the same folder:
+
+   ```sh
+   ./build/savagewind extracted
+   ```
+
+The first start prepares the shaders and takes longer. More in [macOS](docs/macos.md).
+
+### Windows
+
+1. Install [Git](https://git-scm.com/download/win). In PowerShell:
+
+   ```powershell
+   git clone https://github.com/darivnu/SavageWindRecomp.git
+   cd SavageWindRecomp
+   powershell -ExecutionPolicy Bypass -File tools\setup_windows.ps1
+   mkdir extracted
+   ```
+
+2. Copy your game's `exefs` and `romfs` folders into `extracted` (and `aoc1` and `aoc2`, if you have the DLC).
+3. Open **MSYS2 UCRT64** from the Start menu, go to the folder (`cd /c/Users/you/SavageWindRecomp`, for example), then
+   build and play:
+
+   ```sh
+   make gen
+   make -j$(nproc)
+   ./build/savagewind.exe extracted
+   ```
+
+More in [Building on Windows](docs/BUILD-windows.md).
+
+### Haptics and settings
+
+There is nothing to turn on: with a DualSense connected by USB, haptics and triggers are on from the first start. They are
+in the game's **Options > Controls**, and in the Savage Wind menu (F1, or Create and Options together on the controller):
+
+| Option | Default | |
+|---|---|---|
+| Controller rumble | On | Off: no vibration at all |
+| Vibration mode | DualSense haptics | Classic: the controller's motors, as in the original |
+| Haptics strength | 100% | 0 to 200% |
+| Haptics frequency | 160 Hz | 120 Hz feels stronger |
+| Extra haptic effects | On | Off: only the game's own vibration |
+| Step strength | 100% | Footsteps and hooves |
+| Adaptive triggers | On | |
+
+Finer tuning is in `savagewind.ini`, in the folder you cloned. Edit it with the game closed. The technical documents are
+in [docs/dualsense](docs/dualsense/README.md), in Spanish.
+
+### If something is wrong
+
+- **It doesn't vibrate, or only a little.** Press F1 and look at Controls > Vibration mode: it says what is in use now, and
+  why. If it isn't "DualSense haptics", try another USB cable or port, and close Steam and other programs that take over
+  the controller. If it is, start the game once with `SAVAGEWIND_HAPTICS_TEST=1` before the command: you should feel a
+  pulse on the left and then one on the right.
+- **On Windows it doesn't vibrate, or only a little.** The haptics are sound for Windows, with its own volume. In Settings >
+  System > Sound, choose "Speakers (DualSense Wireless Controller)" and set it to 100. Then choose your own speakers again
+  as the output.
+- **You used an earlier build of this fork.** Its `savagewind.ini` says `haptics_low_gain = 1`, and vibrates weakly.
+  Change it to `16` with the game closed.
+- **Bluetooth.** Haptics need the USB cable. Without it, the controller vibrates with its motors, as in the original.
+- **Another version of the game.** Only 1.9.0 works. `tools/venv/bin/python tools/sw_probe.py` (on Windows,
+  `tools/venv/Scripts/python.exe tools/sw_probe.py`) tells you which one you have.
+- **Anything else:** the original's [FAQ](docs/FAQ.md). Please don't report this fork's problems to the original project.
+
+## Savage Wind Recomp
 
 **Savage Wind Recomp** is a work-in-progress static recompilation of *The Legend of Zelda: Breath of the Wild*
 (Nintendo Switch, version 1.9.0) into a native application for Windows, Linux and macOS on Apple Silicon, built from
