@@ -10,3 +10,4 @@ La rama `dualsense` es la de trabajo. `test` y `main` reflejan el repositorio or
 ## Documentos
 
 - [Acciones con vibración](acciones-vibracion.md): tabla de qué hace vibrar el mando en el juego, de dónde sale cada vibración y el diseño previsto para hápticos y gatillos.
+- [Efectos hápticos propios](efectos.md): la API para añadir vibraciones que el juego no tiene, la tabla y los ajustes.

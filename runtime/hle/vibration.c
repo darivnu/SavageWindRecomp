@@ -9,6 +9,7 @@
 #include "../hle.h"
 #include "../vibration.h"
 #include "../settings.h"
+#include "../dualsense/ds_effects.h"
 #include "../dualsense/ds_haptics_out.h"
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -158,6 +159,7 @@ void vibration_update(SDL_Gamepad *pad, bool focused) {
     if (!pad) {
         pthread_mutex_lock(&lock);
         haptics_live = false;
+        ds_effects_set_live(false);
         pthread_mutex_unlock(&lock);
         return;
     }
@@ -167,6 +169,8 @@ void vibration_update(SDL_Gamepad *pad, bool focused) {
     uint16_t low = on && !haptics ? (uint16_t)lroundf(fmaxf(values[0].low_amplitude, values[1].low_amplitude) * scale * 65535) : 0;
     uint16_t high = on && !haptics ? (uint16_t)lroundf(fmaxf(values[0].high_amplitude, values[1].high_amplitude) * scale * 65535) : 0;
     haptics_live = haptics && on;
+    ds_effects_set_live(haptics_live && g_settings.haptics_effects);
+    ds_effects_set_gain(scale * (float)g_settings.haptics_strength / 100.0f, (float)g_settings.haptics_steps / 100.0f);
     if (haptics) {  // (refreshed on every call, so they last as long as the event loop runs: the lease, as for the motors)
         ds_haptics_out_set_gain(VIBRATION_HAPTICS_GAIN * scale * (float)g_settings.haptics_strength / 100.0f);
         for (int i = 0; i < 2; i++) ds_haptics_out_feed(i, haptics_live ? &values[i] : &rest);
