@@ -26,12 +26,14 @@ static float guest_float(uint64_t at) {
     return v.f;
 }
 
-// How hard a fall that hurts lands, 0.6..1: the game's own scale for it, 0 at a drop of 20 m and 1 at 50. Link's highest
-// point is at +0x20d0 and his height at +0x1774 (1.9.0's PlayerLandDamage).
+// How hard a fall that hurts lands, 0.6..1: the game's own scale for it, 0 at a drop of 20 m and 1 at 50. Link's height is
+// at +0x1774 and his highest point at +0x860 (1.9.0). The game keeps that one at +0x20d0 too, but brings it down to the
+// ground before this action starts.
 static float fall_force(uint64_t action) {
     uint64_t link = LD64(action + 8);
-    if (link < GUEST_LO || link >= GUEST_HI - 0x20d4) return 1;
-    float x = (guest_float(link + 0x20d0) - guest_float(link + 0x1774) - 20) / 30;
+    if (link < GUEST_LO || link >= GUEST_HI - 0x1778) return 1;
+    float drop = guest_float(link + 0x860) - guest_float(link + 0x1774), x = (drop - 20) / 30;
+    if (ENV("SAVAGEWIND_HAPTICS_EVENTS")) LOG("[haptics] fall of %.1f m\n", drop);
     return isfinite(x) ? .6f + .4f * fminf(fmaxf(x, 0), 1) : 1;
 }
 

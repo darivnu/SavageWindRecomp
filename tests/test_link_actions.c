@@ -6,6 +6,10 @@
 #include <string.h>
 
 #include "../runtime/hle.h"
+#undef GUEST_LO
+#undef GUEST_HI
+#define GUEST_LO 0x1000ull  // (the test's own memory stands for the game's)
+#define GUEST_HI (~0ull)
 
 static char last[256];
 static int logs;
@@ -56,9 +60,22 @@ int main(void) {
     rt_link_action(k_actions[LINK_ACTION_PlayerGuardBreak].crc, 0);
     assert(played == DS_EFFECT_GUARD_BREAK && at_side < 0);
     // A fall whose actor is no guest object still plays, at full force, without reading it.
-    static uint64_t action[2] = {0, 0x1000};
+    static uint64_t action[2] = {0, 0x10};
     rt_link_action(k_actions[LINK_ACTION_PlayerLandDamage].crc, (uint64_t)(uintptr_t)action);
     assert(played == DS_EFFECT_FALL_DAMAGE && force == 1);
+    // A higher fall lands harder. As the action starts, the game has already brought its second copy of the highest
+    // point (+0x20d0) down to the ground: only the first one (+0x860) still tells the drop.
+    static uint8_t link[0x20d8];
+    action[1] = (uint64_t)(uintptr_t)link;
+    static const struct { float drop, force; } falls[] = {{10, .6f}, {20, .6f}, {35, .8f}, {50, 1}, {200, 1}};
+    for (size_t i = 0; i < sizeof falls / sizeof *falls; i++) {
+        float ground = 260, top = ground + falls[i].drop;
+        memcpy(link + 0x860, &top, 4);
+        memcpy(link + 0x20d0, &ground, 4);
+        memcpy(link + 0x1774, &ground, 4);
+        rt_link_action(k_actions[LINK_ACTION_PlayerLandDamage].crc, (uint64_t)(uintptr_t)action);
+        assert(fabsf(force - falls[i].force) < .001f);
+    }
     puts("link_actions: names, unknown actions, log and combat effects checks passed");
     return 0;
 }
