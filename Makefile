@@ -89,6 +89,7 @@ RT_SRC   += runtime/dualsense/ds_effects.c runtime/dualsense/ds_wear.c runtime/d
 RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects of Link's actions)
 RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, landings and hits)
+RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
             $(wildcard runtime/dualsense/*.h) \
             $(wildcard runtime/nvn/maxwell/*.h) $(wildcard runtime/nvn/vulkan/*.h) \
@@ -1203,9 +1204,10 @@ test-vib-capture: $(B)/test_vib_capture
 # Link's actions as the game code reports them (runtime/dualsense/link_actions.c) and how the generator finds them, on
 # made-up code; no game files
 $(B)/test_link_actions: tests/test_link_actions.c runtime/dualsense/link_actions.c runtime/dualsense/link_actions.h \
-                        runtime/dualsense/link_actions_table.h
+                        runtime/dualsense/link_actions_table.h \
+                        runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h
 	@mkdir -p $(B)
-	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_link_actions.c -lpthread
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_link_actions.c -lpthread -lm
 test-link-actions: $(B)/test_link_actions
 	$(B)/test_link_actions
 	python3 tools/test_link_actions.py
@@ -1217,6 +1219,14 @@ $(B)/test_haptic_contacts: tests/test_haptic_contacts.c runtime/dualsense/haptic
 test-haptic-contacts: $(B)/test_haptic_contacts
 	$(B)/test_haptic_contacts
 .PHONY: test-haptic-contacts
+
+# The haptic effects of Link's movement (runtime/dualsense/effects_movement.c); no game files
+$(B)/test_effects_movement: tests/test_effects_movement.c runtime/dualsense/effects_movement.c $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_movement.c -lm
+test-effects-movement: $(B)/test_effects_movement
+	$(B)/test_effects_movement
+.PHONY: test-effects-movement
 
 $(B)/test_movie_stop: tests/test_movie_stop.c runtime/hle/movie.c runtime/mods.c runtime/mods.h runtime/hle.h runtime/kernel.h runtime/settings.h
 	@mkdir -p $(B)

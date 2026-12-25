@@ -26,7 +26,10 @@ void ds_gear_worn(DsGear gear, int32_t oldv, int32_t newv) {
     case DS_GEAR_SWORD: ds_effect_play(broke ? DS_EFFECT_WEAPON_BREAK : DS_EFFECT_HIT_SWORD, 1, 0); break;
     case DS_GEAR_LSWORD: ds_effect_play(broke ? DS_EFFECT_WEAPON_BREAK : DS_EFFECT_HIT_LSWORD, 1, 0); break;
     case DS_GEAR_SPEAR: ds_effect_play(broke ? DS_EFFECT_WEAPON_BREAK : DS_EFFECT_HIT_SPEAR, 1, 0); break;
-    case DS_GEAR_BOW: case DS_GEAR_SHIELD: case DS_GEAR_OTHER: break;
+    case DS_GEAR_SHIELD:  // (on the left arm; a blow it takes plays with Link's action, link_actions.c)
+        if (broke) ds_effect_play(DS_EFFECT_SHIELD_BREAK, 1, -.7f);
+        break;
+    case DS_GEAR_BOW: case DS_GEAR_OTHER: break;
     }
 }
 

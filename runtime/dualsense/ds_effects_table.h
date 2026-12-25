@@ -20,8 +20,28 @@ X(SWING_SPEAR,   HIT,  120, 160, 0.40f, 0.20f, 30,  10,  45, 80)
 X(WEAPON_BREAK,  HIT,  130,  45, 0.60f, 1.00f,  1,  40, 180, 500)
 
 // Combat taken, shield, bow, explosions
+X(DAMAGE_LIGHT,  HIT,  110,  80, 0.10f, 0.45f,  1,  20,  60, 120)
+X(DAMAGE_MEDIUM, HIT,   90,  60, 0.15f, 0.70f,  1,  35, 110, 120)
+X(DAMAGE_HEAVY,  HIT,   75,  45, 0.20f, 1.00f,  1,  60, 200, 120)
+X(SHOCKED,       HIT,  120, 120, 0.60f, 0.70f,  1, 350, 150, 500)
+X(FROZEN,        HIT,  120,  60, 0.40f, 0.60f,  5, 120, 200, 500)
+X(ICE_BREAK,     HIT,  120,  70, 0.70f, 0.75f,  1,  30,  90, 300)
+X(GUARD_HIT,     HIT,  100,  65, 0.35f, 0.60f,  1,  20,  60, 120)
+X(GUARD_BREAK,   HIT,   80,  50, 0.30f, 0.85f,  1,  50, 150, 300)
+X(SHIELD_BREAK,  HIT,  120,  50, 0.55f, 1.00f,  1,  40, 160, 300)
+X(FALL_DAMAGE,   HIT,   70,  42, 0.15f, 1.00f,  1,  50, 180, 300)
 
-// Movement: steps, horse, paraglider, climbing, swimming
+// Movement: steps, horse, paraglider, climbing, swimming (which one follows what: effects_movement.c)
+// The steps sound all the time: soft, and told apart by their texture more than by their strength.
+X(STEP_SOIL,     STEP,  75,  55, 0.25f, 0.26f,  2,  12,  30, 40)
+X(STEP_GRASS,    STEP,  90,  70, 0.60f, 0.18f,  3,  15,  30, 40)
+X(STEP_SAND,     STEP,  60,  50, 0.80f, 0.24f,  6,  30,  45, 40)  // sand and snow
+X(STEP_STONE,    STEP, 115,  90, 0.05f, 0.24f,  1,   8,  18, 40)  // also ice, glass and bone
+X(STEP_WOOD,     STEP,  85,  60, 0.05f, 0.30f,  1,  14,  40, 40)
+X(STEP_METAL,    STEP, 160, 140, 0.00f, 0.24f,  1,   8,  60, 40)
+X(STEP_WATER,    STEP,  65,  95, 0.70f, 0.26f,  4,  30,  60, 40)  // also bogs
+X(CLIMB,         STEP,  70,  55, 0.40f, 0.22f,  2,  14,  35, 40)
+X(LAND,          HIT,   70,  45, 0.20f, 0.75f,  1,  30,  90, 150)
 
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
 X(TEST_STEP,     STEP, 100, 100, 0, 0.50f,  2,  40,  40,  0)

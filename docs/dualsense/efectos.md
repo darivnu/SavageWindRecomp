@@ -28,6 +28,19 @@ dejar de cumplirse, lo que esté sonando se apaga en 5 ms.
 frecuencia inicial y final, ruido, amplitud, ataque, cuerpo, caída y separación mínima entre repeticiones. Los actuadores
 responden más entre 40 y 120 Hz.
 
+## Movimiento de Link
+
+`runtime/dualsense/effects_movement.c` decide qué suena con cada contacto de Link (`haptic_contacts.h`):
+
+| Evento | Efecto | Intensidad | Lado |
+|---|---|---|---|
+| Paso | `STEP_…` según el suelo: tierra, hierba, arena o nieve, piedra, madera, metal, agua | sube con la velocidad: ~0,36 andando, ~0,8 corriendo | el del pie |
+| Aterrizar | `LAND`, más la textura del suelo | según la fuerza de la caída | los dos |
+| Trepar | `CLIMB` | según el agarre | el de la mano o el pie |
+| Escalera | `STEP_…` | 0,7 | el de la mano o el pie |
+
+`SAVAGEWIND_LOG_CONTACTS=1` apunta todos los contactos, también los de los demás personajes.
+
 ## Ajustes (solo en `savagewind.ini`)
 
 | Clave | Por defecto | Qué es |

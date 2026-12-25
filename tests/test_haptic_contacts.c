@@ -1,4 +1,4 @@
-// rt_haptic_contact (runtime/dualsense/haptic_contacts.c) on made-up events: the fields, who causes them, bad pointers and
+// rt_haptic_contact (runtime/dualsense/haptic_contacts.c) on made-up events: the fields, whose they are, bad pointers and
 // the log. make test-haptic-contacts
 #include <assert.h>
 #include <stdarg.h>
@@ -25,6 +25,8 @@ static void test_log(const char *fmt, ...) {
 #define GUEST_HI UINT64_MAX
 #include "../runtime/dualsense/haptic_contacts.c"
 uint64_t plat_now_ns(void) { return 1500000000ull; }
+static int moves;
+void effects_movement_contact(const HapticContact *k) { assert(k->is_link); moves++; }
 
 static _Alignas(8) unsigned char event[EV_SIZE], before[EV_SIZE], actor[ACTOR_NAME + 8];
 static uint64_t at(const void *p) { return (uint64_t)(uintptr_t)p; }
@@ -33,7 +35,7 @@ static void put32(unsigned off, uint32_t v) { put(off, &v, 4); }
 static void name(const char *s) {
     uint64_t p = at(s), a = at(actor);
     memcpy(actor + ACTOR_NAME, &p, 8);
-    put(EV_CAUSER, &a, 8);
+    put(EV_ACTOR, &a, 8);
 }
 
 int main(void) {
@@ -55,28 +57,31 @@ int main(void) {
     HapticContact k;
     name(link);
     memcpy(before, event, sizeof event);
-    assert(read_contact(at(event), &k) && k.by_link && k.type == 15 && k.limb == CONTACT_FOOT_R);
+    assert(read_contact(at(event), &k) && k.is_link && k.type == 15 && k.limb == CONTACT_FOOT_R);
     assert(k.material_a == MATERIAL_CHAR_CONTROL && k.material_b == MATERIAL_WOOD);
     assert(fabsf(k.speed - .2f) < 1e-5f && k.land_power == 4);
     rt_haptic_contact(at(event));
     assert(logs == 1 && !strcmp(last, "[contact] 1.500 type 15 limb 0xf kind 0 flags 0x6 material 18 / 7 speed 0.200 land 4.00 climb 0"
-                                      " by GameROMPlayer\n"));
+                                      " actor GameROMPlayer (a -, b -)\n"));
     assert(!memcmp(before, event, sizeof event));  // (the game's event is only read)
+    assert(moves == 1);
 
     name(npc);
-    assert(read_contact(at(event), &k) && !k.by_link && !strcmp(k.causer, npc));
+    assert(read_contact(at(event), &k) && !k.is_link && !strcmp(k.actor, npc));
+    rt_haptic_contact(at(event));
+    assert(logs == 2 && moves == 1);  // (another one's contact plays none of Link's effects)
     name(other);  // (the whole name, not its start)
-    assert(read_contact(at(event), &k) && !k.by_link);
+    assert(read_contact(at(event), &k) && !k.is_link);
     memset(bad, 'x', sizeof bad);  // (no end within a name's length)
     name(bad);
-    assert(read_contact(at(event), &k) && !k.by_link && !k.causer[0]);
+    assert(read_contact(at(event), &k) && !k.is_link && !k.actor[0]);
     strcpy(bad, "ab\x01");
-    assert(read_contact(at(event), &k) && !k.causer[0]);
+    assert(read_contact(at(event), &k) && !k.actor[0]);
     uint64_t none = 0, low = 8;
-    put(EV_CAUSER, &none, 8);
-    assert(read_contact(at(event), &k) && !k.by_link && !k.causer[0]);
-    put(EV_CAUSER, &low, 8);
-    assert(read_contact(at(event), &k) && !k.by_link);
+    put(EV_ACTOR, &none, 8);
+    assert(read_contact(at(event), &k) && !k.is_link && !k.actor[0]);
+    put(EV_ACTOR, &low, 8);
+    assert(read_contact(at(event), &k) && !k.is_link);
     put32(EV_TYPE, CONTACT_NORMAL_HIT);  // (the hit the game itself drops: all three conditions)
     put32(EV_KIND, 5);
     assert(read_contact(at(event), &k) && k.flags == 6);
@@ -88,7 +93,7 @@ int main(void) {
     assert(read_contact(at(event), &k));
     assert(!read_contact(0, &k) && !read_contact(UINT64_MAX - 8, &k));
     rt_haptic_contact(0);
-    assert(logs == 1);
-    puts("haptic_contacts: fields, causer, bad pointers and log checks passed");
+    assert(logs == 2);
+    puts("haptic_contacts: fields, actor, bad pointers and log checks passed");
     return 0;
 }
