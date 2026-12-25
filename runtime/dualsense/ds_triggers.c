@@ -1,0 +1,119 @@
+// Adaptive triggers (ds_triggers.h).
+#include "ds_triggers.h"
+
+#include <SDL3/SDL.h>
+#include <stdatomic.h>
+#include <string.h>
+
+#include "../hle.h"
+#include "../settings.h"
+#include "ds_haptics_out.h"
+
+extern bool framepace_paused(void);     // runtime/hle/framepace.c: reads the game's memory, so on its threads only
+extern bool menu_input_captured(void);  // runtime/ui/menu.mm
+
+enum { RESIST = 1, VIBRATE = 2 };
+enum { SEND_GAP_MS = 30 };  // (SDL writes at most one report every 10 ms, the rumble's included)
+
+static int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+static DsTriggerEffect pack(int mode, int zone, int strength, int hz) {
+    if (strength <= 0) return DS_TRIGGER_OFF;
+    return (DsTriggerEffect)(mode | clamp(zone, 0, 9) << 4 | clamp(strength, 1, DS_TRIGGER_MAX_STRENGTH) << 8 | hz << 16);
+}
+DsTriggerEffect ds_trigger_resist(int zone, int strength) { return pack(RESIST, zone, strength, 0); }
+DsTriggerEffect ds_trigger_vibrate(int zone, int strength, int hz) { return pack(VIBRATE, zone, strength, clamp(hz, 1, 255)); }
+
+// The firmware's zone modes: 0x05 off, 0x21 resistance, 0x26 vibration. A bit per zone, then three per zone of force.
+void ds_trigger_encode(DsTriggerEffect e, uint8_t out[11]) {
+    int mode = e & 15, first = e >> 4 & 15, strength = e >> 8 & 15;
+    uint32_t zones = 0, forces = 0;
+    memset(out, 0, 11);
+    out[0] = mode == RESIST ? 0x21 : mode == VIBRATE ? 0x26 : 0x05;
+    if (out[0] == 0x05) return;
+    for (int z = first; z < 10; z++) zones |= 1u << z, forces |= (uint32_t)(strength - 1) << (3 * z);
+    for (int i = 0; i < 2; i++) out[1 + i] = (uint8_t)(zones >> (8 * i));
+    for (int i = 0; i < 4; i++) out[3 + i] = (uint8_t)(forces >> (8 * i));
+    if (mode == VIBRATE) out[9] = (uint8_t)(e >> 16);
+}
+
+static _Atomic uint64_t held[DS_TRIGGER_COUNT];  // the effect, and above it when it runs out (SDL_GetTicks, low 32 bits)
+
+void ds_trigger_hold(DsTrigger t, DsTriggerEffect e) {
+    if ((unsigned)t >= DS_TRIGGER_COUNT) return;
+    if (e && framepace_paused()) e = DS_TRIGGER_OFF;
+    atomic_store(&held[t], (uint64_t)(uint32_t)(SDL_GetTicks() + DS_TRIGGER_HOLD_MS) << 32 | e);
+}
+
+static DsTriggerEffect wanted(int t, uint64_t now) {
+    uint64_t h = atomic_load(&held[t]);
+    return (int32_t)((uint32_t)(h >> 32) - (uint32_t)now) > 0 ? (DsTriggerEffect)h : DS_TRIGGER_OFF;
+}
+
+// ---- The event thread's.
+static SDL_Gamepad *cur, *failed;
+static DsTriggerEffect sent[DS_TRIGGER_COUNT];
+static uint64_t sent_ms;
+static bool known;  // (a game that crashed may have left them stiff: the first report goes out even with nothing to do)
+static bool ended;
+
+static void note(int t, DsTriggerEffect e) {
+    if (!ENV("SAVAGEWIND_HAPTICS_EVENTS")) return;
+    const char *name = t == DS_TRIGGER_L2 ? "L2" : "R2";
+    int mode = e & 15, zone = e >> 4 & 15, strength = e >> 8 & 15;
+    if (mode == RESIST) LOG("[triggers] %s resistance %d from zone %d\n", name, strength, zone);
+    else if (mode == VIBRATE) LOG("[triggers] %s vibration %d at %d Hz from zone %d\n", name, strength, (int)(e >> 16), zone);
+    else LOG("[triggers] %s loose\n", name);
+}
+
+// The body of the DualSense's output report, as SDL_SendGamepadEffect takes it (SDL's DS5EffectsState_t). Only what the
+// first byte names is applied: 0x04 the right trigger, 0x08 the left one.
+static bool send(SDL_Gamepad *pad, const DsTriggerEffect want[DS_TRIGGER_COUNT]) {
+    uint8_t report[47] = {0x04 | 0x08};
+    ds_trigger_encode(want[DS_TRIGGER_R2], report + 10);
+    ds_trigger_encode(want[DS_TRIGGER_L2], report + 21);
+    if (!SDL_SendGamepadEffect(pad, report, sizeof report)) {
+        LOG("[triggers] adaptive triggers unavailable: %s\n", SDL_GetError());
+        failed = pad;
+        return false;
+    }
+    known = true;
+    for (int t = 0; t < DS_TRIGGER_COUNT; t++) {
+        if (want[t] != sent[t]) note(t, want[t]);
+        sent[t] = want[t];
+    }
+    return true;
+}
+
+void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors) {
+    if (pad != cur) {  // (the last one was let go of first: pad_use)
+        cur = pad;
+        memset(sent, 0, sizeof sent);
+        sent_ms = 0;
+        known = false;
+    }
+    if (!pad || pad == failed || ended) return;
+    live = live && g_settings.adaptive_triggers && !menu_input_captured();
+    uint64_t now = SDL_GetTicks();
+    DsTriggerEffect want[DS_TRIGGER_COUNT];
+    bool changed = live && !known, loosen = false;
+    for (int t = 0; t < DS_TRIGGER_COUNT; t++) {
+        want[t] = live ? wanted(t, now) : DS_TRIGGER_OFF;
+        changed |= want[t] != sent[t];
+        loosen |= sent[t] && !want[t];
+    }
+    if (!changed || motors || (!loosen && now - sent_ms < SEND_GAP_MS) || !ds_haptics_is_dualsense(pad)) return;
+    sent_ms = now;
+    send(pad, want);
+}
+
+void ds_triggers_pad_closed(SDL_Gamepad *pad) {
+    if (pad && pad == failed) failed = NULL;
+    if (pad && pad == cur) cur = NULL;
+}
+
+void ds_triggers_shutdown(void) {
+    static const DsTriggerEffect loose[DS_TRIGGER_COUNT];
+    if (cur && !ended && (sent[DS_TRIGGER_L2] || sent[DS_TRIGGER_R2]) && send(cur, loose))
+        SDL_Delay(40);  // (SDL's own thread writes it, and drops what is left when the process ends)
+    ended = true;
+}

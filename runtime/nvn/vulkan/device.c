@@ -4321,6 +4321,7 @@ static void vk_close_gate(void) {
 static void quick_exit_handler(void) {
     static int trace = -1;
     if (trace < 0) trace = getenv("SAVAGEWIND_VK_TRACE") != NULL;
+    { extern void ds_triggers_shutdown(void); ds_triggers_shutdown(); }  // (dualsense/ds_triggers.h)
     // (exit) producers that take no GPU lock stop first (vk_close_gate); the NVN queue thread takes the lock per op, so it can't be waited on under it.
     vk_close_gate();
     if (trace) LOG("[vk] exit: waiting for the GPU\n");
