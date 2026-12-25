@@ -95,6 +95,14 @@ La carga a caballo va por otro código del juego y no suena.
 - Mipha: `GRACE` al revivir, un pulso que crece despacio, con un enganche. Un hada no lo hace sonar.
 - La Protección de Daruk va con la parada perfecta (`effects_moves.c`).
 
+## Cofres y objetos
+
+`runtime/dualsense/effects_items.c`, muy suave:
+
+- `CHEST_OPEN`: un cofre que se abre a menos de 6 m de Link, con un enganche.
+- `PICKUP`: cada objeto que entra en la bolsa, venga de donde venga (recogido, de un cofre, comprado o regalado). Varios
+  a la vez son un solo toque.
+
 ## Explosiones
 
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
