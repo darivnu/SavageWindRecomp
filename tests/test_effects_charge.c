@@ -51,6 +51,28 @@ int main(void) {
     action[0xb0 / 8] = 0, charge(1, 1);
     rt_spin_charge(0, 0, 0);
     assert(holds == 0);
+    // Two-handed: a low hum until he spins, then up with the speed.
+    static uint64_t link[0x1848 / 8 + 1];
+    static float first = 5, last = 15, add = .1f;
+    float frames = 0;
+    action[1] = (uint64_t)(uintptr_t)link, action[0x48 / 8] = (uint64_t)(uintptr_t)&first;
+    action[0x50 / 8] = (uint64_t)(uintptr_t)&last, action[0x58 / 8] = (uint64_t)(uintptr_t)&add;
+    rt_spin_heavy((uint64_t)(uintptr_t)action);
+    assert(holds == 1 && level_now == .3f);
+    ((uint8_t *)link)[0x17f0] = 1;
+    for (int i = 1; i < 100; i++) {
+        frames = (float)i, last_level = level_now, memcpy((uint8_t *)link + 0x1844, &frames, 4);
+        rt_spin_heavy((uint64_t)(uintptr_t)action);
+        assert(holds == i + 1 && effect == DS_EFFECT_SPIN_CHARGE && level_now > last_level);
+    }
+    frames = 1e6f, memcpy((uint8_t *)link + 0x1844, &frames, 4);
+    rt_spin_heavy((uint64_t)(uintptr_t)action);
+    assert(holds == 101 && level_now == full);
+    last = first, frames = 0, memcpy((uint8_t *)link + 0x1844, &frames, 4);  // (0 / 0)
+    rt_spin_heavy((uint64_t)(uintptr_t)action), rt_spin_heavy(0);
+    action[1] = 0, rt_spin_heavy((uint64_t)(uintptr_t)action);
+    assert(holds == 101);
+    holds = 0;
     float lo = 9, hi = 0;
     for (int i = 0; i < 200; i++, now_ns += 16666667) {
         rt_magnesis_hold();
@@ -58,6 +80,6 @@ int main(void) {
         lo = fminf(lo, level_now), hi = fmaxf(hi, level_now);
     }
     assert(holds == 200 && lo < .65f && hi > .95f);
-    puts("effects_charge: charge, full charge, bad values and Magnesis checks passed");
+    puts("effects_charge: charge, full charge, two-handed spin, bad values and Magnesis checks passed");
     return 0;
 }

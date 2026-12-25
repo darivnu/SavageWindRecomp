@@ -1938,6 +1938,13 @@ def _spin_charge(gen, a):
             f'  /* {a:#x}: ldp x10, x9, [x19, #0xb0] (Link charges a spin attack) */')
 
 
+# The update of PlayerCutTurnLSword (1.9.0 0x7000c6d5f0, x0 the action): the spin of a two-handed weapon.
+def _spin_heavy(gen, a):
+    assert _word(gen, a) == _sub_sp(0xa0), hex(_word(gen, a))
+    return ('{ extern void rt_spin_heavy(uint64_t); rt_spin_heavy(c->x[0]); c->sp -= 0xa0; }'
+            f'  /* {a:#x}: sub sp, sp, #0xa0 (Link spins a two-handed weapon) */')
+
+
 def _magnesis_hold(gen, a):
     assert _word(gen, a) == 0xf9400660, hex(_word(gen, a))  # ldr x0, [x19, #8]
     return ('{ extern void rt_magnesis_hold(void); rt_magnesis_hold(); c->x[0] = LD64(c->x[19] + 8); }'
@@ -2573,6 +2580,7 @@ PATCHES = {
     'explosion_arrow': _explosion,
     'bow_draw': _bow_draw,
     'spin_charge': _spin_charge,
+    'spin_heavy': _spin_heavy,
     'magnesis_hold': _magnesis_hold,
     'bow_shoot': _bow_shoot,
     'guard_just_enter': _guard_just_begin,

@@ -233,6 +233,7 @@ def main():
                                   ('bow_shoot', 0xaa0003f3, 'rt_bow_shoot()', 'c->x[19] = c->x[0];'),
                                   ('spin_charge', 0xa94b266a, 'rt_spin_charge(c->x[19], (uint32_t)c->v[0], (uint32_t)c->v[1])',
                                    'c->x[10] = LD64(ea); c->x[9] = LD64(ea + 8);'),
+                                  ('spin_heavy', 0xd10283ff, 'rt_spin_heavy(c->x[0])', 'c->sp -= 0xa0;'),
                                   ('magnesis_hold', 0xf9400660, 'rt_magnesis_hold()', 'c->x[0] = LD64(c->x[19] + 8);')):
         g = SimpleNamespace(base=BASE, nso=SimpleNamespace(image=struct.pack('<I', word)))
         code = patches.PATCHES[name](g, BASE)
@@ -275,7 +276,7 @@ def main():
         from nso import Nso
         version, found = gs.for_module(Nso(main_nso), BASE, allow_unsupported=True)
         if version == '1.9.0':
-            for name in ('haptic_contact', 'link_action_enter', 'glide_tick', 'spin_charge', 'magnesis_hold'):
+            for name in ('haptic_contact', 'link_action_enter', 'glide_tick', 'spin_charge', 'spin_heavy', 'magnesis_hold'):
                 check(name in found, f'{name}: found in the 1.9.0 files')
     print(f'ok: {checks} checks')
 
