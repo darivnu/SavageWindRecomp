@@ -516,10 +516,11 @@ SITES = [
     # link_action_enter below
     Site('bow_draw', 'code', '90000008/9f00001f 91000108/ffc003ff f9400108 b4000008/ff00001f bd00a100 d65f03c0', 0),
     Site('bow_shoot', 'code', 'aa0003f3 71011d1f 54000001/ff00001f 528008e0 94000000/fc000000 f9400268 aa1303e0 b95f8e75', 0),
-    # what Link keeps up (tools/patches.py _spin_charge, _spin_heavy, _magnesis_hold; runtime/dualsense/effects_charge.c): by pattern
-    # only too
+    # what Link keeps up (tools/patches.py _spin_charge, _spin_heavy, _magnesis_hold;
+    # runtime/dualsense/effects_charge.c): by pattern only too
     Site('spin_charge', 'code', 'a94b266a bd400122 1e280842 1f010800 bd400141 1e280821 1e211800 1e380009', 0),
-    Site('spin_heavy', 'code', 'd10283ff fd0033e8 f9003ff7 a906fbfd a90857f6 a9094ff4 9101a3fd aa0003f3 f9400400 5282fe08', 0),
+    Site('spin_heavy', 'code', 'd10283ff fd0033e8 f9003ff7 a906fbfd a90857f6 a9094ff4 9101a3fd aa0003f3 '
+         'f9400400 5282fe08', 0),
     Site('magnesis_hold', 'code', '360000c0 f9400660 52800021 52800102 bd60f400 94000000/fc000000 f9400660', 1),
     # explosions (tools/patches.py _explosion; runtime/dualsense/effects_explosion.c): by pattern only too
     Site('explosion_bomb', 'code', 'aa0003f3 b9451909 321b0129 b9051909 f9400408 f940c914 b4000014/ff00001f 52800261', 0),
