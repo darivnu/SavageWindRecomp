@@ -1,0 +1,80 @@
+// The game's contact events, read for the haptic effects (haptic_contacts.h).
+#include "haptic_contacts.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "../hle.h"
+
+// The event's fields (1.9.0).
+enum {
+    EV_VELOCITY = 0x48,    // three floats
+    EV_LAND_POWER = 0x54,
+    EV_MATERIAL_A = 0x68, EV_MATERIAL_B = 0x80,  // the low 6 bits
+    EV_TYPE = 0x90, EV_LIMB = 0x94, EV_KIND = 0x98,
+    EV_CAUSER = 0xb8,      // an actor, or null
+    EV_CLIMB = 0xc0,
+    EV_SIZE = 0xc8,
+};
+enum { ACTOR_NAME = 0x10 };  // the actor's name, a C string
+static const char k_link[] = "GameROMPlayer";
+
+static bool guest(uint64_t a, uint64_t size) { return a >= GUEST_LO && a < GUEST_HI && size <= GUEST_HI - a; }
+
+static float ldf(uint64_t a) {
+    uint32_t u = LD32(a);
+    float f;
+    memcpy(&f, &u, sizeof f);
+    return f;
+}
+
+static void actor_name(uint64_t actor, char *out, size_t size) {
+    out[0] = 0;
+    if (!guest(actor, ACTOR_NAME + 8)) return;
+    uint64_t s = LD64(actor + ACTOR_NAME);
+    if (!guest(s, size)) return;
+    for (size_t i = 0; i < size; i++) {
+        unsigned ch = LD8(s + i);
+        out[i] = (char)ch;
+        if (!ch) return;
+        if (ch < 32 || ch > 126) break;
+    }
+    out[0] = 0;  // (not a name, or too long to be one)
+}
+
+static bool read_contact(uint64_t e, HapticContact *k) {
+    if (!guest(e, EV_SIZE)) return false;
+    float x = ldf(e + EV_VELOCITY), y = ldf(e + EV_VELOCITY + 4), z = ldf(e + EV_VELOCITY + 8);
+    *k = (HapticContact){
+        .type = LD32(e + EV_TYPE), .limb = LD32(e + EV_LIMB), .kind = LD32(e + EV_KIND),
+        .material_a = LD32(e + EV_MATERIAL_A) & 63, .material_b = LD32(e + EV_MATERIAL_B) & 63,
+        .speed = sqrtf(x * x + y * y + z * z), .land_power = ldf(e + EV_LAND_POWER), .climb = LD32(e + EV_CLIMB),
+    };
+    actor_name(LD64(e + EV_CAUSER), k->causer, sizeof k->causer);
+    k->by_link = !strcmp(k->causer, k_link);
+    return true;
+}
+
+// Which effect follows which contact. They run before the game's own handling: read guest memory only, never write or
+// call it. One block per zone.
+
+// What Link does: his steps, landings, hits.
+static void link_contact(const HapticContact *k) {
+    (void)k;  // (each zone adds its cases with its effects)
+}
+
+// What everyone else does: other people's and enemies' steps come here too, so an effect needs more than the type.
+static void other_contact(const HapticContact *k) {
+    (void)k;
+}
+
+void rt_haptic_contact(uint64_t event) {
+    HapticContact k;
+    if (!read_contact(event, &k)) return;
+    if (ENV("SAVAGEWIND_LOG_CONTACTS"))
+        LOG("[contact] %.3f type %u limb %#x kind %u material %u / %u speed %.3f land %.2f climb %u by %s\n",
+            (double)plat_now_ns() / 1e9, k.type, k.limb, k.kind, k.material_a, k.material_b, k.speed, k.land_power,
+            k.climb, k.causer[0] ? k.causer : "-");
+    if (k.by_link) link_contact(&k);
+    else other_contact(&k);
+}
