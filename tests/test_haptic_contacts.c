@@ -25,6 +25,8 @@ static void test_log(const char *fmt, ...) {
 #define GUEST_HI UINT64_MAX
 #include "../runtime/dualsense/haptic_contacts.c"
 uint64_t plat_now_ns(void) { return 1500000000ull; }
+static int moves;
+void effects_movement_contact(const HapticContact *k) { assert(k->by_link); moves++; }
 
 static _Alignas(8) unsigned char event[EV_SIZE], before[EV_SIZE], actor[ACTOR_NAME + 8];
 static uint64_t at(const void *p) { return (uint64_t)(uintptr_t)p; }
@@ -62,9 +64,12 @@ int main(void) {
     assert(logs == 1 && !strcmp(last, "[contact] 1.500 type 15 limb 0xf kind 0 flags 0x6 material 18 / 7 speed 0.200 land 4.00 climb 0"
                                       " by GameROMPlayer\n"));
     assert(!memcmp(before, event, sizeof event));  // (the game's event is only read)
+    assert(moves == 1);
 
     name(npc);
     assert(read_contact(at(event), &k) && !k.by_link && !strcmp(k.causer, npc));
+    rt_haptic_contact(at(event));
+    assert(logs == 2 && moves == 1);  // (another one's contact plays none of Link's effects)
     name(other);  // (the whole name, not its start)
     assert(read_contact(at(event), &k) && !k.by_link);
     memset(bad, 'x', sizeof bad);  // (no end within a name's length)
@@ -88,7 +93,7 @@ int main(void) {
     assert(read_contact(at(event), &k));
     assert(!read_contact(0, &k) && !read_contact(UINT64_MAX - 8, &k));
     rt_haptic_contact(0);
-    assert(logs == 1);
+    assert(logs == 2);
     puts("haptic_contacts: fields, causer, bad pointers and log checks passed");
     return 0;
 }

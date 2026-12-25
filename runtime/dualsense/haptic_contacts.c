@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "../hle.h"
+#include "effects_movement.h"
 
 // The event's fields (1.9.0).
 enum {
@@ -64,7 +65,7 @@ static bool read_contact(uint64_t e, HapticContact *k) {
 
 // What Link does: his steps, landings, hits.
 static void link_contact(const HapticContact *k) {
-    (void)k;  // (each zone adds its cases with its effects)
+    effects_movement_contact(k);
 }
 
 // What everyone else does: other people's and enemies' steps come here too, so an effect needs more than the type.
