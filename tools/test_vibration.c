@@ -18,6 +18,8 @@ static uint32_t duration;
 static bool audio_blocked;
 static unsigned rumble_in_haptics;  // nonzero rumbles started while the haptics play: never
 static int rumble_delay_ms;
+static atomic_bool rumble_gate, rumble_held;  // gate: the next HID write waits in SDL_RumbleGamepad, and says so
+static bool sent_waiting;                     // the rumble that waited behind it went out (.5: 32768)
 static void sleep_ms(int ms) {
     struct timespec ts = {.tv_sec = ms / 1000, .tv_nsec = (long)(ms % 1000) * 1000000L};
     nanosleep(&ts, NULL);
@@ -32,6 +34,11 @@ bool SDL_RumbleGamepad(SDL_Gamepad *pad, Uint16 low, Uint16 high, Uint32 ms) {
     assert(pad);
     if ((low || high) && ds_haptics_out_active()) rumble_in_haptics++;
     if (rumble_delay_ms > 0) sleep_ms(rumble_delay_ms);
+    while (atomic_load(&rumble_gate)) {
+        atomic_store(&rumble_held, true);
+        sleep_ms(1);
+    }
+    if (low == 32768) sent_waiting = true;
     motor_low = low; motor_high = high; duration = ms; calls++;
     audio_blocked = low || high;
     return true;
@@ -371,17 +378,18 @@ int main(void) {
     vibration_send(left, &(VibrationValue){.6f, 160, 0, 320});
     update_sync(ds_pad, true);
     assert(audio_blocked);
-    rumble_delay_ms = 40;
+    sent_waiting = false;
+    atomic_store(&rumble_gate, true);
     vibration_send(left, &(VibrationValue){.7f, 160, 0, 320});
     vibration_update(ds_pad, true);
-    sleep_ms(10);  // (the worker has taken it)
+    while (!atomic_load(&rumble_held)) sleep_ms(1);  // (the worker has taken it)
     vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
     vibration_update(ds_pad, true);
-    before = calls;
     g_settings.vibration_mode = VIBRATION_MODE_HAPTICS;
-    now += 10; update_sync(ds_pad, true);
-    assert(ds_haptics_out_active() && !audio_blocked && motor_low == 0 && motor_high == 0 && calls == before + 2);
-    rumble_delay_ms = 0;
+    now += 10; vibration_update(ds_pad, true);
+    atomic_store(&rumble_gate, false);
+    vibration_flush();
+    assert(ds_haptics_out_active() && !audio_blocked && motor_low == 0 && motor_high == 0 && !sent_waiting);
     for (int i = 0; i < 5; i++) {
         now += 60;
         vibration_send(left, &(VibrationValue){.5f + .1f * (float)(i & 1), 160, .3f, 320});
