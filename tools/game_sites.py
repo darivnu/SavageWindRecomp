@@ -519,6 +519,12 @@ SITES = [
     # explosions (tools/patches.py _explosion; runtime/dualsense/effects_explosion.c): by pattern only too
     Site('explosion_bomb', 'code', 'aa0003f3 b9451909 321b0129 b9051909 f9400408 f940c914 b4000014/ff00001f 52800261', 0),
     Site('explosion_arrow', 'code', 'aa0003f4 f9408508 d63f0100 aa1403e0 94000000/fc000000 f9402a88 39400108 34000008/ff00001f', 0),
+    # a Guardian's sight: every frame it aims, and when it fires (tools/patches.py _beam_sight, _beam_fire;
+    # runtime/dualsense/effects_guardian.c): by pattern only too
+    Site('beam_sight', 'code', 'd10303ff 6d0533ed f9004bf7 6d062beb 6d0723e9 a9087bfd a90a57f6 a90b4ff4 910203fd bd408400 '
+         '1e2e1008', 0),
+    Site('beam_fire', 'code', 'd10143ff a9027bfd f9001bf5 a9044ff4 910083fd aa0003f3 9100e000 aa0103f4 94000000/fc000000 '
+         '9100a260 94000000/fc000000', 0),
     # the start of one of Link's actions (tools/patches.py _link_action_enter; runtime/dualsense/link_actions.c). By
     # pattern only: not in KNOWN on purpose, so code that changed is left alone instead of patched at an old address.
     Site('link_action_enter', 'code', 'a9be7bfd f9000bf3 910003fd aa0003f3 3900701f f9400400 f940d008 b4000008/ff00001f', 0),
@@ -947,6 +953,7 @@ OPTIONAL_GROUPS = [
     ('stamina_store',),
     ('just_avoid_time_side_step', 'just_avoid_time_back_jump'),  # (Perfect dodge window: without both, the setting does nothing)
     ('explosion_bomb', 'explosion_arrow'),  # (haptic effects of explosions: without them they do not play)
+    ('beam_sight', 'beam_fire'),  # (haptic effects of a Guardian's beam: without them they do not play)
     ('bow_draw', 'bow_shoot'),  # (haptic effects of Link's bow: without them they do not play)
     ('link_action_enter',),  # (haptic effects of Link's actions: without it those effects do not play)
     ('guard_just_enter', 'guard_just_calc', 'guard_just_window'),  # (Perfect guard window: without all three, the setting does nothing)

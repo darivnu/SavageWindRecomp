@@ -93,6 +93,7 @@ RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, la
 RT_SRC   += runtime/dualsense/effects_bow.c  # (the haptic effects of Link's bow)
 RT_SRC   += runtime/dualsense/hit_side.c  # (the side a blow or an explosion comes from)
 RT_SRC   += runtime/dualsense/effects_explosion.c  # (the haptic effects of explosions)
+RT_SRC   += runtime/dualsense/effects_guardian.c  # (the haptic effects of a Guardian's beam)
 RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
             $(wildcard runtime/dualsense/*.h) \
@@ -1249,6 +1250,14 @@ $(B)/test_effects_explosion: tests/test_effects_explosion.c runtime/dualsense/ef
 test-effects-explosion: $(B)/test_effects_explosion
 	$(B)/test_effects_explosion
 .PHONY: test-effects-explosion
+
+# The haptic effects of a Guardian's beam (runtime/dualsense/effects_guardian.c); no game files
+$(B)/test_effects_guardian: tests/test_effects_guardian.c runtime/dualsense/effects_guardian.c $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_guardian.c -lpthread -lm
+test-effects-guardian: $(B)/test_effects_guardian
+	$(B)/test_effects_guardian
+.PHONY: test-effects-guardian
 
 # The haptic effects of Link's movement (runtime/dualsense/effects_movement.c); no game files
 $(B)/test_effects_movement: tests/test_effects_movement.c runtime/dualsense/effects_movement.c $(wildcard runtime/dualsense/*.h)

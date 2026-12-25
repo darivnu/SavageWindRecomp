@@ -1936,6 +1936,21 @@ def _explosion(gen, a):
             f'  /* {a:#x}: mov x{w & 31}, x0 (something blows up) */')
 
 
+# A Guardian's beam (runtime/dualsense/effects_guardian.c). The actions that aim one share a sight: its update runs every
+# frame (1.9.0 0x7000ba4774; x0 the sight, x1 the point it aims at), and one function makes it flash and go when the beam
+# is fired (0x7000ba4bc8; x0 the sight). The runtime only reads.
+def _beam_sight(gen, a):
+    assert _word(gen, a) == _sub_sp(0xc0), hex(_word(gen, a))
+    return ('{ extern void rt_beam_sight(uint64_t, uint64_t); rt_beam_sight(c->x[0], c->x[1]); c->sp -= 0xc0; }'
+            f'  /* {a:#x}: sub sp, sp, #0xc0 (a Guardian aims) */')
+
+
+def _beam_fire(gen, a):
+    assert _word(gen, a) == _sub_sp(0x50), hex(_word(gen, a))
+    return ('{ extern void rt_beam_fire(uint64_t); rt_beam_fire(c->x[0]); c->sp -= 0x50; }'
+            f'  /* {a:#x}: sub sp, sp, #0x50 (a Guardian fires) */')
+
+
 # DualSense haptic contacts (runtime/dualsense/haptic_contacts.c): every contact event of the game (a step, a landing,
 # a weapon's hit) goes through one function (1.9.0 0x70011f1ab4; x1 the event), which plays its sound and particles.
 # The runtime reads the event there; nothing of the game changes.
@@ -2553,6 +2568,8 @@ PATCHES = {
     'link_action_enter': _link_action_enter,
     'explosion_bomb': _explosion,
     'explosion_arrow': _explosion,
+    'beam_sight': _beam_sight,
+    'beam_fire': _beam_fire,
     'bow_draw': _bow_draw,
     'bow_shoot': _bow_shoot,
     'guard_just_enter': _guard_just_begin,
