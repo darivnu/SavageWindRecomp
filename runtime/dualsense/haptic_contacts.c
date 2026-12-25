@@ -13,7 +13,7 @@ enum {
     EV_LAND_POWER = 0x54,
     EV_MATERIAL_A = 0x68, EV_MATERIAL_B = 0x80,  // the low 6 bits
     EV_TYPE = 0x90, EV_LIMB = 0x94, EV_KIND = 0x98,
-    EV_ACTOR_A = 0xa8, EV_ACTOR_B = 0xb0,  // other actors, or null: what they are in a hit is not known yet
+    EV_ACTOR_A = 0xa8, EV_ACTOR_B = 0xb0,  // other actors: Link in A when he climbs, null in the hits he takes
     EV_ACTOR = 0xb8,       // an actor, or null
     EV_CLIMB = 0xc0, EV_FLAGS = 0xc4,  // (a byte)
     EV_SIZE = 0xc8,
