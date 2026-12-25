@@ -1930,6 +1930,8 @@ def _movement_tick(runtime, frame, what):
 _swim_tick = _movement_tick('rt_swim_tick', 0x40, 'Link swims')
 _surf_tick = _movement_tick('rt_surf_tick', 0xb0, 'Link surfs on his shield')
 _cycle_tick = _movement_tick('rt_cycle_tick', 0xb0, 'Link rides the Master Cycle Zero')
+# PlayerFall (0x7000c75278; runtime/dualsense/effects_fall.c)
+_fall_tick = _movement_tick('rt_fall_tick', 0x50, 'Link falls')
 
 
 # Link's bow (runtime/dualsense/effects_bow.c). His bow's state machine (1.9.0 0x7000ce7400) runs every frame. While he
@@ -2647,6 +2649,7 @@ PATCHES = {
 
     'beam_sight': _beam_sight,
     'beam_fire': _beam_fire,
+    'fall_tick': _fall_tick,
     'bow_draw': _bow_draw,
     'spin_charge': _spin_charge,
     'spin_heavy': _spin_heavy,
