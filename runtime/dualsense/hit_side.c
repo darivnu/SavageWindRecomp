@@ -35,7 +35,7 @@ static bool peek_object(uint64_t at, uint64_t *out) {
     return peek(at, out, sizeof *out) && *out >= GUEST_LO && *out < GUEST_HI && *out % 8 == 0;
 }
 
-static bool finite(const float *v, int n) {
+static bool all_finite(const float *v, int n) {
     for (int i = 0; i < n; i++)
         if (!isfinite(v[i])) return false;
     return true;
@@ -44,7 +44,7 @@ static bool finite(const float *v, int n) {
 // Only from what is a rotation and a translation: anything else is not an actor's matrix.
 bool hit_actor_position(uint64_t actor, float p[3]) {
     float m[12];
-    if (!peek(actor + ACTOR_MATRIX, m, sizeof m) || !finite(m, 12)) return false;
+    if (!peek(actor + ACTOR_MATRIX, m, sizeof m) || !all_finite(m, 12)) return false;
     for (int r = 0; r < 3; r++) {
         float n = m[4 * r] * m[4 * r] + m[4 * r + 1] * m[4 * r + 1] + m[4 * r + 2] * m[4 * r + 2];
         if (fabsf(n - 1) > .05f) return false;
@@ -56,7 +56,7 @@ bool hit_actor_position(uint64_t actor, float p[3]) {
 bool hit_link_position(float p[3]) {
     uint64_t info;
     if (!g_site.player_info || !control_mem_peek(g_site.player_info, &info, sizeof info) || !info) return false;
-    return control_mem_peek(info + PLAYER_POSITION, p, 3 * sizeof *p) && finite(p, 3) && (p[0] != 0 || p[1] != 0 || p[2] != 0);
+    return control_mem_peek(info + PLAYER_POSITION, p, 3 * sizeof *p) && all_finite(p, 3) && (p[0] != 0 || p[1] != 0 || p[2] != 0);
 }
 
 float hit_side_of(const float p[3]) {
