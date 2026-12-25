@@ -12,8 +12,19 @@
 
 // Sword and other weapons
 X(SWORD_HIT,     HIT,   90,  55, 0.15f, 0.90f,  1,  25,  70, 60)
+X(WEAPON_BREAK,  HIT,  130,  45, 0.60f, 1.00f,  1,  40, 180, 500)
 
 // Combat taken, shield, bow, explosions
+X(DAMAGE_LIGHT,  HIT,  110,  80, 0.10f, 0.45f,  1,  20,  60, 120)
+X(DAMAGE_MEDIUM, HIT,   90,  60, 0.15f, 0.70f,  1,  35, 110, 120)
+X(DAMAGE_HEAVY,  HIT,   75,  45, 0.20f, 1.00f,  1,  60, 200, 120)
+X(SHOCKED,       HIT,  120, 120, 0.60f, 0.70f,  1, 350, 150, 500)
+X(FROZEN,        HIT,  120,  60, 0.40f, 0.60f,  5, 120, 200, 500)
+X(ICE_BREAK,     HIT,  120,  70, 0.70f, 0.75f,  1,  30,  90, 300)
+X(GUARD_HIT,     HIT,  100,  65, 0.35f, 0.60f,  1,  20,  60, 120)
+X(GUARD_BREAK,   HIT,   80,  50, 0.30f, 0.85f,  1,  50, 150, 300)
+X(SHIELD_BREAK,  HIT,  120,  50, 0.55f, 1.00f,  1,  40, 160, 300)
+X(FALL_DAMAGE,   HIT,   70,  42, 0.15f, 1.00f,  1,  50, 180, 300)
 
 // Movement: steps, horse, paraglider, climbing, swimming
 

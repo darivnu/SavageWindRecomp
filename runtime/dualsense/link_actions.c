@@ -1,7 +1,10 @@
 // Link's actions as they start (link_actions.h). SAVAGEWIND_LINK_ACTIONS=1 logs each one.
 #include "link_actions.h"
 
+#include <math.h>
+
 #include "../hle.h"
+#include "ds_effects.h"
 
 static const struct { uint32_t crc; const char *name; } k_actions[LINK_ACTION_COUNT] = {
 #define X(name, crc) {crc, #name},
@@ -17,9 +20,39 @@ static LinkAction find(uint32_t crc) {
     return (LinkAction)i;
 }
 
+static float guest_float(uint64_t at) {
+    union { uint32_t u; float f; } v = {.u = LD32(at)};
+    return v.f;
+}
+
+// How hard a fall that hurts lands, 0.6..1: the game's own scale for it, 0 at a drop of 20 m and 1 at 50. Link's highest
+// point is at +0x20d0 and his height at +0x1774 (1.9.0's PlayerLandDamage).
+static float fall_force(uint64_t action) {
+    uint64_t link = LD64(action + 8);
+    if (link < GUEST_LO || link >= GUEST_HI - 0x20d4) return 1;
+    float x = (guest_float(link + 0x20d0) - guest_float(link + 0x1774) - 20) / 30;
+    return isfinite(x) ? .6f + .4f * fminf(fmaxf(x, 0), 1) : 1;
+}
+
 // Which effect follows which action. Runs before the action's own code: read guest memory only, never write or call it.
 static void play_effects(LinkAction a, uint64_t action) {
-    (void)a, (void)action;  // (each zone adds its cases with its effects)
+    switch (a) {
+    // Combat taken. The shield is on the left arm; the side a blow comes from is not known yet: both.
+    case LINK_ACTION_PlayerDamage:
+    case LINK_ACTION_PlayerSquatDamage:
+    case LINK_ACTION_PlayerSwimDamage: ds_effect_play(DS_EFFECT_DAMAGE_LIGHT, 1, 0); break;
+    case LINK_ACTION_PlayerMiddleDamage: ds_effect_play(DS_EFFECT_DAMAGE_MEDIUM, 1, 0); break;
+    case LINK_ACTION_PlayerLargeDamage:
+    case LINK_ACTION_PlayerSuperBlow:
+    case LINK_ACTION_PlayerLaunch: ds_effect_play(DS_EFFECT_DAMAGE_HEAVY, 1, 0); break;
+    case LINK_ACTION_PlayerElectric: ds_effect_play(DS_EFFECT_SHOCKED, 1, 0); break;
+    case LINK_ACTION_PlayerIce: ds_effect_play(DS_EFFECT_FROZEN, 1, 0); break;
+    case LINK_ACTION_PlayerIceBreak: ds_effect_play(DS_EFFECT_ICE_BREAK, 1, 0); break;
+    case LINK_ACTION_PlayerGuardSlip: ds_effect_play(DS_EFFECT_GUARD_HIT, 1, -.7f); break;  // (a blow on the shield)
+    case LINK_ACTION_PlayerGuardBreak: ds_effect_play(DS_EFFECT_GUARD_BREAK, 1, -.7f); break;
+    case LINK_ACTION_PlayerLandDamage: ds_effect_play(DS_EFFECT_FALL_DAMAGE, fall_force(action), 0); break;
+    default: break;
+    }
 }
 
 void rt_link_action(uint32_t crc, uint64_t action) {
