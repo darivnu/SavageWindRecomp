@@ -141,9 +141,18 @@ La carga a caballo va por otro código del juego y no suena.
 `SAVAGEWIND_HAPTICS_EVENTS=1` apunta en el log cada llamada, también las que no suenan y por qué:
 
 ```
-[haptics] play HIT_SWORD intensity 1.00 side 0.30 pitch 1.00
-[haptics] play HIT_SWORD intensity 1.00 side 0.30 pitch 1.00: off
+[haptics] 1234.567 play HIT_SWORD intensity 1.00 side 0.30 pitch 1.00
+[haptics] 1234.567 play HIT_SWORD intensity 1.00 side 0.30 pitch 1.00: off
 ```
+
+Para ver cómo ha quedado una sesión entera, con ese log y, si se quiere, la captura de `SAVAGEWIND_VIB_CAPTURE`:
+
+```
+make effects-report && build/effects_report log.txt [vib.csv]
+```
+
+Pasa los efectos por el mezclador de verdad y dice cuánto tiempo vibra el mando, cuánto ocupa cada efecto, qué llega al
+limitador, cuánto destaca cada golpe fuerte y qué suena junto o repetido. Con `-f` y `-t`, solo entre esos segundos.
 
 Así se comprueba un evento sin tener el mando conectado.
 

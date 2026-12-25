@@ -76,15 +76,21 @@ static DsEffect slide_effect(unsigned material) {
     }
 }
 
+#define LANDING_NS 100000000ull  // the two feet of one landing
+
 void effects_movement_contact(const HapticContact *k) {
     switch (k->type) {
     case CONTACT_PLAYER_STEP:
         ds_effect_play(step_effect(k->material_b), step_intensity(k->speed), side_of(k->limb));
         break;
-    case CONTACT_PLAYER_LAND:  // (one contact per foot, close together: the table's gap keeps the first)
+    case CONTACT_PLAYER_LAND: {  // (one contact per foot, close together: the first says what he lands on)
+        static _Atomic uint64_t last_ns;
+        uint64_t now = plat_now_ns(), last = atomic_exchange(&last_ns, now);
+        if (last && now - last < LANDING_NS) break;
         ds_effect_play(DS_EFFECT_LAND, land_intensity(k->land_power), 0);
         ds_effect_play(step_effect(k->material_b), 1, 0);
         break;
+    }
     case CONTACT_PLAYER_CLIMB:
         ds_effect_play(DS_EFFECT_CLIMB, k->climb == 1 ? .6f : k->climb == 3 ? 1 : .8f, side_of(k->limb));
         break;

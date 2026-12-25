@@ -16,7 +16,7 @@ void rt_log_capped(void) {}
 bool framepace_paused(void) { return false; }
 uint64_t plat_now_ns(void) { return 0; }
 
-enum { RATE = 4800, WINDOW = RATE / 50, MAX = 200000 };  // (the actuators play up to 400 Hz: enough, and quick)
+enum { RATE = 8000, WINDOW = RATE / 50, MAX = 200000 };  // (the engine's lowest: quick, and plenty for 300 Hz)
 #define FELT .03f        // RMS of 20 ms from which it counts as vibrating
 #define STRONG .6f       // a one-shot of at least this amplitude has to stand out
 #define TOGETHER_MS 40   // two different effects this close are one moment
@@ -73,6 +73,7 @@ static float *render(double from, double to, int only, bool game, float low_gain
     hd_haptics_default_params(&p);
     p.sample_rate = RATE, p.low_gain = low_gain, p.limit = limit;
     hd_haptics_init(&h, &p);
+    if (h.p.sample_rate != RATE) exit((fputs("the engine plays at another rate\n", stderr), 1));
     hd_haptics_set_mix(&h, ds_effects_mix);
     ds_effects_reset();
     ds_effects_set_live(true);
