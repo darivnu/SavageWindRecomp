@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "../hle.h"
+#include "ds_weapon.h"
 #include "effects_movement.h"
 
 // The event's fields (1.9.0).
@@ -71,6 +72,7 @@ static void link_contact(const HapticContact *k) {
 
 // Contacts about everyone and everything else: their steps, and the hits they take, from Link or not.
 static void other_contact(const HapticContact *k) {
+    ds_weapon_contact(k->type, k->material_b);  // (Link's hits, told apart there)
     effects_movement_other(k);
 }
 
