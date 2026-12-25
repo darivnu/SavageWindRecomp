@@ -71,6 +71,15 @@ Los dos suenan más en el lado derecho, la mano de la cuerda.
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
 `EXPLOSION` suena entera a 4 m o menos de Link, baja con la distancia hasta un mínimo de 0,15 y desaparece a los 50 m.
 
+## Vida baja y resistencia
+
+`runtime/dualsense/effects_heartbeat.c`: `HEARTBEAT`, un latido suave de dos golpes.
+
+- Con el último corazón (4 cuartos o menos): cada 1,8 s, y hasta cada 1,3 s con el último cuarto.
+- Con la resistencia por debajo de 200 (una rueda son 1000): más flojo, cada 0,9 s, hasta que vuelve a pasar de 350.
+- A los 12 s baja al 0,6 y se espacia. Si la vida cambia, empieza de nuevo.
+- Calla en menús, pausa y escenas, y al recuperarse.
+
 ## Ajustes (solo en `savagewind.ini`)
 
 | Clave | Por defecto | Qué es |
