@@ -47,6 +47,8 @@ int main(void) {
     rt_link_action(k_actions[LINK_ACTION_PlayerGuardJust].crc, 0);  // (the gesture: it starts with nothing to parry too)
     rt_link_action(k_actions[LINK_ACTION_PlayerJump].crc, 0);
     assert(played == DS_EFFECT_COUNT);
+    rt_link_action(k_actions[LINK_ACTION_PlayerGuardSlip].crc, 0);
+    assert(played == DS_EFFECT_GUARD_HIT && at_side < 0);
     rt_link_action(k_actions[LINK_ACTION_PlayerGuardBreak].crc, 0);
     assert(played == DS_EFFECT_GUARD_BREAK && at_side < 0);
     // A fall whose actor is no guest object still plays, at full force, without reading it.

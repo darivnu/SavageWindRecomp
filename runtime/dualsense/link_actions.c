@@ -48,6 +48,7 @@ static void play_effects(LinkAction a, uint64_t action) {
     case LINK_ACTION_PlayerElectric: ds_effect_play(DS_EFFECT_SHOCKED, 1, 0); break;
     case LINK_ACTION_PlayerIce: ds_effect_play(DS_EFFECT_FROZEN, 1, 0); break;
     case LINK_ACTION_PlayerIceBreak: ds_effect_play(DS_EFFECT_ICE_BREAK, 1, 0); break;
+    case LINK_ACTION_PlayerGuardSlip: ds_effect_play(DS_EFFECT_GUARD_HIT, 1, -.7f); break;  // (a blow on the shield)
     case LINK_ACTION_PlayerGuardBreak: ds_effect_play(DS_EFFECT_GUARD_BREAK, 1, -.7f); break;
     case LINK_ACTION_PlayerLandDamage: ds_effect_play(DS_EFFECT_FALL_DAMAGE, fall_force(action), 0); break;
     default: break;
