@@ -3,8 +3,10 @@
 
 #include <SDL3/SDL.h>
 #include <ctype.h>
+#include <math.h>
 #include <stdatomic.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "../hle.h"
@@ -110,6 +112,22 @@ void ds_haptics_out_set_gain(float gain) {
     if (atomic_load(&ready)) hd_haptics_set_gain(&haptics, gain);
 }
 
+// SAVAGEWIND_HAPTICS_TEST=1: after the stream opens, a 60 Hz pulse at full scale on each actuator, left then right,
+// written over the game's output and past every gain: whether the output works at all, without playing.
+enum { TEST_WAIT = DS_HAPTICS_RATE / 2, TEST_PULSE = DS_HAPTICS_RATE * 3 / 10, TEST_PERIOD = DS_HAPTICS_RATE / 2,
+       TEST_END = TEST_WAIT + 2 * TEST_PERIOD };
+static int test_pos = TEST_END;  // frames since the stream opened: set before it runs, then the audio thread's
+
+static void test_pulse(float *out, int frames, HdHapticsMap map) {
+    int ch[2] = {map.left, map.right};
+    for (int i = 0; i < frames && test_pos < TEST_END; i++, test_pos++) {
+        int t = test_pos - TEST_WAIT, side = t / TEST_PERIOD, at = t % TEST_PERIOD;
+        if (t < 0 || at >= TEST_PULSE || ch[side] < 0 || ch[side] >= DS_HAPTICS_CHANNELS) continue;
+        double x = (double)at / DS_HAPTICS_RATE, fade = sin(3.141592653589793 * at / TEST_PULSE);  // (no clicks)
+        out[i * DS_HAPTICS_CHANNELS + ch[side]] = (float)(fade * sin(6.283185307179586 * 60 * x));
+    }
+}
+
 // SDL's audio thread: render what the device asks for, in small blocks. Never waits on the game: a side the event
 // loop stopped refreshing fades out here (the expiry gives up while a writer holds the state; 5 ms later it retries).
 static void SDLCALL fill(void *userdata, SDL_AudioStream *st, int additional, int total) {
@@ -121,6 +139,7 @@ static void SDLCALL fill(void *userdata, SDL_AudioStream *st, int additional, in
     while (frames > 0) {
         int n = frames < DS_HAPTICS_BUFFER_FRAMES ? frames : DS_HAPTICS_BUFFER_FRAMES;
         hd_haptics_render(&haptics, block, n, DS_HAPTICS_CHANNELS, map);
+        test_pulse(block, n, map);
         SDL_PutAudioStreamData(st, block, n * DS_HAPTICS_CHANNELS * (int)sizeof(float));
         frames -= n;
     }
@@ -198,6 +217,9 @@ static DsHapticsState try_open(void) {
     stream = st;
     open_device = id;
     ds_haptics_out_silence();
+    const char *test = getenv("SAVAGEWIND_HAPTICS_TEST");
+    test_pos = test && atoi(test) ? 0 : TEST_END;
+    if (!test_pos) LOG("[haptics] test: a 60 Hz pulse on the left actuator, then on the right\n");
     SDL_ResumeAudioStreamDevice(st);
     SDL_AudioSpec dev;
     int dev_frames = 0;

@@ -176,6 +176,10 @@ Código nuevo en `runtime/dualsense/ds_haptics_out.{h,c}`; `hid_set.c` no cambia
 - **Concesión (lease).** `vibration_update` refresca los dos lados en cada llamada; el callback de audio caduca un lado
   sin refrescar en 100 ms (`hd_haptics_try_expire`, que no espera nunca: si hay un escritor a medias lo deja para el
   siguiente callback). Si el bucle de eventos se atasca, los actuadores se apagan solos como los motores.
+- **Modo del mando.** Mientras hay un `SDL_RumbleGamepad` distinto de cero, el DualSense no reproduce los hápticos por
+  audio; tras el 0,0 vuelven solos en unos 60 ms (medido el 25-12-2026 en macOS, por USB, SDL 3.4.22, firmware 0x0630).
+  Por eso, si había una vibración encendida al pasar a los hápticos (o si cambia el mando), se manda un 0,0 y, mientras
+  están activos, nunca otro valor. No hace falta ningún informe HID aparte.
 - **Hot-plug.** Sin dispositivo, se vuelve a buscar cada 2 s; con él abierto, cada segundo se comprueba que sigue en la
   lista y, si no, se cierra (vuelven los motores) y se busca otra vez. Cambiar de mando o desconectarlo cierra el stream
   (`vibration_pad_closed` → `ds_haptics_out_pad_closed`).
@@ -215,6 +219,11 @@ Bluetooth…)»).
 
 Una línea `mode:` por cada cambio de estado o de mando. `SAVAGEWIND_VIBRATION=1` sigue registrando los valores del
 juego (`[vibration] handle …`).
+
+`SAVAGEWIND_HAPTICS_TEST=1`: cada vez que se abre el dispositivo, medio segundo después suena un pulso de 60 Hz a plena
+escala y 0,3 s en el actuador izquierdo y luego otro en el derecho. No pasa por ninguna ganancia: si no se nota, el
+problema está en la salida, no en la señal del juego. En macOS el volumen del dispositivo no atenúa los canales 3 y 4
+(medido con el acelerómetro el 25-12-2026: a 0 y a 1 vibra igual).
 
 ### Tests de la integración
 
