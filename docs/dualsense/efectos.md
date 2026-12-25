@@ -43,8 +43,8 @@ responden más entre 40 y 120 Hz.
 `SAVAGEWIND_HAPTICS_EVENTS=1` apunta en el log cada llamada, también las que no suenan y por qué:
 
 ```
-[haptics] play SWORD_HIT intensity 1.00 side 0.30 pitch 1.00
-[haptics] play SWORD_HIT intensity 1.00 side 0.30 pitch 1.00: off
+[haptics] play HIT_SWORD intensity 1.00 side 0.30 pitch 1.00
+[haptics] play HIT_SWORD intensity 1.00 side 0.30 pitch 1.00: off
 ```
 
 Así se comprueba un evento sin tener el mando conectado.
