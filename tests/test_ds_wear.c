@@ -18,12 +18,8 @@ int main(void) {
     assert(ds_gear_of(1, "Weapon_Bow_001") == DS_GEAR_BOW && ds_gear_of(3, NULL) == DS_GEAR_SHIELD);
     assert(ds_gear_of(0, NULL) == DS_GEAR_OTHER && ds_gear_of(0, "Armor_001") == DS_GEAR_OTHER && ds_gear_of(2, "x") == DS_GEAR_OTHER);
 
-    // A weapon that wears has hit something: one hit, of its kind.
-    ds_gear_worn(DS_GEAR_SWORD, 1700, 1600); assert(plays == 1 && last == DS_EFFECT_HIT_SWORD);
-    ds_gear_worn(DS_GEAR_LSWORD, 1700, 1600); assert(plays == 2 && last == DS_EFFECT_HIT_LSWORD);
-    ds_gear_worn(DS_GEAR_SPEAR, 1700, 1600); assert(plays == 3 && last == DS_EFFECT_HIT_SPEAR);
-    // Broken: the break instead of the hit; a repair, an equal value or an already broken one is nothing.
-    plays = 0;
+    // Worn is not broken; broken once; a repair, an equal value or an already broken one is nothing.
+    ds_gear_worn(DS_GEAR_SWORD, 1700, 1600); assert(plays == 0);
     ds_gear_worn(DS_GEAR_SWORD, 100, 0); assert(plays == 1 && last == DS_EFFECT_WEAPON_BREAK);
     ds_gear_worn(DS_GEAR_LSWORD, 100, -20); ds_gear_worn(DS_GEAR_SPEAR, 1, 0); assert(plays == 3);
     ds_gear_worn(DS_GEAR_SWORD, 0, 0); ds_gear_worn(DS_GEAR_SWORD, 500, 500); ds_gear_worn(DS_GEAR_SWORD, 100, 1700);

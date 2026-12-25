@@ -1646,6 +1646,9 @@ def _no_wear(gen, a):
 # own copy, which is what breaks); Link's hearts when it comes from his damage handling (the call just before
 # link_life_store; his losses are left to _link_life); anything else's otherwise (One-hit kill, the damage dealt).
 # runtime/assists.c rt_life_cost. Without Link's sites every call that isn't a weapon's counts as his.
+# A weapon's cost is a hit it landed, also when Unbreakable weapons then takes nothing off: the haptic effects are told,
+# with the game's cost and what was left of it (runtime/dualsense/ds_weapon.c rt_weapon_cost; x20 the life's owner, its
+# actor at +0x18), which only read.
 
 def _no_wear_hit(gen, a):
     assert _word(gen, a) == 0x4b090108, hex(_word(gen, a))  # sub w8, w8, w9
@@ -1657,8 +1660,13 @@ def _no_wear_hit(gen, a):
         whose = f'r == {wret:#x}ull ? 1 : r == {s - 0x1c:#x}ull ? 2 : 0'
     else:
         whose = f'r == {wret:#x}ull ? 1 : 2'
-    return ('{ extern uint32_t rt_life_cost(uint32_t, int32_t, int); uint64_t r = LD64(c->sp + 0x28); '
-            f'c->x[8] = (uint32_t)((uint32_t)c->x[8] - rt_life_cost((uint32_t)c->x[9], (int32_t)c->x[8], {whose})); }}'
+    return ('{ extern uint32_t rt_life_cost(uint32_t, int32_t, int); '
+            'extern void rt_weapon_cost(uint64_t, uint32_t, uint32_t, int32_t); '
+            f'uint64_t r = LD64(c->sp + 0x28); int whose = {whose}; '
+            'uint32_t cost = rt_life_cost((uint32_t)c->x[9], (int32_t)c->x[8], whose); '
+            'if (whose == 1 && (int32_t)c->x[9] > 0) '
+            'rt_weapon_cost(c->x[20], (uint32_t)c->x[9], cost, (int32_t)c->x[8]); '
+            'c->x[8] = (uint32_t)((uint32_t)c->x[8] - cost); }'
             f'  /* {a:#x}: sub w8, w8, w9 (a life\'s hit: Accessibility) */')
 
 

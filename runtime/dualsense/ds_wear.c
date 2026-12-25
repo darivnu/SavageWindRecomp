@@ -19,16 +19,10 @@ DsGear ds_gear_of(uint32_t type, const char *name) {
 
 void ds_gear_worn(DsGear gear, int32_t oldv, int32_t newv) {
     if (newv >= oldv || oldv <= 0) return;
-    // A weapon wears out when it hits something, and only Link's passes here: this is his hit landing. The game's
-    // contact event of the same hit names who is hit, not who hits (haptic_contacts.h).
-    bool broke = newv <= 0;
+    if (newv > 0) return;  // (worn, not broken: a weapon's hit is ds_weapon.c's, a blow on the shield link_actions.c's)
     switch (gear) {
-    case DS_GEAR_SWORD: ds_effect_play(broke ? DS_EFFECT_WEAPON_BREAK : DS_EFFECT_HIT_SWORD, 1, 0); break;
-    case DS_GEAR_LSWORD: ds_effect_play(broke ? DS_EFFECT_WEAPON_BREAK : DS_EFFECT_HIT_LSWORD, 1, 0); break;
-    case DS_GEAR_SPEAR: ds_effect_play(broke ? DS_EFFECT_WEAPON_BREAK : DS_EFFECT_HIT_SPEAR, 1, 0); break;
-    case DS_GEAR_SHIELD:  // (on the left arm; a blow it takes plays with Link's action, link_actions.c)
-        if (broke) ds_effect_play(DS_EFFECT_SHIELD_BREAK, 1, -.7f);
-        break;
+    case DS_GEAR_SWORD: case DS_GEAR_LSWORD: case DS_GEAR_SPEAR: ds_effect_play(DS_EFFECT_WEAPON_BREAK, 1, 0); break;
+    case DS_GEAR_SHIELD: ds_effect_play(DS_EFFECT_SHIELD_BREAK, 1, -.7f); break;  // (on the left arm)
     case DS_GEAR_BOW: case DS_GEAR_OTHER: break;
     }
 }

@@ -1172,7 +1172,8 @@ test-ds-wear: $(B)/test_ds_wear
 # Link's weapon as haptic effects (runtime/dualsense/ds_weapon.c), on a made-up pouch; no game
 $(B)/test_ds_weapon: tests/test_ds_weapon.c runtime/dualsense/ds_weapon.c runtime/dualsense/ds_weapon.h \
                      runtime/dualsense/ds_wear.c runtime/dualsense/ds_wear.h runtime/dualsense/link_actions.h \
-                     runtime/dualsense/link_actions_table.h runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h
+                     runtime/dualsense/link_actions_table.h runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h \
+                     runtime/dualsense/haptic_contacts.h
 	@mkdir -p $(B)
 	$(CC) -O1 -Wall -Wextra -Wno-unused-parameter $(OSFLAGS) -Iruntime -o $@ tests/test_ds_weapon.c
 
