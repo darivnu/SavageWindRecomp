@@ -90,6 +90,7 @@ RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects of Link's actions)
 RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, landings and hits)
 RT_SRC   += runtime/dualsense/effects_bow.c  # (the haptic effects of Link's bow)
+RT_SRC   += runtime/dualsense/hit_side.c  # (the side a blow or an explosion comes from)
 RT_SRC   += runtime/dualsense/effects_explosion.c  # (the haptic effects of explosions)
 RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
@@ -1230,6 +1231,14 @@ $(B)/test_effects_bow: tests/test_effects_bow.c runtime/dualsense/effects_bow.c 
 test-effects-bow: $(B)/test_effects_bow
 	$(B)/test_effects_bow
 .PHONY: test-effects-bow
+
+# The side a blow or an explosion comes from (runtime/dualsense/hit_side.c), on made-up objects; no game files
+$(B)/test_hit_side: tests/test_hit_side.c runtime/dualsense/hit_side.c runtime/dualsense/hit_side.h runtime/control_cells.h runtime/control_mem.h
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_hit_side.c -lm
+test-hit-side: $(B)/test_hit_side
+	$(B)/test_hit_side
+.PHONY: test-hit-side
 
 # The haptic effects of explosions (runtime/dualsense/effects_explosion.c); no game files
 $(B)/test_effects_explosion: tests/test_effects_explosion.c runtime/dualsense/effects_explosion.c $(wildcard runtime/dualsense/*.h)
