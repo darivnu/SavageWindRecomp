@@ -524,6 +524,12 @@ SITES = [
     # explosions (tools/patches.py _explosion; runtime/dualsense/effects_explosion.c): by pattern only too
     Site('explosion_bomb', 'code', 'aa0003f3 b9451909 321b0129 b9051909 f9400408 f940c914 b4000014/ff00001f 52800261', 0),
     Site('explosion_arrow', 'code', 'aa0003f4 f9408508 d63f0100 aa1403e0 94000000/fc000000 f9402a88 39400108 34000008/ff00001f', 0),
+    # Urbosa's Fury let go, and Mipha's Grace bringing Link back (tools/patches.py _urbosa_fury, _mipha_grace;
+    # runtime/dualsense/effects_champions.c): by pattern only too
+    Site('urbosa_fury', 'code', 'd10183ff a9047bfd a9054ff4 910103fd b95cd008 aa0003f3 71000508 b91cd008 5400000c/ff00001f '
+         'f942ba68', 0),
+    Site('mipha_grace', 'code', 'f9462a68 b2590108 f9062a68 90000008/9f00001f f9400108/ffc003ff f9400108 b4000008/ff00001f '
+         '9100a100 52800081 52800022 94000000/fc000000', 0),
     # a Guardian's sight: every frame it aims, and when it fires (tools/patches.py _beam_sight, _beam_fire;
     # runtime/dualsense/effects_guardian.c): by pattern only too
     Site('beam_sight', 'code', 'd10303ff 6d0533ed f9004bf7 6d062beb 6d0723e9 a9087bfd a90a57f6 a90b4ff4 910203fd bd408400 '
@@ -970,6 +976,7 @@ OPTIONAL_GROUPS = [
     ('stamina_store',),
     ('just_avoid_time_side_step', 'just_avoid_time_back_jump'),  # (Perfect dodge window: without both, the setting does nothing)
     ('explosion_bomb', 'explosion_arrow'),  # (haptic effects of explosions: without them they do not play)
+    ('urbosa_fury',), ('mipha_grace',),  # (haptic effects of two Champions' abilities: without them they do not play)
     ('beam_sight', 'beam_fire'),  # (haptic effects of a Guardian's beam: without them they do not play)
     ('bow_draw', 'bow_shoot'),  # (haptic effects of Link's bow: without them they do not play)
     ('spin_charge',),  # (haptic effect of a spin attack's charge: without it it does not play)
