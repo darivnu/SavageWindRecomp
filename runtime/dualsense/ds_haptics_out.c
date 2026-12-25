@@ -259,6 +259,7 @@ static DsHapticsPad describe(SDL_Gamepad *pad) {
 bool ds_haptics_out_update(SDL_Gamepad *pad) {
     atomic_store(&map_left, g_settings.haptics_map[0]);
     atomic_store(&map_right, g_settings.haptics_map[1]);
+    if (atomic_load(&ready)) hd_haptics_set_low_freq_scale(&haptics, g_settings.haptics_low_freq_scale);
     uint64_t now = SDL_GetTicks();
     if (pad != cur_pad) {
         close_stream("controller changed");

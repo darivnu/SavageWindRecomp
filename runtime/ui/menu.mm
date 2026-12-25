@@ -2523,6 +2523,19 @@ static void tab_about(void) {
             if (opt_slider("Haptics strength", &h, HAPTICS_STRENGTH_MIN, HAPTICS_STRENGTH_MAX, 25, HAPTICS_STRENGTH_DEFAULT,
                            "%g%%", "DualSense haptics only. 100% is the game's own."))
                 g_settings.haptics_strength = (int)h;
+            static const char *const freqs[] = {"160 Hz", "120 Hz"};
+            int freq = haptics_freq_index(g_settings.haptics_low_freq_scale);
+            if (opt_choice("Haptics frequency", &freq, freqs, 2, 0,
+                           "DualSense haptics only. 160 Hz is the game's own; at 120 Hz the DualSense vibrates more strongly.", false))
+                g_settings.haptics_low_freq_scale = k_haptics_freq_scale[freq];
+            opt_toggle("Extra haptic effects", &g_settings.haptics_effects, true,
+                       "DualSense haptics only. Adds to the game's vibration: steps, sword, bow, damage, explosions and more.");
+            if (g_settings.haptics_effects) {
+                float st = (float)g_settings.haptics_steps;
+                if (opt_slider("Step strength", &st, 0, 100, 10, 100, "%g%%",
+                               "How strongly steps, hooves and the paraglider's wind vibrate. Needs Extra haptic effects."))
+                    g_settings.haptics_steps = (int)st;
+            }
         }
     }
     opt_toggle("Free camera with both sticks", &g_settings.freecam_sticks, true,

@@ -68,8 +68,8 @@ hd_haptics_render(&h, out, frames, 4, HD_HAPTICS_MAP_DUALSENSE);   // {2, 3}: ca
 - `hd_haptics_render` **nunca espera**. Lee el objetivo una vez por milisegundo (cada 48 muestras a 48 kHz): si
   coincide con un escritor a medias, se queda con el objetivo anterior y lo vuelve a leer en el siguiente milisegundo.
   No hay mutex, ni malloc, ni E/S en el hilo de audio.
-- `hd_haptics_init` y `hd_haptics_configure` solo con el audio parado. La ganancia sí se cambia en caliente
-  (`hd_haptics_set_gain`, atómica).
+- `hd_haptics_init` y `hd_haptics_configure` solo con el audio parado. La ganancia y la escala de frecuencia sí se
+  cambian en caliente (`hd_haptics_set_gain` y `hd_haptics_set_low_freq_scale`, atómicas).
 - El test lanza dos escritores contra `render` y pasa limpio bajo ThreadSanitizer.
 
 ## Por qué fase continua y rampas
@@ -194,8 +194,14 @@ En Options > Controls (los dos menús, el del juego y el F1), dentro de «Contro
 |---|---|---|
 | Vibration mode | `vibration_mode` | `haptics` (por defecto) / `classic` |
 | Haptics strength | `haptics_strength` | 0–200, por defecto 100 |
+| Haptics frequency | `haptics_low_freq_scale` | 160 Hz (`1`, por defecto) / 120 Hz (`0.75`) |
+| Extra haptic effects | `haptics_effects` | sí (por defecto) / no ([efectos.md](efectos.md)) |
+| Step strength | `haptics_steps` | 0–100, por defecto 100 ([efectos.md](efectos.md)) |
 
-Solo en el ini (se leen al abrir el dispositivo; para la #8, sin recompilar):
+Todas se aplican al momento, sin reabrir el dispositivo. Las cuatro últimas solo están disponibles con «DualSense
+haptics». Si el ini trae otra escala de frecuencia, el menú enseña la más cercana y no la cambia hasta que se elige una.
+
+Solo en el ini, salvo `haptics_low_freq_scale` (se leen al arrancar; para la #8, sin recompilar):
 
 | Clave | Por defecto | Qué es |
 |---|---|---|

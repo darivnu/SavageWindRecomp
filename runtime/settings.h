@@ -387,6 +387,10 @@ typedef struct {
 #define RUMBLE_STRENGTH_MIN 10
 #define RUMBLE_STRENGTH_MAX 100
 #define RUMBLE_STRENGTH_DEFAULT 100
+// The menus' Haptics frequency, as haptics_low_freq_scale: the game's 160 Hz, or 120. Another value in the ini shows as
+// the nearest one and stays until the player picks one.
+static const float k_haptics_freq_scale[2] = {1, .75f};
+static inline int haptics_freq_index(float scale) { return scale < .875f; }
 enum { VIBRATION_MODE_CLASSIC, VIBRATION_MODE_HAPTICS, VIBRATION_MODE_COUNT };  // (runtime/dualsense/ds_haptics_out.h)
 #define HAPTICS_STRENGTH_MIN 0
 #define HAPTICS_STRENGTH_MAX 200
