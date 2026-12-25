@@ -40,7 +40,7 @@ Classic en marcha los cambios esperan a que paren, porque un informe sin ellos l
 | Escudo en alto | L2 | resistencia de 2 a 5 según la defensa del escudo |
 | Golpe en el escudo | L2 | sacudida de 120 ms, fuerza 6 a 25 Hz |
 | Rotura de guardia | L2 | suelto medio segundo |
-| Parada perfecta | L2 | clic de 60 ms (`effects_triggers_parry`, aún sin quien la llame) |
+| Parada perfecta | L2 | clic de 60 ms; no con la Protección de Daruk |
 | Fijar objetivo sin escudo | L2 | resistencia 1 |
 | Tensar el arco | R2 | resistencia creciente con la tensión real; llega a 4, 5 o 6 según el ataque del arco, y a 2 menos en el aire |
 | Arco tensado del todo | R2 | vibración fina, distinta para cada flecha: normal 40 Hz, fuego irregular, hielo 25, eléctrica 110, bomba 12, ancestral 80 |
