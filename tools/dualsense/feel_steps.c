@@ -9,7 +9,7 @@
 //                                                      moved, the soft ones measured ten times less
 //
 // The variants are the game's effects (2), softer and longer ones (1) and firmer ones (3). texts.txt: the lines of text[]
-// below in another language, in the same order. The screen goes to stderr, and the game code's log to stdout.
+// below in another language, in the same order. The screen goes to stdout, and the game code's log to stderr.
 #include <SDL3/SDL.h>
 #include <math.h>
 #include <stdio.h>
@@ -140,12 +140,12 @@ static int play(SDL_Gamepad *pad) {
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT) return 0;
             if (e.type == SDL_EVENT_GAMEPAD_REMOVED && e.gdevice.which == SDL_GetGamepadID(pad)) {
-                fprintf(stderr, "\n%s\n", text[T_GONE]);
+                printf("\n%s\n", text[T_GONE]);
                 return 1;
             }
             if (e.type != SDL_EVENT_GAMEPAD_BUTTON_DOWN) continue;
             switch (e.gbutton.button) {
-            case SDL_GAMEPAD_BUTTON_START: fputs("\n", stderr); return 0;
+            case SDL_GAMEPAD_BUTTON_START: putchar('\n'); return 0;
             case SDL_GAMEPAD_BUTTON_DPAD_LEFT: variant = (variant + VARIANTS - 1) % VARIANTS; break;
             case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: variant = (variant + 1) % VARIANTS; break;
             case SDL_GAMEPAD_BUTTON_DPAD_UP: ground = (ground + 1) % GROUNDS; break;
@@ -157,12 +157,12 @@ static int play(SDL_Gamepad *pad) {
         }
         if (!shown) {
             set_variant(variant);
-            fprintf(stderr, "\r\033[K  %s  |  %s  |  %s", text[T_VARIANT + variant], text[T_MODE + mode],
+            printf("\r\033[K  %s  |  %s  |  %s", text[T_VARIANT + variant], text[T_MODE + mode],
                     mode == CLIMBING ? "-" : text[T_GROUND + ground]);
             shown = true;
         }
         if (!refresh(pad)) {
-            fprintf(stderr, "\n%s%s\n", text[T_NO_HAPTICS], ds_haptics_out_status());
+            printf("\n%s%s\n", text[T_NO_HAPTICS], ds_haptics_out_status());
             return 1;
         }
         float x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) / 32767.0f;
@@ -220,7 +220,7 @@ static int measure(SDL_Gamepad *pad, const char *csv) {
     if (!SDL_SetGamepadSensorEnabled(pad, SDL_SENSOR_ACCEL, true)) return 1;
     FILE *f = csv ? fopen(csv, "w") : NULL;
     if (f) fprintf(f, "name,ms,rms\n");
-    fprintf(stderr, "%-14s %9s %8s %9s %9s   (m/s^2 RMS, median of %d; rest is what is left before the next one)\n", "", "peak", "rise ms",
+    printf("%-14s %9s %8s %9s %9s   (m/s^2 RMS, median of %d; rest is what is left before the next one)\n", "", "peak", "rise ms",
             "length ms", "rest", REPEAT);
     for (int i = 0; i < 30; i++) { refresh(pad); listen_until((double)SDL_GetTicksNS() / 1e9 + .01); }
     for (int p = 0; p < (int)SDL_arraysize(plan); p++) {
@@ -254,7 +254,7 @@ static int measure(SDL_Gamepad *pad, const char *csv) {
         for (a = top; a > 0 && fold[a - 1] > fold[top] * .3f; a--) {}
         for (b = top; b < BINS - 1 && fold[b + 1] > fold[top] * .3f; b++) {}
         float bin = FOLD_S * 1000 / BINS;
-        fprintf(stderr, "%-14s %9.3f %8.0f %9.0f %9.3f\n", plan[p].name, fold[top], (float)(top - a) * bin, (float)(b - a) * bin,
+        printf("%-14s %9.3f %8.0f %9.0f %9.3f\n", plan[p].name, fold[top], (float)(top - a) * bin, (float)(b - a) * bin,
                 fold[BINS - 1]);
         listen_until((double)SDL_GetTicksNS() / 1e9 + .3);
     }
@@ -268,12 +268,13 @@ int main(int argc, char **argv) {
         if (!strcmp(argv[i], "-s")) read_settings(argv[i + 1]);
         if (!strcmp(argv[i], "-t")) read_texts(argv[i + 1]);
     }
+    setvbuf(stdout, NULL, _IONBF, 0);  // (a line that is rewritten)
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    if (!SDL_Init(SDL_INIT_GAMEPAD)) return fprintf(stderr, "SDL: %s\n", SDL_GetError()), 1;
+    if (!SDL_Init(SDL_INIT_GAMEPAD)) return printf("SDL: %s\n", SDL_GetError()), 1;
     SDL_Delay(500);  // (the controllers show up)
     SDL_UpdateGamepads();
     SDL_Gamepad *pad = open_pad();
-    if (!pad) return fprintf(stderr, "%s\n", text[T_NO_PAD]), 1;
+    if (!pad) return printf("%s\n", text[T_NO_PAD]), 1;
     int rc = measuring ? measure(pad, argc > 2 ? argv[2] : NULL) : play(pad);
     ds_effects_set_live(false);
     SDL_Delay(50);
