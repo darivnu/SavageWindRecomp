@@ -75,12 +75,13 @@ bool ds_haptics_out_active(void) { return atomic_load(&active); }
 
 _Static_assert(HAPTICS_CURVE_MAX == HD_HAPTICS_CURVE_MAX, "settings.h's curve size");
 
-// The ini's tuning keys as the core's parameters (sanitized there: a bad curve becomes flat, a bad gain 1).
+// The ini's tuning keys as the core's parameters (sanitized there: a bad curve becomes flat, a bad gain or frequency scale 1).
 static void ds_haptics_params(HdHapticsParams *p) {
     hd_haptics_default_params(p);
     p->sample_rate = DS_HAPTICS_RATE;
     p->low_gain = g_settings.haptics_low_gain;
     p->high_gain = g_settings.haptics_high_gain;
+    p->low_freq_scale = g_settings.haptics_low_freq_scale;
     p->side_gain[0] = g_settings.haptics_side_gain[0];
     p->side_gain[1] = g_settings.haptics_side_gain[1];
     p->curve_points = g_settings.haptics_curve_points;
@@ -204,8 +205,9 @@ static DsHapticsState try_open(void) {
     SDL_GetAudioDeviceFormat(id, &dev, &dev_frames);
     LOG("[haptics] opened '%s': %d Hz, %d channels, %d-frame device buffer, actuators on channels %d and %d\n", name,
         DS_HAPTICS_RATE, DS_HAPTICS_CHANNELS, dev_frames, g_settings.haptics_map[0] + 1, g_settings.haptics_map[1] + 1);
-    LOG("[haptics] tuning: band gains %g / %g, side gains %g / %g, curve %d points\n", haptics.p.low_gain,
-        haptics.p.high_gain, haptics.p.side_gain[0], haptics.p.side_gain[1], haptics.p.curve_points);
+    LOG("[haptics] tuning: band gains %g / %g, low frequency x%g, side gains %g / %g, curve %d points\n",
+        haptics.p.low_gain, haptics.p.high_gain, haptics.p.low_freq_scale, haptics.p.side_gain[0], haptics.p.side_gain[1],
+        haptics.p.curve_points);
     return DS_HAPTICS_ON;
 }
 

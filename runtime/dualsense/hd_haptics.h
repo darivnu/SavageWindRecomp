@@ -23,12 +23,17 @@ enum { HD_HAPTICS_LEFT = 0, HD_HAPTICS_RIGHT = 1, HD_HAPTICS_CURVE_MAX = 16 };
 #define HD_HAPTICS_HIGH_MAX_HZ 1252.5f
 #define HD_HAPTICS_LOW_REST_HZ 160.0f
 #define HD_HAPTICS_HIGH_REST_HZ 320.0f
+#define HD_HAPTICS_FREQ_SCALE_MIN 0.25f
+#define HD_HAPTICS_FREQ_SCALE_MAX 2.0f
 
 typedef struct {
     float sample_rate;  // Hz (48000)
     float ramp_ms;      // time a new target takes to reach the output, amplitude and frequency alike (4 ms)
     float gain;         // global gain before the limiter (0.5: both bands at full amplitude peak at 1.0)
     float low_gain, high_gain;  // per band (1, 1)
+    // Low band's output frequency over the game's (1; .75 plays 160 Hz at 120, where the actuators answer more). The
+    // result stays inside the band's limits, and the curve below sees it.
+    float low_freq_scale;
     float side_gain[2];         // per actuator, left / right (1, 1): evens out actuators that feel unequal
     // Frequency response correction (DualSense actuator vs. Joy-Con LRA): gain at each point, interpolated linearly on
     // a log2 frequency axis, held flat past the ends. curve_points 0 = flat (the default). Points in ascending Hz.

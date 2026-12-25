@@ -38,6 +38,7 @@ int main(int argc, char **argv) {
     load_text(path, "settings_version = 3\n");
     assert(g_settings.vibration_mode == VIBRATION_MODE_HAPTICS);
     assert(g_settings.haptics_strength == HAPTICS_STRENGTH_DEFAULT);
+    assert(g_settings.haptics_low_freq_scale == 1);
     assert(g_settings.haptics_map[0] == 2 && g_settings.haptics_map[1] == 3);
 
     // Round trip.
@@ -75,7 +76,9 @@ int main(int argc, char **argv) {
 
     // Tuning keys (ini only): band gains, side gains and the frequency curve, read and written back.
     load_text(path, "settings_version = 3\nhaptics_low_gain = 0.8\nhaptics_high_gain = 2.5\nhaptics_side_gain = 1, 0.4\n"
+                    "haptics_low_freq_scale = 0.75\n"
                     "haptics_curve = 40:1, 80:1,160:0.5 , 320:0.14\n");
+    assert(g_settings.haptics_low_freq_scale == .75f);
     assert(g_settings.haptics_low_gain == .8f && g_settings.haptics_high_gain == 2.5f);
     assert(g_settings.haptics_side_gain[0] == 1 && g_settings.haptics_side_gain[1] == .4f);
     assert(g_settings.haptics_curve_points == 4 && g_settings.haptics_curve_hz[2] == 160 &&
@@ -83,8 +86,10 @@ int main(int argc, char **argv) {
     assert(settings_save_to(path));
     g_settings.haptics_curve_points = 0;
     g_settings.haptics_side_gain[1] = 1;
+    g_settings.haptics_low_freq_scale = 1;
     settings_reload();
     assert(g_settings.haptics_curve_points == 4 && g_settings.haptics_curve_hz[3] == 320 && g_settings.haptics_side_gain[1] == .4f);
+    assert(g_settings.haptics_low_freq_scale == .75f);
     // An empty curve is flat, and is what a fresh file holds.
     load_text(path, "settings_version = 3\nhaptics_curve =\n");
     assert(g_settings.haptics_curve_points == 0);

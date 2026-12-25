@@ -38,7 +38,7 @@ Settings g_settings = {
     .vibration_mode = VIBRATION_MODE_HAPTICS,
     .haptics_strength = HAPTICS_STRENGTH_DEFAULT,
     .haptics_map = {HAPTICS_MAP_LEFT_DEFAULT, HAPTICS_MAP_RIGHT_DEFAULT},
-    .haptics_low_gain = 1, .haptics_high_gain = 1, .haptics_side_gain = {1, 1},
+    .haptics_low_gain = 1, .haptics_high_gain = 1, .haptics_low_freq_scale = 1, .haptics_side_gain = {1, 1},
     .freecam_sticks = true,
     .guide_menu_button = true,
     .controller_unfocused = false,
@@ -564,6 +564,7 @@ void settings_load(void) {
         else if (!strcmp(key, "haptics_strength")) g_settings.haptics_strength = atoi(val);
         else if (!strcmp(key, "haptics_low_gain")) g_settings.haptics_low_gain = (float)atof(val);
         else if (!strcmp(key, "haptics_high_gain")) g_settings.haptics_high_gain = (float)atof(val);
+        else if (!strcmp(key, "haptics_low_freq_scale")) g_settings.haptics_low_freq_scale = (float)atof(val);
         else if (!strcmp(key, "haptics_side_gain")) {  // ("left,right")
             float l, r;
             if (sscanf(val, "%f , %f", &l, &r) == 2) g_settings.haptics_side_gain[0] = l, g_settings.haptics_side_gain[1] = r;
@@ -1149,6 +1150,7 @@ bool settings_save_to(const char *path) {
     fprintf(f, "haptics_channel_map = %d,%d\n", g_settings.haptics_map[0], g_settings.haptics_map[1]);
     fprintf(f, "haptics_low_gain = %g\n", g_settings.haptics_low_gain);
     fprintf(f, "haptics_high_gain = %g\n", g_settings.haptics_high_gain);
+    fprintf(f, "haptics_low_freq_scale = %g\n", g_settings.haptics_low_freq_scale);
     fprintf(f, "haptics_side_gain = %g,%g\n", g_settings.haptics_side_gain[0], g_settings.haptics_side_gain[1]);
     fprintf(f, "haptics_curve =");
     for (int i = 0; i < g_settings.haptics_curve_points && i < HAPTICS_CURVE_MAX; i++)
