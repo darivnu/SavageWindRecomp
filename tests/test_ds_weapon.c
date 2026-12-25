@@ -68,10 +68,10 @@ int main(void) {
         plays = 0; ds_weapon_action(LINK_ACTION_PlayerCutNormal);
         assert(plays == 1 && last == kinds[k].e);
     }
-    // Only swings, and none of those the game vibrates for itself.
+    // Only swings, none of those the game vibrates for itself, and not the flurry rush (effects_moves.c).
     int swings = 0;
     for (int a = 0; a < LINK_ACTION_COUNT; a++) { plays = 0; ds_weapon_action((LinkAction)a); swings += plays; }
-    assert(swings == 7);
+    assert(swings == 6);
     static const LinkAction games_own[] = {LINK_ACTION_PlayerCutTurnLSword, LINK_ACTION_PlayerCutFall, LINK_ACTION_PlayerCutHorseJump,
                                            LINK_ACTION_PlayerCutReverse, LINK_ACTION_PlayerJump, LINK_ACTION_PlayerWait};
     for (int i = 0; i < 6; i++) { plays = 0; ds_weapon_action(games_own[i]); assert(plays == 0); }

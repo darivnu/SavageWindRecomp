@@ -47,7 +47,7 @@ static void swing(DsGear gear, float intensity) {
 void ds_weapon_action(LinkAction a) {
     switch (a) {
     case LINK_ACTION_PlayerCutNormal: case LINK_ACTION_PlayerCutDash: case LINK_ACTION_PlayerCutAfterJump:
-    case LINK_ACTION_PlayerCutAfterJust: case LINK_ACTION_PlayerStepAttack: case LINK_ACTION_PlayerWeaponThrow:
+    case LINK_ACTION_PlayerStepAttack: case LINK_ACTION_PlayerWeaponThrow:
     case LINK_ACTION_PlayerCutTurn:  // (the one-handed and spear spin: the two-handed one has the game's own)
         swing(ds_weapon_equipped(), 1);
         break;
