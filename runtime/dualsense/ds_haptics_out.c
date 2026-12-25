@@ -11,6 +11,7 @@
 
 #include "../hle.h"
 #include "../settings.h"
+#include "ds_effects.h"
 #include "hd_haptics.h"
 
 enum { SONY_VENDOR = 0x054c, DUALSENSE_PRODUCT = 0x0ce6, DUALSENSE_EDGE_PRODUCT = 0x0df2 };
@@ -96,6 +97,7 @@ static void ds_haptics_params(HdHapticsParams *p) {
 static void init_once(void) {
     if (atomic_load(&ready)) return;
     hd_haptics_init(&haptics, NULL);  // (48 kHz: DS_HAPTICS_RATE)
+    hd_haptics_set_mix(&haptics, ds_effects_mix);
     atomic_store(&ready, true);
 }
 
@@ -149,6 +151,7 @@ static void SDLCALL fill(void *userdata, SDL_AudioStream *st, int additional, in
 static void close_stream(const char *why) {
     if (!stream) return;
     atomic_store(&active, false);
+    ds_effects_set_live(false);
     SDL_DestroyAudioStream(stream);  // (waits for a running callback)
     SDL_QuitSubSystem(SDL_INIT_AUDIO);  // (try_open's reference)
     stream = NULL;
@@ -199,6 +202,7 @@ static DsHapticsState try_open(void) {
     HdHapticsParams params;  // (the stream is not running: the parameters may change here)
     ds_haptics_params(&params);
     hd_haptics_configure(&haptics, &params);
+    ds_effects_reset();
     // A short device period for low latency; only for this device, the hint is put back at once.
     const char *old = SDL_GetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES);
     char saved[32] = "";

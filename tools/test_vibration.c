@@ -8,7 +8,7 @@
 
 Settings g_settings = {.rumble = true, .rumble_strength = 100, .vibration_mode = VIBRATION_MODE_HAPTICS,
                        .haptics_strength = 100, .haptics_map = {2, 3}, .haptics_low_gain = 1, .haptics_high_gain = 1,
-                       .haptics_low_freq_scale = 1,
+                       .haptics_low_freq_scale = 1, .haptics_effects = true, .haptics_steps = 100,
                        .haptics_side_gain = {1, 1}};  // (settings.c's defaults)
 
 static uint64_t now;
@@ -130,6 +130,11 @@ static void pull(int frames, float peak[4]) {
         for (int i = frames / 2; i < frames; i++) peak[c] = fmaxf(peak[c], fabsf(pcm[i * 4 + c]));
     }
 }
+static float pull_peak(void) {  // the loudest sample of the last pull, start included
+    float p = 0;
+    for (int i = 0; i < pcm_floats; i++) p = fmaxf(p, fabsf(pcm[i]));
+    return p;
+}
 static void set_haptics_test(bool on) {
 #ifdef _WIN32  // (setenv is POSIX)
     _putenv_s("SAVAGEWIND_HAPTICS_TEST", on ? "1" : "");
@@ -152,6 +157,7 @@ KSharedMem *kernel_create_shared_memory(uint64_t size, void (*on_map)(KSharedMem
 }
 KEvent *kernel_create_event_pair(uint32_t *w, uint32_t *r) { (void)w; (void)r; abort(); }
 const char *language_text_code(void) { return "en-US"; }
+bool framepace_paused(void) { return false; }  // (ds_effects.c: the game is not in a menu)
 uint64_t rt_log_bytes;  // (rt.h's LOG: runtime/dispatch.c)
 void rt_log_capped(void) {}
 
@@ -458,6 +464,28 @@ int main(void) {
     g_settings.haptics_strength = 100; update_sync(ds_pad, true);
     pull(4800, pk); assert(near(pk[2], .25f) && near(pk[3], .1f));
     set_haptics_test(false);
+
+    // Our own effects play with the haptics only: not with haptics_effects off, without focus, without rumble, or on
+    // the motors; and the strength scales them.
+    vibration_clear();
+    now += 200;
+#define EFFECT_PEAK() (ds_effect_play(DS_EFFECT_SWORD_HIT, 1, -1), pull(4800, pk), pull_peak())
+    update_sync(ds_pad, true); float effect = EFFECT_PEAK(); assert(effect > .5f);
+    pull(24000, pk);
+    g_settings.haptics_strength = 50; update_sync(ds_pad, true);
+    assert(fabsf(EFFECT_PEAK() - effect / 2) < .1f); pull(24000, pk);
+    g_settings.haptics_strength = 100;
+    g_settings.haptics_effects = false; update_sync(ds_pad, true); assert(EFFECT_PEAK() == 0);
+    g_settings.haptics_effects = true;
+    update_sync(ds_pad, false); assert(EFFECT_PEAK() == 0);
+    g_settings.rumble = false; update_sync(ds_pad, true); assert(EFFECT_PEAK() == 0);
+    g_settings.rumble = true;
+    g_settings.vibration_mode = VIBRATION_MODE_CLASSIC; update_sync(ds_pad, true);
+    ds_effect_play(DS_EFFECT_SWORD_HIT, 1, 0); update_sync(ds_pad, true);
+    assert(motor_low == 0 && motor_high == 0 && streams_open == 0);
+    g_settings.vibration_mode = VIBRATION_MODE_HAPTICS; now += 3000; update_sync(ds_pad, true);
+    pull(4800, pk); assert(pull_peak() == 0);  // (what was asked meanwhile does not come out late)
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
 
     // Switching to another controller closes the DualSense's stream; that one gets the motors.
     update_sync(pad, true);

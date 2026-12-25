@@ -4,6 +4,7 @@
 #include <math.h>
 #include <string.h>
 
+enum { HD_HAPTICS_BLOCK_MAX = 384 };  // 1 ms at the highest sample rate taken
 static const double tau = 6.283185307179586;
 static const float rest[4] = {0, HD_HAPTICS_LOW_REST_HZ, 0, HD_HAPTICS_HIGH_REST_HZ};
 static const float band_min[2] = {HD_HAPTICS_LOW_MIN_HZ, HD_HAPTICS_HIGH_MIN_HZ};
@@ -82,6 +83,8 @@ void hd_haptics_init(HdHaptics *h, const HdHapticsParams *params) {
 void hd_haptics_set_gain(HdHaptics *h, float gain) {
     atomic_store_explicit(&h->gain_bits, float_bits(positive(gain, h->p.gain)), memory_order_relaxed);
 }
+
+void hd_haptics_set_mix(HdHaptics *h, HdHapticsMix mix) { h->mix = mix; }
 
 static void publish(HdHapticsTarget *t, const float v[4], const double *when) {
     unsigned seq = atomic_load_explicit(&t->seq, memory_order_relaxed);
@@ -172,7 +175,8 @@ static void retarget(HdHaptics *h, HdHapticsVoice *v, const float t[4]) {
     v->left_steps = n > 0 ? n : 0;
 }
 
-static void render_side(HdHaptics *h, HdHapticsVoice *v, float gain, float *out, int frames, int channels, int ch) {
+static void render_side(HdHaptics *h, HdHapticsVoice *v, float gain, const float *add, float *out, int frames,
+                        int channels, int ch) {
     const HdHapticsParams *p = &h->p;
     double inc[2] = {exp2((double)v->cur[1]) / p->sample_rate, exp2((double)v->cur[3]) / p->sample_rate};
     float shape[2] = {p->low_gain * curve(p, exp2f(v->cur[1])), p->high_gain * curve(p, exp2f(v->cur[3]))};
@@ -191,8 +195,10 @@ static void render_side(HdHaptics *h, HdHapticsVoice *v, float gain, float *out,
         if (v->cur[0] > 0 || v->cur[2] > 0) {
             s = v->cur[0] * shape[0] * (float)sin(tau * v->phase[0]) +
                 v->cur[2] * shape[1] * (float)sin(tau * v->phase[1]);
-            s = soft_limit(s * gain, p->limit);
+            s *= gain;
         }
+        if (add) s += add[i];
+        s = soft_limit(s, p->limit);
         for (int b = 0; b < 2; b++) {  // the phase runs on in silence too: a band that comes back does not restart
             v->phase[b] += inc[b];
             v->phase[b] -= floor(v->phase[b]);
@@ -210,6 +216,13 @@ void hd_haptics_render(HdHaptics *h, float *out, int frames, int channels, HdHap
     if (ch[0] >= 0 && ch[0] == ch[1]) ch[1] = -1;  // (one channel for both: the left side only, never a sum)
     for (int done = 0; done < frames;) {
         int n = frames - done < h->block_samples ? frames - done : h->block_samples;
+        float add[2][HD_HAPTICS_BLOCK_MAX];
+        if (h->mix) {
+            memset(add, 0, sizeof add);
+            h->mix(add[0], add[1], n, h->p.sample_rate);
+            for (int s = 0; s < 2; s++)
+                for (int i = 0; i < n; i++) add[s][i] *= h->p.side_gain[s];
+        }
         for (int s = 0; s < 2; s++) {
             HdHapticsVoice *v = &h->voice[s];
             float t[4];
@@ -217,7 +230,7 @@ void hd_haptics_render(HdHaptics *h, float *out, int frames, int channels, HdHap
                 t[1] = frequency(t[1] * h->p.low_freq_scale, 0);
                 if (memcmp(t, v->target, sizeof t)) retarget(h, v, t);
             }
-            render_side(h, v, gain * h->p.side_gain[s], out + (long)done * channels, n, channels, ch[s]);
+            render_side(h, v, gain * h->p.side_gain[s], h->mix ? add[s] : NULL, out + (long)done * channels, n, channels, ch[s]);
         }
         done += n;
     }

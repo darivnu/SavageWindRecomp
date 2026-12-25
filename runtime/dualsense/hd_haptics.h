@@ -59,8 +59,12 @@ typedef struct {  // the render thread's own state for one side
     double phase[2];          // cycles in [0, 1), low and high band
 } HdHapticsVoice;
 
+// Adds frames samples to each side, on the render thread (hd_haptics_set_mix).
+typedef void (*HdHapticsMix)(float *left, float *right, int frames, float sample_rate);
+
 typedef struct {
     HdHapticsParams p;
+    HdHapticsMix mix;
     HdHapticsTarget target[2];
     HdHapticsVoice voice[2];
     atomic_uint gain_bits;  // p.gain, changeable while rendering (hd_haptics_set_gain)
@@ -74,6 +78,9 @@ void hd_haptics_init(HdHaptics *h, const HdHapticsParams *params);
 // Replaces the parameters, keeping the current targets and voices; sanitizes them (rate, ramp, gains, curve).
 void hd_haptics_configure(HdHaptics *h, const HdHapticsParams *params);
 void hd_haptics_set_gain(HdHaptics *h, float gain);
+// Something else to play with the game's values (NULL: nothing), added before the limiter and with the side gains, but
+// not the global or the band ones. Only while nothing else uses the state.
+void hd_haptics_set_mix(HdHaptics *h, HdHapticsMix mix);
 
 // New target for a side (HD_HAPTICS_LEFT / RIGHT; others are ignored). t: the caller's clock, in seconds, only used by
 // hd_haptics_expire. Amplitudes are clamped to [0, 1] (NaN -> 0), frequencies to their band.
