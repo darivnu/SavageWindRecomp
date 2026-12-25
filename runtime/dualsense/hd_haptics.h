@@ -3,8 +3,8 @@
 // exposes as audio channels 3 and 4 (0-based 2 and 3; channels 1 and 2 are the speaker). No SDL, no I/O: the caller
 // owns the audio device (docs/dualsense/motor.md).
 //
-// Threads: hd_haptics_set / hd_haptics_expire / hd_haptics_set_gain may be called from any thread (the game's HID
-// thread, the event loop) while one other thread calls hd_haptics_render. render never blocks or waits on a writer: a
+// Threads: hd_haptics_set / hd_haptics_expire / hd_haptics_set_gain / hd_haptics_set_low_freq_scale may be called from
+// any thread (the game's HID thread, the event loop) while one other thread calls hd_haptics_render. render never blocks or waits on a writer: a
 // target being written while render reads it is picked up on its next 1 ms step. hd_haptics_init / hd_haptics_configure
 // only while nothing else uses the state.
 #pragma once
@@ -68,6 +68,7 @@ typedef struct {
     HdHapticsTarget target[2];
     HdHapticsVoice voice[2];
     atomic_uint gain_bits;  // p.gain, changeable while rendering (hd_haptics_set_gain)
+    atomic_uint low_freq_scale_bits;  // p.low_freq_scale, the same (hd_haptics_set_low_freq_scale)
     atomic_flag writer;     // serializes writers among themselves; render never takes it
     int ramp_samples, block_samples;
 } HdHaptics;
@@ -78,6 +79,8 @@ void hd_haptics_init(HdHaptics *h, const HdHapticsParams *params);
 // Replaces the parameters, keeping the current targets and voices; sanitizes them (rate, ramp, gains, curve).
 void hd_haptics_configure(HdHaptics *h, const HdHapticsParams *params);
 void hd_haptics_set_gain(HdHaptics *h, float gain);
+// What is playing glides to the new frequency over ramp_ms. Sanitized as the parameter is.
+void hd_haptics_set_low_freq_scale(HdHaptics *h, float scale);
 // Something else to play with the game's values (NULL: nothing), added before the limiter and with the side gains, but
 // not the global or the band ones. Only while nothing else uses the state.
 void hd_haptics_set_mix(HdHaptics *h, HdHapticsMix mix);
