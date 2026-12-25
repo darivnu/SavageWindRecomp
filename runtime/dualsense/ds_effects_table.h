@@ -55,7 +55,24 @@ X(HOOF_WOOD,     STEP,  80,  58, 0.05f, 0.46f,  1,  16,  50, 25)
 // The paraglider: the cloth catching the wind, then the wind while it lasts (its pitch and strength with the speed).
 X(GLIDE_OPEN,    HIT,   60,  95, 0.50f, 0.55f,  4,  50, 120, 400)
 X(GLIDE_WIND,    STEP,  60,  60, 0.80f, 0.24f, 200, 100, 250, 0)
+// Swimming: the pull of the arms, a dash, and falling into the water.
+X(SWIM_STROKE,   STEP,  50,  75, 0.70f, 0.30f, 60,  90, 180, 300)
+X(SWIM_DASH,     HIT,   55,  90, 0.60f, 0.50f, 10,  80, 220, 200)
+X(WATER_SPLASH,  HIT,   80,  50, 0.75f, 0.70f,  2,  60, 220, 400)
+// What slides or rolls under Link (his shield, the Master Cycle's wheels), held while it lasts, and the cycle's engine.
+X(SLIDE_SOFT,    STEP,  55,  55, 0.85f, 0.26f, 60,  50, 120, 0)  // snow and sand
+X(SLIDE_GRASS,   STEP,  75,  75, 0.70f, 0.26f, 50,  50, 100, 0)
+X(SLIDE_HARD,    STEP, 105, 105, 0.45f, 0.30f, 30,  50,  80, 0)
+X(CYCLE_ENGINE,  STEP,  48,  48, 0.15f, 0.26f, 80,  50, 200, 0)
 X(LAND,          HIT,   70,  45, 0.20f, 0.75f,  1,  30,  90, 150)
+
+// A Guardian's beam (effects_guardian.c): a pulse of its sight, then the shot. The blast itself is damage or an explosion.
+X(BEAM_AIM,      HIT,  110, 110, 0.00f, 0.38f,  2,  20,  35,  60)
+X(BEAM_FIRE,     HIT,  130,  70, 0.25f, 0.75f,  1,  40, 120, 200)
+
+// What Link keeps up: charging a spin attack, holding something with Magnesis (effects_charge.c)
+X(SPIN_CHARGE,   HIT,   60,  60, 0.25f, 0.35f, 40,   1,  60,   0)  // held; the pitch rises with the charge
+X(MAGNESIS,      HIT,   50,  50, 0.10f, 0.18f, 80,   1, 120,   0)  // held
 
 // Link's moves and Stasis (effects_moves.c). The moves come often: soft, and STEP
 X(ROLL,          STEP,  55,  75, 0.70f, 0.22f, 15,  70,  90, 150)
@@ -72,6 +89,16 @@ X(STASIS_END,    HIT,   60, 110, 0.30f, 0.75f,  5,  50, 180, 300)
 
 // Link's own state (effects_heartbeat.c): one thump of the two in a beat. Soft and dull: it goes on for a while.
 X(HEARTBEAT,     HIT,   60,  45, 0.05f, 0.30f,  8,  25,  70, 100)
+
+// Finding things (effects_items.c): very soft. A chest's lid creaks open; an item is a light touch.
+X(CHEST_OPEN,    HIT,   55,  85, 0.75f, 0.26f, 60, 220, 180, 1000)
+X(PICKUP,        HIT,  105, 125, 0.00f, 0.18f,  2,  10,  40, 150)  // (the gap: a handful at once is one touch)
+
+// The Champions' abilities (effects_champions.c)
+X(GALE_CHARGE,   HIT,   50, 115, 0.60f, 0.45f, 800,  50, 150, 300)  // the wind gathers ...
+X(GALE_JUMP,     HIT,  120,  55, 0.45f, 0.90f,  3,  90, 380, 300)  // ... and throws him up
+X(FURY,          HIT,  120,  50, 0.55f, 1.00f,  1, 220, 380, 500)
+X(GRACE,         HIT,   50,  80, 0.00f, 0.50f, 700, 200, 700, 1000)  // warm: it grows and goes, with no edge
 
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
 X(TEST_STEP,     STEP, 100, 100, 0, 0.50f,  2,  40,  40,  0)

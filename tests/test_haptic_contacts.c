@@ -68,8 +68,10 @@ int main(void) {
     assert(fabsf(k.speed - .2f) < 1e-5f && k.land_power == 4);
     assert(k.at[0] == 10 && k.at[1] == 20 && k.at[2] == 30);
     rt_haptic_contact(at(event));
-    assert(logs == 1 && !strcmp(last, "[contact] 1.500 type 15 limb 0xf kind 0 flags 0x6 material 18 / 7 speed 0.200 land 4.00 climb 0"
-                                      " actor GameROMPlayer (a -, b -)\n"));
+    char want[256];
+    snprintf(want, sizeof want, "[contact] 1.500 type 15 limb 0xf kind 0 flags 0x6 material 18 / 7 speed 0.200 land 4.00 climb 0"
+             " actor GameROMPlayer at %#llx (a -, b -)\n", (unsigned long long)k.actor_at);
+    assert(logs == 1 && !strcmp(last, want));
     assert(!memcmp(before, event, sizeof event));  // (the game's event is only read)
     assert(moves == 1);
 

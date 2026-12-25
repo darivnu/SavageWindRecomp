@@ -7,6 +7,8 @@
 #include "../hle.h"
 #include "ds_effects.h"
 #include "ds_weapon.h"
+#include "effects_champions.h"
+#include "effects_movement.h"
 #include "effects_moves.h"
 #include "hit_side.h"
 
@@ -55,7 +57,9 @@ static void play_effects(LinkAction a, uint64_t action) {
     static _Atomic float last_height = NAN;  // where the action before this one started
     float height = link_height(action), from = atomic_exchange(&last_height, height);
     ds_weapon_action(a);
+    effects_movement_action(a);
     effects_moves_action(a);
+    effects_champions_action(a);
     switch (a) {
     // Combat taken, on the side it comes from: when that is not known, on both, and on the left arm for the shield.
     case LINK_ACTION_PlayerDamage:

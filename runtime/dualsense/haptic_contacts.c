@@ -87,8 +87,8 @@ void rt_haptic_contact(uint64_t event) {
         actor_name(LD64(event + EV_ACTOR_A), a, sizeof a);
         actor_name(LD64(event + EV_ACTOR_B), b, sizeof b);
         LOG("[contact] %.3f type %u limb %#x kind %u flags %#x material %u / %u speed %.3f land %.2f climb %u actor %s"
-            " (a %s, b %s)\n", (double)plat_now_ns() / 1e9, k.type, k.limb, k.kind, k.flags, k.material_a, k.material_b,
-            k.speed, k.land_power, k.climb, k.actor[0] ? k.actor : "-", a[0] ? a : "-", b[0] ? b : "-");
+            " at %#llx (a %s, b %s)\n", (double)plat_now_ns() / 1e9, k.type, k.limb, k.kind, k.flags, k.material_a, k.material_b,
+            k.speed, k.land_power, k.climb, k.actor[0] ? k.actor : "-", (unsigned long long)k.actor_at, a[0] ? a : "-", b[0] ? b : "-");
     }
     effects_moves_contact(&k);
     if (k.is_link) link_contact(&k);

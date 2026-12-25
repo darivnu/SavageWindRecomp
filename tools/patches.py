@@ -1917,6 +1917,21 @@ def _glide_tick(gen, a):
             f'  /* {a:#x}: sub sp, sp, #0x40 (Link glides) */')
 
 
+# The same for swimming (PlayerSwimMove, 1.9.0 0x7000c98aa4), shield surfing (PlayerShieldRideMove, 0x7000c8f4c4) and the
+# Master Cycle Zero while Link rides it (MotorcycleRiddenByPlayer, 0x70005ba1e0, whose actor is the cycle).
+def _movement_tick(runtime, frame, what):
+    def patch(gen, a):
+        assert _word(gen, a) == _sub_sp(frame), hex(_word(gen, a))
+        return (f'{{ extern void {runtime}(uint64_t); {runtime}(c->x[0]); c->sp -= {frame:#x}; }}'
+                f'  /* {a:#x}: sub sp, sp, #{frame:#x} ({what}) */')
+    return patch
+
+
+_swim_tick = _movement_tick('rt_swim_tick', 0x40, 'Link swims')
+_surf_tick = _movement_tick('rt_surf_tick', 0xb0, 'Link surfs on his shield')
+_cycle_tick = _movement_tick('rt_cycle_tick', 0xb0, 'Link rides the Master Cycle Zero')
+
+
 # Link's bow (runtime/dualsense/effects_bow.c). His bow's state machine (1.9.0 0x7000ce7400) runs every frame. While he
 # draws, it stores how far the string is, 0 to 1, with a small setter that only it calls (0x7000e7eb60; s0 the value;
 # 0 when he does not draw). When he shoots it calls one function, once (0x7000ce81ac, the BowShoot animation; the hook
@@ -1935,6 +1950,31 @@ def _bow_shoot(gen, a):
             f'  /* {a:#x}: mov x19, x0 (Link shoots his bow) */')
 
 
+# What Link keeps up (runtime/dualsense/effects_charge.c). While he charges a spin attack on foot, his attack code works
+# out the charge level every frame (1.9.0 0x7000cb31e8) from the weapon's rate (s0), the frames charged (s1) and two
+# parameters of the action (x19). PlayerMagnetSubject's update, every frame of Magnesis, moves what it holds only when
+# it holds something (0x7000c836b4). The runtime only reads.
+def _spin_charge(gen, a):
+    assert _word(gen, a) == 0xa94b266a, hex(_word(gen, a))  # ldp x10, x9, [x19, #0xb0]
+    return ('{ extern void rt_spin_charge(uint64_t, uint32_t, uint32_t); '
+            'rt_spin_charge(c->x[19], (uint32_t)c->v[0], (uint32_t)c->v[1]); '
+            'uint64_t ea = c->x[19] + 0xb0; c->x[10] = LD64(ea); c->x[9] = LD64(ea + 8); }'
+            f'  /* {a:#x}: ldp x10, x9, [x19, #0xb0] (Link charges a spin attack) */')
+
+
+# The update of PlayerCutTurnLSword (1.9.0 0x7000c6d5f0, x0 the action): the spin of a two-handed weapon.
+def _spin_heavy(gen, a):
+    assert _word(gen, a) == _sub_sp(0xa0), hex(_word(gen, a))
+    return ('{ extern void rt_spin_heavy(uint64_t); rt_spin_heavy(c->x[0]); c->sp -= 0xa0; }'
+            f'  /* {a:#x}: sub sp, sp, #0xa0 (Link spins a two-handed weapon) */')
+
+
+def _magnesis_hold(gen, a):
+    assert _word(gen, a) == 0xf9400660, hex(_word(gen, a))  # ldr x0, [x19, #8]
+    return ('{ extern void rt_magnesis_hold(void); rt_magnesis_hold(); c->x[0] = LD64(c->x[19] + 8); }'
+            f'  /* {a:#x}: ldr x0, [x19, #8] (Magnesis holds something) */')
+
+
 # Explosions (runtime/dualsense/effects_explosion.c): the enter_ of the two actions that blow something up, BombExplode
 # (remote bombs and barrels, 1.9.0 0x700060af30) and Explode (bomb arrows, 0x7000654eec), where they keep x0, the
 # action; its actor, what blows up, is at +8. The runtime reads where it is; nothing of the game changes.
@@ -1943,6 +1983,42 @@ def _explosion(gen, a):
     assert w & 0xffffffe0 == 0xaa0003e0 and w & 31 in (19, 20), hex(w)  # mov x19 / x20, x0
     return (f'{{ extern void rt_explosion(uint64_t); rt_explosion(c->x[0]); c->x[{w & 31}] = c->x[0]; }}'
             f'  /* {a:#x}: mov x{w & 31}, x0 (something blows up) */')
+
+
+# A chest (runtime/dualsense/effects_items.c): where its AI, waiting closed, is told to open and marks itself open (1.9.0
+# 0x7000a9d23c, in the update of TreasureBox; x20 the chest's actor). The runtime only reads where it is.
+def _chest_open(gen, a):
+    assert _word(gen, a) == 0xf9406a68, hex(_word(gen, a))  # ldr x8, [x19, #0xd0]
+    return ('{ extern void rt_chest_open(uint64_t); rt_chest_open(c->x[20]); c->x[8] = LD64(c->x[19] + 0xd0); }'
+            f'  /* {a:#x}: ldr x8, [x19, #0xd0] (a chest opens) */')
+
+# Two of the Champions' abilities (runtime/dualsense/effects_champions.c). Urbosa's Fury: the function that lets the
+# lightning go (1.9.0 0x7000cdde1c, x0 Link), which only the two spin attacks call. Mipha's Grace: where Link comes back
+# with her effect (0x7000ceaefc, x19 Link), not a fairy's. The runtime is only told.
+def _urbosa_fury(gen, a):
+    assert _word(gen, a) == _sub_sp(0x60), hex(_word(gen, a))
+    return ('{ extern void rt_urbosa_fury(void); rt_urbosa_fury(); c->sp -= 0x60; }'
+            f"  /* {a:#x}: sub sp, sp, #0x60 (Urbosa's Fury) */")
+
+
+def _mipha_grace(gen, a):
+    assert _word(gen, a) == 0xf9462a68, hex(_word(gen, a))  # ldr x8, [x19, #0xc50]
+    return ('{ extern void rt_mipha_grace(void); rt_mipha_grace(); c->x[8] = LD64(c->x[19] + 0xc50); }'
+            f"  /* {a:#x}: ldr x8, [x19, #0xc50] (Mipha's Grace) */")
+
+# A Guardian's beam (runtime/dualsense/effects_guardian.c). The actions that aim one share a sight: its update runs every
+# frame (1.9.0 0x7000ba4774; x0 the sight, x1 the point it aims at), and one function makes it flash and go when the beam
+# is fired (0x7000ba4bc8; x0 the sight). The runtime only reads.
+def _beam_sight(gen, a):
+    assert _word(gen, a) == _sub_sp(0xc0), hex(_word(gen, a))
+    return ('{ extern void rt_beam_sight(uint64_t, uint64_t); rt_beam_sight(c->x[0], c->x[1]); c->sp -= 0xc0; }'
+            f'  /* {a:#x}: sub sp, sp, #0xc0 (a Guardian aims) */')
+
+
+def _beam_fire(gen, a):
+    assert _word(gen, a) == _sub_sp(0x50), hex(_word(gen, a))
+    return ('{ extern void rt_beam_fire(uint64_t); rt_beam_fire(c->x[0]); c->sp -= 0x50; }'
+            f'  /* {a:#x}: sub sp, sp, #0x50 (a Guardian fires) */')
 
 
 # DualSense haptic contacts (runtime/dualsense/haptic_contacts.c): every contact event of the game (a step, a landing,
@@ -2562,7 +2638,17 @@ PATCHES = {
     'link_action_enter': _link_action_enter,
     'explosion_bomb': _explosion,
     'explosion_arrow': _explosion,
+    'chest_open': _chest_open,
+
+    'urbosa_fury': _urbosa_fury,
+    'mipha_grace': _mipha_grace,
+
+    'beam_sight': _beam_sight,
+    'beam_fire': _beam_fire,
     'bow_draw': _bow_draw,
+    'spin_charge': _spin_charge,
+    'spin_heavy': _spin_heavy,
+    'magnesis_hold': _magnesis_hold,
     'bow_shoot': _bow_shoot,
     'guard_just_enter': _guard_just_begin,
     'guard_just_calc': _guard_just_tick,
@@ -2581,6 +2667,9 @@ PATCHES = {
     'camera_exit_active': _camera_exit_active,
     'camera_leave': _camera_leave,
     'glide_tick': _glide_tick,
+    'swim_tick': _swim_tick,
+    'surf_tick': _surf_tick,
+    'cycle_tick': _cycle_tick,
     'parry_hit': _parry_hit,
     'haptic_contact': _haptic_contact,
     'horse_ride': _horse_ride,
