@@ -92,7 +92,7 @@ RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, la
 RT_SRC   += runtime/dualsense/effects_bow.c  # (the haptic effects of Link's bow)
 RT_SRC   += runtime/dualsense/effects_explosion.c  # (the haptic effects of explosions)
 RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
-RT_SRC   += runtime/dualsense/effects_moves.c  # (the haptic effects of rolls, hops, Stasis, trees...)
+RT_SRC   += runtime/dualsense/effects_moves.c  # (the haptic effects of rolls, hops, Stasis...)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
             $(wildcard runtime/dualsense/*.h) \
             $(wildcard runtime/nvn/maxwell/*.h) $(wildcard runtime/nvn/vulkan/*.h) \
@@ -1248,7 +1248,7 @@ test-effects-movement: $(B)/test_effects_movement
 	$(B)/test_effects_movement
 .PHONY: test-effects-movement
 
-# The haptic effects of Link's moves, Stasis and trees (runtime/dualsense/effects_moves.c); no game files
+# The haptic effects of Link's moves and Stasis (runtime/dualsense/effects_moves.c); no game files
 $(B)/test_effects_moves: tests/test_effects_moves.c runtime/dualsense/effects_moves.c $(wildcard runtime/dualsense/*.h)
 	@mkdir -p $(B)
 	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_moves.c -lm

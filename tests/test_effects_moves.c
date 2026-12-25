@@ -1,4 +1,4 @@
-// The effects of Link's moves, Stasis and trees (runtime/dualsense/effects_moves.c). make test-effects-moves
+// The effects of Link's moves and Stasis (runtime/dualsense/effects_moves.c). make test-effects-moves
 #include <assert.h>
 #include <stdio.h>
 
@@ -41,7 +41,7 @@ int main(void) {
     assert(contact(CONTACT_BITA_LOCK_START) == 1 && effect == DS_EFFECT_STASIS_LOCK);
     assert(contact(CONTACT_BITA_LOCK_HIT) == 1 && effect == DS_EFFECT_STASIS_HIT);
     assert(contact(CONTACT_BITA_LOCK_END) == 1 && effect == DS_EFFECT_STASIS_END);
-    assert(contact(CONTACT_TREE_SPLIT) == 1 && effect == DS_EFFECT_TREE_SPLIT);
+
     // A parry, on the shield's side; Daruk's Protection on both; an address that is not the game's is not read.
     static uint32_t link[0xc44 / 4 + 1];
     uint64_t at = (uint64_t)(uintptr_t)link;
@@ -53,7 +53,7 @@ int main(void) {
 
     int others = 0;
     for (unsigned t = 0; t < CONTACT_TYPE_COUNT + 5; t++) others += contact(t);
-    assert(others == 4);
-    puts("effects_moves: moves, mounting, Stasis and trees checks passed");
+    assert(others == 3);
+    puts("effects_moves: moves, mounting and Stasis checks passed");
     return 0;
 }
