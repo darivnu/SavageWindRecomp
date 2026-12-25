@@ -62,6 +62,8 @@ X(ROLL,          STEP,  55,  75, 0.70f, 0.22f, 15,  70,  90, 150)
 X(HOP,           STEP,  80, 105, 0.35f, 0.20f,  3,  15,  40, 120)
 X(SLIDE,         STEP,  60,  50, 0.85f, 0.24f, 30, 220, 200, 400)
 X(MOUNT,         HIT,   65,  48, 0.20f, 0.40f,  2,  22,  70, 400)
+X(PARRY,         HIT,  150, 110, 0.00f, 0.90f,  1,  10,  70, 200)  // a clean, sharp click: nothing like GUARD_HIT
+X(DARUK,         HIT,   85,  60, 0.05f, 0.80f,  1,  35, 200, 200)  // Daruk's Protection: a big, round knock
 X(FLURRY,        HIT,   55, 125, 0.10f, 0.60f, 60, 120, 160, 500)  // time slows down: a long rising swell
 X(STASIS_LOCK,   HIT,  125,  70, 0.00f, 0.45f,  2,  40, 160, 200)
 X(STASIS_HIT,    HIT,  150, 150, 0.00f, 0.35f,  1,   8,  25, 50)   // a clean tick on top of the blow

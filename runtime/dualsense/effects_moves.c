@@ -26,6 +26,13 @@ void effects_moves_action(LinkAction a) {
     }
 }
 
+void rt_parry_hit(uint64_t link) {
+    enum { FLAGS = 0xc40, DARUK = 1 << 15 };  // (1.9.0) set just before when Daruk's Protection takes the blow
+    bool daruk = link >= GUEST_LO && link < GUEST_HI - FLAGS - 4 && LD32(link + FLAGS) & DARUK;
+    if (daruk) ds_effect_play(DS_EFFECT_DARUK, 1, 0);
+    else ds_effect_play(DS_EFFECT_PARRY, 1, -.4f);  // (the shield is on the left arm)
+}
+
 void effects_moves_ride(void) {
     if (atomic_load(&on_foot) && atomic_exchange(&on_foot, false)) ds_effect_play(DS_EFFECT_MOUNT, 1, 0);
 }
