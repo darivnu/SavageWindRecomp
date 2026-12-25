@@ -183,6 +183,7 @@ bool menu_input_captured(void) { return menu_open; }
 bool framepace_paused(void) { return false; }  // (ds_effects.c: the game is not in a menu)
 uint64_t rt_log_bytes;  // (rt.h's LOG: runtime/dispatch.c)
 void rt_log_capped(void) {}
+uint64_t plat_now_ns(void) { return 0; }
 
 static IpcResp command(uint32_t cmd, const void *data, uint32_t size) {
     IpcReq req = {.cmd = cmd, .data = data, .data_size = size};
