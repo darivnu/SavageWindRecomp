@@ -79,7 +79,8 @@ static DsTriggerEffect left(uint64_t link, LinkAction a, uint64_t now) {
     if (now < atomic_load(&loose_until)) return DS_TRIGGER_OFF;
     if (now < atomic_load(&parry_until)) return ds_trigger_vibrate(ZONE, 6, 60);
     if (now < atomic_load(&blow_until)) return ds_trigger_vibrate(ZONE, 6, 25);
-    if (is_link(link) && LD8(link + 0xc40) & 0x10) {  // (the shield is up: runtime/assists.c rt_guard_just_read)
+    // The shield is up (runtime/assists.c rt_guard_just_read), or he swings it to parry, which takes that state away.
+    if (is_link(link) && (LD8(link + 0xc40) & 0x10 || a == LINK_ACTION_PlayerGuardJust)) {
         int strength = shield_strength();
         if (strength) return ds_trigger_resist(ZONE, strength);
     }

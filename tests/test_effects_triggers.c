@@ -74,6 +74,9 @@ int main(void) {
     ms += 70; frame(); assert(L2 == 1605);
     ACT(PlayerGuardBreak); frame(); assert(L2 == DS_TRIGGER_OFF);
     ms += 510; frame(); assert(L2 == 1605);
+    // The parry's swing is still the shield.
+    ST8(link + 0xc40, 0); ACT(PlayerGuardJust); frame(); assert(L2 == 1605);
+    ACT(PlayerWait);
     // Lowered: loose at once, and nothing more asked.
     ST8(link + 0xc40, 0); frame(); assert(L2 == DS_TRIGGER_OFF);
     frame(); assert(L2 == 9999);
