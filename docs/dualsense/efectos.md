@@ -62,6 +62,15 @@ Los dos suenan más en el lado derecho, la mano de la cuerda.
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
 `EXPLOSION` suena entera a 4 m o menos de Link, baja con la distancia hasta un mínimo de 0,15 y desaparece a los 50 m.
 
+## Lado de los golpes
+
+`runtime/dualsense/hit_side.c`: el daño, los bloqueos con escudo y las explosiones suenan más en el lado por el que
+llegan. El lado es el de la cámara, no el de Link: lo que se ve a la izquierda se nota a la izquierda. De frente, por la
+espalda o encima, en los dos; de costado, al 0,8, para que la otra mano también lo note.
+
+Quién golpea sale del objeto de daño de Link, solo leyendo y comprobando cada dato. Si no se sabe, el daño va a los dos
+lados y el escudo a la izquierda, su brazo. La descarga, el hielo y la caída no tienen lado.
+
 ## Ajustes (solo en `savagewind.ini`)
 
 | Clave | Por defecto | Qué es |
