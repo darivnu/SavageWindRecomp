@@ -91,7 +91,7 @@ More in [Building on Windows](docs/BUILD-windows.md).
 ### Haptics and settings
 
 There is nothing to turn on: with a DualSense connected by USB, haptics and triggers are on from the first start. They are
-in the game's **Options > Controls**, and in the Savage Wind menu (F1):
+in the game's **Options > Controls**, and in the Savage Wind menu (F1, or Create and Options together on the controller):
 
 | Option | Default | |
 |---|---|---|
