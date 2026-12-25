@@ -168,7 +168,9 @@ La tabla de arriba es el diseño. Lo que ya suena está en [efectos.md](efectos.
 **Falta:**
 
 - **Combate:** en llamas, ataque sigiloso, el momento en que empieza la cámara lenta (hoy suena al atacar).
-- **Arco:** tipo de flecha, arcos de varias flechas, acierto y tiro a la cabeza, poca durabilidad y sin flechas.
+- **Arco:** en los actuadores, la textura de cada flecha, los arcos de varias flechas, el acierto y el tiro a la cabeza. R2 ya
+  distingue la flecha, el arco a punto de romperse y quedarse sin flechas.
+- **Gatillos:** la Furia de Urbosa, el surf con escudo y la moto.
 - **Runas:** Cryonis.
 - **Movimiento:** corriente ascendente, empujar objetos, rayo cerca, calor y frío extremos, Luna de Sangre,
   temblores de Eldin.
