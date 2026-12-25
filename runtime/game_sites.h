@@ -99,6 +99,9 @@
     X(bow_draw)               /* how far Link's bow is drawn (runtime/dualsense/effects_bow.c) */ \
     X(link_action_enter)      /* one of Link's actions starts (runtime/dualsense/link_actions.c) */ \
     X(glide_tick)             /* Link glides, every frame (runtime/dualsense/effects_movement.c) */ \
+    X(swim_tick)              /* Link swims, every frame (the same file) */ \
+    X(surf_tick)              /* he surfs on his shield */ \
+    X(cycle_tick)             /* he rides the Master Cycle Zero */ \
     X(haptic_contact)         /* a contact event: a step, a landing, a hit (runtime/dualsense/haptic_contacts.c) */ \
     X(stamp_icon)             /* a marker gets an icon of the map screen, or none (marker, icon) */ \
     X(stamp_add)              /* a marker of the save goes on the map (map, icon, position) */ \
