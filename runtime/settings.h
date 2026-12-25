@@ -173,7 +173,7 @@ typedef struct {
     bool adaptive_triggers;  // a DualSense's L2 / R2 resistance (dualsense/ds_triggers.h; default on)
     // DualSense haptics tuning (runtime/dualsense/hd_haptics.h's parameters), ini only and read when the device opens,
     // but for haptics_low_freq_scale, which is in the menus and followed at once:
-    float haptics_low_gain, haptics_high_gain;  // per band (haptics_low_gain / haptics_high_gain = 1)
+    float haptics_low_gain, haptics_high_gain;  // per band (haptics_low_gain = 16, haptics_high_gain = 1)
     float haptics_low_freq_scale;  // the low band's output frequency over the game's: 0.25..2 (default 1)
     float haptics_side_gain[2];                 // per actuator (haptics_side_gain = 1,1)
     int haptics_curve_points;                   // frequency response correction (haptics_curve = 40:1,160:.5,...;
@@ -397,6 +397,8 @@ enum { VIBRATION_MODE_CLASSIC, VIBRATION_MODE_HAPTICS, VIBRATION_MODE_COUNT };  
 #define HAPTICS_STRENGTH_MIN 0
 #define HAPTICS_STRENGTH_MAX 200
 #define HAPTICS_STRENGTH_DEFAULT 100
+// The game asks for .125 at most: at a gain of 1 its own vibration is hardly felt on the actuators. Not the motors' gain.
+#define HAPTICS_LOW_GAIN_DEFAULT 16
 #define HAPTICS_MAP_LEFT_DEFAULT 2   // (a USB DualSense's audio channels 3 and 4)
 #define HAPTICS_MAP_RIGHT_DEFAULT 3
 #define STICK_CAM_MIN 100      // (Controller camera speed, percent, in steps of 25; 200 to start with)

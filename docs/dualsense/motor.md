@@ -206,7 +206,8 @@ Solo en el ini, salvo `haptics_low_freq_scale` (se leen al arrancar; para la #8,
 | Clave | Por defecto | Qué es |
 |---|---|---|
 | `haptics_channel_map` | `2,3` | canal (desde 0) del actuador izquierdo y del derecho; `-1` deja fuera ese lado |
-| `haptics_low_gain`, `haptics_high_gain` | `1` | ganancia por banda |
+| `haptics_low_gain` | `16` | ganancia de la banda baja: el juego pide como mucho 0,125 y con `1` apenas se nota; no afecta a los motores (Classic). Un ini que ya traiga otro valor lo conserva |
+| `haptics_high_gain` | `1` | ganancia de la banda alta |
 | `haptics_low_freq_scale` | `1` | frecuencia de salida de la banda baja respecto a la del juego, de 0,25 a 2: con `0.75`, los 160 Hz del juego salen a 120 Hz, donde el actuador responde más; el resultado no sale de la banda (40,875–626,25 Hz) y `haptics_curve` se aplica a la frecuencia que sale |
 | `haptics_side_gain` | `1,1` | ganancia por actuador (izquierdo, derecho); la #4 midió el canal 4 unas 2,6 veces más fuerte |
 | `haptics_curve` | vacío (plana) | corrección por frecuencia: `hz:ganancia,...` en Hz crecientes, hasta 16 puntos; mal formada → plana |
@@ -219,7 +220,7 @@ Bluetooth…)»).
 ```
 [haptics] mode: classic rumble (the controller is not a DualSense)
 [haptics] opened 'DualSense Wireless Controller': 48000 Hz, 4 channels, 256-frame device buffer, actuators on channels 3 and 4
-[haptics] tuning: band gains 1 / 1, low frequency x1, side gains 1 / 1, curve 0 points
+[haptics] tuning: band gains 16 / 1, low frequency x1, side gains 1 / 1, curve 0 points
 [haptics] mode: DualSense haptics on 'DualSense Wireless Controller'
 [haptics] closed 'DualSense Wireless Controller' (device removed)
 ```

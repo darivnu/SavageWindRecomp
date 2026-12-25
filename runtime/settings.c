@@ -39,7 +39,7 @@ Settings g_settings = {
     .haptics_strength = HAPTICS_STRENGTH_DEFAULT,
     .haptics_effects = true, .haptics_steps = 100, .adaptive_triggers = true,
     .haptics_map = {HAPTICS_MAP_LEFT_DEFAULT, HAPTICS_MAP_RIGHT_DEFAULT},
-    .haptics_low_gain = 1, .haptics_high_gain = 1, .haptics_low_freq_scale = 1, .haptics_side_gain = {1, 1},
+    .haptics_low_gain = HAPTICS_LOW_GAIN_DEFAULT, .haptics_high_gain = 1, .haptics_low_freq_scale = 1, .haptics_side_gain = {1, 1},
     .freecam_sticks = true,
     .guide_menu_button = true,
     .controller_unfocused = false,
