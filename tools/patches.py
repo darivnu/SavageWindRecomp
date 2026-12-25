@@ -1917,19 +1917,12 @@ def _glide_tick(gen, a):
             f'  /* {a:#x}: sub sp, sp, #0x40 (Link glides) */')
 
 
-# DualSense haptics of free fall and of teleporting (runtime/dualsense/effects_fall.c): the updates of PlayerFall (1.9.0
-# 0x7000c75278) and PlayerWarp (0x7000c9fd54), every frame of each; x0 the action, Link at +8. The runtime only reads.
+# DualSense haptic wind of free fall (runtime/dualsense/effects_fall.c): the update of PlayerFall (1.9.0 0x7000c75278),
+# every frame of it; x0 the action, Link at +8. The runtime only reads.
 def _fall_tick(gen, a):
     assert _word(gen, a) == _sub_sp(0x50), hex(_word(gen, a))
     return ('{ extern void rt_fall_tick(uint64_t); rt_fall_tick(c->x[0]); c->sp -= 0x50; }'
             f'  /* {a:#x}: sub sp, sp, #0x50 (Link falls) */')
-
-
-def _warp_tick(gen, a):
-    assert _word(gen, a) == 0xa9be7bfd, hex(_word(gen, a))  # stp x29, x30, [sp, #-0x20]!
-    return ('{ extern void rt_warp_tick(uint64_t); rt_warp_tick(c->x[0]); '
-            'uint64_t ea = c->sp - 0x20; ST64(ea, c->x[29]); ST64(ea + 8, c->x[30]); c->sp = ea; }'
-            f'  /* {a:#x}: stp x29, x30, [sp, #-0x20]! (Link teleports) */')
 
 
 # Link's bow (runtime/dualsense/effects_bow.c). His bow's state machine (1.9.0 0x7000ce7400) runs every frame. While he
@@ -2578,7 +2571,6 @@ PATCHES = {
     'explosion_bomb': _explosion,
     'explosion_arrow': _explosion,
     'fall_tick': _fall_tick,
-    'warp_tick': _warp_tick,
     'bow_draw': _bow_draw,
     'bow_shoot': _bow_shoot,
     'guard_just_enter': _guard_just_begin,

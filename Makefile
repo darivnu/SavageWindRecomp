@@ -93,7 +93,7 @@ RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, la
 RT_SRC   += runtime/dualsense/effects_bow.c  # (the haptic effects of Link's bow)
 RT_SRC   += runtime/dualsense/hit_side.c  # (the side a blow or an explosion comes from)
 RT_SRC   += runtime/dualsense/effects_explosion.c  # (the haptic effects of explosions)
-RT_SRC   += runtime/dualsense/effects_fall.c  # (the haptic effects of free fall and teleporting)
+RT_SRC   += runtime/dualsense/effects_fall.c  # (the haptic wind of free fall)
 RT_SRC   += runtime/dualsense/effects_heartbeat.c  # (the haptic heartbeat of low life and stamina)
 RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
 RT_SRC   += runtime/dualsense/effects_moves.c  # (the haptic effects of rolls, hops, Stasis...)
@@ -1245,7 +1245,7 @@ test-hit-side: $(B)/test_hit_side
 	$(B)/test_hit_side
 .PHONY: test-hit-side
 
-# The haptic effects of free fall and teleporting (runtime/dualsense/effects_fall.c); no game files
+# The haptic wind of free fall (runtime/dualsense/effects_fall.c); no game files
 $(B)/test_effects_fall: tests/test_effects_fall.c runtime/dualsense/effects_fall.c $(wildcard runtime/dualsense/*.h)
 	@mkdir -p $(B)
 	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_fall.c -lm

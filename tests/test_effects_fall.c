@@ -1,4 +1,4 @@
-// The haptic effects of free fall and teleporting (runtime/dualsense/effects_fall.c), with no game. make test-effects-fall
+// The haptic wind of free fall (runtime/dualsense/effects_fall.c), with no game. make test-effects-fall
 #undef NDEBUG
 #include <assert.h>
 #include <stdio.h>
@@ -11,8 +11,6 @@
 #define GUEST_HI UINT64_MAX
 #include "../runtime/dualsense/effects_fall.c"
 
-static uint64_t now_ns = 5000000000ull;
-uint64_t plat_now_ns(void) { return now_ns; }
 static int holds;
 static DsEffect effect;
 static float level, pitch_now;
@@ -39,13 +37,6 @@ int main(void) {
     }
     fall(-5); assert(level == 1);
     action[1] = 0; holds = 0; fall(-1); assert(holds == 0);
-
-    rt_warp_tick(0); float start = level;
-    assert(effect == DS_EFFECT_WARP);
-    for (int i = 0; i < 100; i++) { last = level, now_ns += 16666667, rt_warp_tick(0); assert(level > last); }
-    for (int i = 0; i < 100; i++) now_ns += 16666667, rt_warp_tick(0);
-    assert(level == 1);
-    now_ns += 1000000000ull, rt_warp_tick(0); assert(level == start);  // (the next one starts again)
-    puts("effects_fall: wind, still and bad values, and teleport checks passed");
+    puts("effects_fall: wind, still and bad values checks passed");
     return 0;
 }

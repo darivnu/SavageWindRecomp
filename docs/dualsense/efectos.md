@@ -68,14 +68,10 @@ Los dos suenan más en el lado derecho, la mano de la cuerda.
 
 ## Caída libre y teletransporte
 
-`runtime/dualsense/effects_fall.c`, con dos enganches de solo lectura, uno en cada acción de Link:
+`runtime/dualsense/effects_fall.c`, con un enganche de solo lectura: mientras cae a más de 12 m/s suena `FALL_WIND`, un
+viento que sube de fuerza y de tono con la velocidad. Al abrir la paravela acaba la acción de caer y suena solo su viento. `haptics_steps` baja también `FALL_WIND`.
 
-| Mientras | Efecto | Intensidad y tono |
-|---|---|---|
-| Cae a más de 12 m/s | `FALL_WIND` | suben con la velocidad de caída |
-| Se teletransporta | `WARP` | suben durante 2,5 s |
-
-Al abrir la paravela acaba la acción de caer y suena solo su viento. `haptics_steps` baja también `FALL_WIND`.
+Al teletransportarse suena `WARP` una vez (`effects_moves.c`): un zumbido largo que sube.
 
 ## Explosiones
 

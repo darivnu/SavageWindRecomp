@@ -1,8 +1,7 @@
-// The haptic effects of free fall and teleporting (effects_fall.h). What each one feels like: ds_effects_table.h.
+// The haptic wind of free fall (effects_fall.h). What it feels like: ds_effects_table.h.
 #include "effects_fall.h"
 
 #include <math.h>
-#include <stdatomic.h>
 
 #include "../hle.h"
 #include "ds_effects.h"
@@ -22,17 +21,4 @@ void rt_fall_tick(uint64_t action) {
     if (!isfinite(down) || down < WIND_FROM) return;
     float x = fminf((down - WIND_FROM) / (WIND_FULL - WIND_FROM), 1);
     ds_effect_hold(DS_EFFECT_FALL_WIND, .15f + .85f * x, 0, .7f + .9f * x);
-}
-
-#define WARP_GAP_NS 250000000ull  // no update for this long: another teleport
-#define WARP_RISE_NS 2500000000ull
-
-// A hum that rises while he comes apart.
-void rt_warp_tick(uint64_t action) {
-    static _Atomic uint64_t first_ns, last_ns;
-    (void)action;
-    uint64_t now = plat_now_ns();
-    if (now - atomic_exchange(&last_ns, now) > WARP_GAP_NS) atomic_store(&first_ns, now);
-    float x = fminf((float)(now - atomic_load(&first_ns)) / (float)WARP_RISE_NS, 1);
-    ds_effect_hold(DS_EFFECT_WARP, .25f + .75f * x, 0, .7f + x);
 }

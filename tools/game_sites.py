@@ -516,12 +516,9 @@ SITES = [
     # link_action_enter below
     Site('bow_draw', 'code', '90000008/9f00001f 91000108/ffc003ff f9400108 b4000008/ff00001f bd00a100 d65f03c0', 0),
     Site('bow_shoot', 'code', 'aa0003f3 71011d1f 54000001/ff00001f 528008e0 94000000/fc000000 f9400268 aa1303e0 b95f8e75', 0),
-    # PlayerFall's and PlayerWarp's updates (tools/patches.py _fall_tick, _warp_tick; runtime/dualsense/effects_fall.c):
-    # by pattern only too
+    # PlayerFall's update (tools/patches.py _fall_tick; runtime/dualsense/effects_fall.c): by pattern only too
     Site('fall_tick', 'code', 'd10143ff a9017bfd f90013f7 a90357f6 a9044ff4 910043fd aa0003f3 f9400400 f9400008 '
          'f9430908 d63f0100 36000000/fff8001f', 0),
-    Site('warp_tick', 'code', 'a9be7bfd f9000bf3 910003fd f9400408 52841789 aa0003f3 f829691f f9400400 '
-         '94000000/fc000000 f9400668 2a1f03e1 2a1f03e2 f942b100 94000000/fc000000', 0),
     # explosions (tools/patches.py _explosion; runtime/dualsense/effects_explosion.c): by pattern only too
     Site('explosion_bomb', 'code', 'aa0003f3 b9451909 321b0129 b9051909 f9400408 f940c914 b4000014/ff00001f 52800261', 0),
     Site('explosion_arrow', 'code', 'aa0003f4 f9408508 d63f0100 aa1403e0 94000000/fc000000 f9402a88 39400108 34000008/ff00001f', 0),
@@ -959,7 +956,6 @@ OPTIONAL_GROUPS = [
     ('explosion_bomb', 'explosion_arrow'),  # (haptic effects of explosions: without them they do not play)
     ('bow_draw', 'bow_shoot'),  # (haptic effects of Link's bow: without them they do not play)
     ('fall_tick',),  # (haptic wind of a free fall: without it it does not play)
-    ('warp_tick',),  # (haptic effect of teleporting: without it it does not play)
     ('link_action_enter',),  # (haptic effects of Link's actions: without it those effects do not play)
     ('guard_just_enter', 'guard_just_calc', 'guard_just_window'),  # (Perfect guard window: without all three, the setting does nothing)
     ('guard_just_read',),  # (Perfect guard window's independent part: without it, the window ends with the action's animation)

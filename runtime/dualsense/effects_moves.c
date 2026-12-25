@@ -14,6 +14,7 @@ void effects_moves_action(LinkAction a) {
     case LINK_ACTION_PlayerCutAfterJust: ds_effect_play(DS_EFFECT_FLURRY, 1, 0); break;
     case LINK_ACTION_PlayerHorseGetOff: ds_effect_play(DS_EFFECT_MOUNT, .7f, 0); break;
     case LINK_ACTION_PlayerHorseJump: case LINK_ACTION_PlayerRideJump: ds_effect_play(DS_EFFECT_HOP, 1, 0); break;
+    case LINK_ACTION_PlayerWarp: ds_effect_play(DS_EFFECT_WARP, 1, 0); break;
     default: break;
     }
 }
