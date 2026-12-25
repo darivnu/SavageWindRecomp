@@ -43,16 +43,17 @@ int main(void) {
     memcpy(sight[0], &actor, 8), memcpy(sight[1], &actor, 8);
 
     // Slow and soft at first, quicker and harder as it closes, then one shot. On the Guardian's side.
-    int slow = aim(0, 2, 2); assert(slow >= 4 && slow <= 5 && last < .5f && side == -.5f);
-    int half = aim(0, 1, 2); assert(half > slow && last > .5f);
-    int locked = aim(0, 0, 2); assert(locked > half && last == 1);
+    aim(0, 2, .1); assert(pulses == 1 && last < .45f && side == -.5f);
+    int slow = aim(0, 2, 1.4); assert(slow >= 3 && last < .6f);
+    int half = aim(0, 0, 1.5); assert(half > slow && last > .8f && last < 1);  // (locked, but the shot is not near yet)
+    int full = aim(0, 0, 1.5), end = aim(0, 0, .5); assert(full > half && end >= 3 && last == 1);
     rt_beam_fire(at(sight[0])); assert(shots == 1 && last == 1 && side == -.5f);
     rt_beam_fire(at(sight[0])); assert(shots == 1);  // (nobody aims any more)
 
     // It begins again after a pause, and two at a time keep apart.
     aim(0, 2, .2); clock_s += 1; aim(0, 1, .1); assert(last < .5f);
     aim(1, 2, .1); assert(last < .5f);
-    aim(0, 0, .5); assert(last == 1);
+    aim(0, 0, .5); assert(last > .6f);
 
     // Aimed at something else, no Link, bad values: nothing.
     target[0] = 140; assert(aim(0, 1, 1) == 0); rt_beam_fire(at(sight[0])); assert(shots == 1);

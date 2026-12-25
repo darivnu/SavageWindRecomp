@@ -1,6 +1,7 @@
 // The haptic effects of a Guardian's beam (effects_guardian.h): while it aims at Link, pulses that come quicker and
-// harder as the sight closes on him, on the side it aims from, and a kick when it fires. The blast is felt as damage or
-// as an explosion (link_actions.c, effects_explosion.c). What they feel like: ds_effects_table.h.
+// harder as the sight closes on him and the shot draws near, on the side it aims from, and a kick when it fires. The
+// blast is felt as damage or as an explosion (link_actions.c, effects_explosion.c). What they feel like:
+// ds_effects_table.h.
 #include "effects_guardian.h"
 
 #include <math.h>
@@ -15,13 +16,14 @@
 enum { SIGHT_ACTOR = 0, SIGHT_SPREAD = 0x84 };  // (1.9.0) who aims; how far the sight still wanders, 0 once it is locked
 #define AT_LINK_M 3.0f    // a point this near him is him
 #define SLOW_S .45        // between pulses, when it starts to aim ...
-#define QUICK_S .13       // ... and when it is locked
+#define QUICK_S .13       // ... and when it is about to fire
+#define AIM_S 4.5         // it fires some 5 s after it starts to aim, long after its sight is locked (1 to 2 s)
 #define FORGET_S .5       // not seen for this long: it aims anew
 
 static struct {
     uint64_t sight;
     float widest;       // the spread it began with
-    double seen, next;  // seconds
+    double since, seen, next;  // seconds: since it aims, last seen, when the next pulse is due
     bool at_link;
 } sights[4];
 // (the game may run two Guardians on two threads; who finds it taken skips a frame, and never waits)
@@ -71,7 +73,7 @@ void rt_beam_sight(uint64_t sight, uint64_t target) {
     double now = (double)plat_now_ns() / 1e9;
     int i = slot_of(sight);
     if (sights[i].sight != sight || now - sights[i].seen > FORGET_S) {
-        sights[i].sight = sight, sights[i].widest = 0, sights[i].next = now;
+        sights[i].sight = sight, sights[i].widest = 0, sights[i].since = sights[i].next = now;
         if (ENV("SAVAGEWIND_HAPTICS_EVENTS")) LOG("[haptics] %.3f a beam starts to aim, spread %.2f\n", now, spread);
     }
     sights[i].seen = now;
@@ -79,9 +81,10 @@ void rt_beam_sight(uint64_t sight, uint64_t target) {
     sights[i].at_link = aims_at_link(target);
     bool due = sights[i].at_link && now >= sights[i].next;
     float locked = sights[i].widest > 0 ? 1 - fmaxf(spread, 0) / sights[i].widest : 1;  // 0 at first, 1 once locked
-    if (due) sights[i].next = now + SLOW_S + (QUICK_S - SLOW_S) * locked;
+    float tension = .4f * locked + .6f * fminf((float)((now - sights[i].since) / AIM_S), 1);
+    if (due) sights[i].next = now + SLOW_S + (QUICK_S - SLOW_S) * tension;
     pthread_mutex_unlock(&mu);
-    if (due) ds_effect_play(DS_EFFECT_BEAM_AIM, .4f + .6f * locked, side_of_sight(sight));
+    if (due) ds_effect_play(DS_EFFECT_BEAM_AIM, .4f + .6f * tension, side_of_sight(sight));
 }
 
 void rt_beam_fire(uint64_t sight) {
