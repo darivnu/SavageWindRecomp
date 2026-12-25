@@ -278,7 +278,8 @@ def main():
         version, found = gs.for_module(Nso(main_nso), BASE, allow_unsupported=True)
         if version == '1.9.0':
             for name in ('haptic_contact', 'link_action_enter', 'glide_tick', 'swim_tick', 'surf_tick', 'cycle_tick',
-                         'spin_charge', 'spin_heavy', 'magnesis_hold', 'parry_hit'):
+                         'spin_charge', 'spin_heavy', 'magnesis_hold', 'parry_hit', 'explosion_bomb', 'explosion_arrow',
+                         'bow_draw', 'bow_shoot', 'beam_sight', 'beam_fire', 'urbosa_fury', 'mipha_grace', 'chest_open'):
                 check(name in found, f'{name}: found in the 1.9.0 files')
     print(f'ok: {checks} checks')
 

@@ -2,13 +2,20 @@
 #include "effects_moves.h"
 
 #include <math.h>
+#include <stdatomic.h>
 
 #include "../hle.h"
 #include "ds_effects.h"
 #include "hit_side.h"
 
+// Link was seen on his feet since he last rode: the next ride is a new one. Not a time without riding, which a pause
+// menu gives too.
+static atomic_bool on_foot;
+RT_ON_RESET(effects_moves_reset) { atomic_store(&on_foot, false); }
+
 void effects_moves_action(LinkAction a) {
     switch (a) {
+    case LINK_ACTION_PlayerWait: case LINK_ACTION_PlayerMove: atomic_store(&on_foot, true); break;
     case LINK_ACTION_PlayerFrontRoll: ds_effect_play(DS_EFFECT_ROLL, 1, 0); break;
     // (the plain jump, PlayerJump, plays nothing: its landing already does)
     case LINK_ACTION_PlayerBackJump: case LINK_ACTION_PlayerSideStep: ds_effect_play(DS_EFFECT_HOP, 1, 0); break;
@@ -40,6 +47,10 @@ static void tree(const float t[3]) {
     }
     float force = known ? fminf((25 - d) / 21, 1) : 0;
     if (force > .15f) ds_effect_play(DS_EFFECT_TREE_SPLIT, force, hit_side_of(t));  // (less is hardly felt)
+}
+
+void effects_moves_ride(void) {
+    if (atomic_load(&on_foot) && atomic_exchange(&on_foot, false)) ds_effect_play(DS_EFFECT_MOUNT, 1, 0);
 }
 
 void effects_moves_contact(const HapticContact *k) {
