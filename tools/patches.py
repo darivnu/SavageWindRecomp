@@ -1935,6 +1935,31 @@ def _bow_shoot(gen, a):
             f'  /* {a:#x}: mov x19, x0 (Link shoots his bow) */')
 
 
+# What Link keeps up (runtime/dualsense/effects_charge.c). While he charges a spin attack on foot, his attack code works
+# out the charge level every frame (1.9.0 0x7000cb31e8) from the weapon's rate (s0), the frames charged (s1) and two
+# parameters of the action (x19). PlayerMagnetSubject's update, every frame of Magnesis, moves what it holds only when
+# it holds something (0x7000c836b4). The runtime only reads.
+def _spin_charge(gen, a):
+    assert _word(gen, a) == 0xa94b266a, hex(_word(gen, a))  # ldp x10, x9, [x19, #0xb0]
+    return ('{ extern void rt_spin_charge(uint64_t, uint32_t, uint32_t); '
+            'rt_spin_charge(c->x[19], (uint32_t)c->v[0], (uint32_t)c->v[1]); '
+            'uint64_t ea = c->x[19] + 0xb0; c->x[10] = LD64(ea); c->x[9] = LD64(ea + 8); }'
+            f'  /* {a:#x}: ldp x10, x9, [x19, #0xb0] (Link charges a spin attack) */')
+
+
+# The update of PlayerCutTurnLSword (1.9.0 0x7000c6d5f0, x0 the action): the spin of a two-handed weapon.
+def _spin_heavy(gen, a):
+    assert _word(gen, a) == _sub_sp(0xa0), hex(_word(gen, a))
+    return ('{ extern void rt_spin_heavy(uint64_t); rt_spin_heavy(c->x[0]); c->sp -= 0xa0; }'
+            f'  /* {a:#x}: sub sp, sp, #0xa0 (Link spins a two-handed weapon) */')
+
+
+def _magnesis_hold(gen, a):
+    assert _word(gen, a) == 0xf9400660, hex(_word(gen, a))  # ldr x0, [x19, #8]
+    return ('{ extern void rt_magnesis_hold(void); rt_magnesis_hold(); c->x[0] = LD64(c->x[19] + 8); }'
+            f'  /* {a:#x}: ldr x0, [x19, #8] (Magnesis holds something) */')
+
+
 # Explosions (runtime/dualsense/effects_explosion.c): the enter_ of the two actions that blow something up, BombExplode
 # (remote bombs and barrels, 1.9.0 0x700060af30) and Explode (bomb arrows, 0x7000654eec), where they keep x0, the
 # action; its actor, what blows up, is at +8. The runtime reads where it is; nothing of the game changes.
@@ -2563,6 +2588,9 @@ PATCHES = {
     'explosion_bomb': _explosion,
     'explosion_arrow': _explosion,
     'bow_draw': _bow_draw,
+    'spin_charge': _spin_charge,
+    'spin_heavy': _spin_heavy,
+    'magnesis_hold': _magnesis_hold,
     'bow_shoot': _bow_shoot,
     'guard_just_enter': _guard_just_begin,
     'guard_just_calc': _guard_just_tick,
