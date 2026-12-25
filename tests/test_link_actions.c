@@ -36,6 +36,7 @@ static LinkAction told = LINK_ACTION_COUNT;
 void ds_weapon_action(LinkAction a) { told = a; }
 static LinkAction trigger_told = LINK_ACTION_COUNT;
 void effects_triggers_action(LinkAction a, uint64_t action) { (void)action; trigger_told = a; }
+void effects_movement_action(LinkAction a) { assert(a == told); }
 void effects_moves_action(LinkAction a) { assert(a == told); }
 
 int main(void) {

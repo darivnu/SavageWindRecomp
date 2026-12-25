@@ -13,10 +13,11 @@
 static uint64_t now_ns = 10000000000ull;
 uint64_t plat_now_ns(void) { return now_ns; }
 static int holds;
+static DsEffect held[DS_EFFECT_COUNT];
 static float hold_i, hold_p;
 void ds_effect_hold(DsEffect e, float i, float s, float p) {
-    assert(e == DS_EFFECT_GLIDE_WIND && i > 0 && i <= 1 && s == 0 && p >= .5f && p <= 2);
-    holds++, hold_i = i, hold_p = p;
+    assert(e < DS_EFFECT_COUNT && holds < DS_EFFECT_COUNT && i > 0 && i <= 1 && s == 0 && p >= .5f && p <= 2);
+    held[holds++] = e, hold_i = i, hold_p = p;
 }
 
 static DsEffect effect[4];
@@ -29,6 +30,78 @@ void ds_effect_play(DsEffect e, float i, float s) {
 static void send(HapticContact k) { plays = 0; effects_movement_contact(&k); }
 #define STEP(m, v, l) ((HapticContact){.type = CONTACT_PLAYER_STEP, .limb = l, .material_b = m, .speed = v})
 #define LAND(p) ((HapticContact){.type = CONTACT_PLAYER_LAND, .limb = 0x18, .material_b = MATERIAL_WOOD, .land_power = p})
+
+#define AT(p) ((uint64_t)(uintptr_t)(p))
+static void put(void *base, unsigned at, float v) { memcpy((char *)base + at, &v, 4); }
+
+static _Alignas(8) unsigned char swimmer[LINK_CONTROLLER + 8], pad[CONTROLLER_STICK + 8];
+static int strokes(int frames, float push) {
+    uint64_t action[2] = {0, AT(swimmer)};
+    put(pad, CONTROLLER_STICK, 0), put(pad, CONTROLLER_STICK + 4, push);
+    int n = 0;
+    for (int i = 0; i < frames; i++) { now_ns += 16666667; plays = 0; rt_swim_tick(AT(action)); n += plays; }
+    return n;
+}
+
+static void swimming(void) {
+    memcpy(swimmer + LINK_CONTROLLER, &(uint64_t){AT(pad)}, 8);
+    now_ns += SWIM_NS + 1;
+    assert(strokes(35, 1) == 0 && strokes(10, 1) == 1 && effect[0] < DS_EFFECT_COUNT);  // (the first pull at .67 s)
+    assert(strokes(600, 1) == 9);  // (10 s: one every 1.11 s)
+    now_ns += SWIM_NS + 1;
+    assert(strokes(600, .6f) == 5);  // (one every 1.85 s, the first at 1.1 s)
+    assert(strokes(600, 0) == 0 && strokes(60, NAN) == 0);
+    rt_swim_tick(0);
+
+    plays = 0;
+    effects_movement_action(LINK_ACTION_PlayerFall), effects_movement_action(LINK_ACTION_PlayerSwimWait);
+    assert(plays == 1 && effect[0] == DS_EFFECT_WATER_SPLASH);
+    effects_movement_action(LINK_ACTION_PlayerSwimMove); assert(plays == 1);  // (already in the water)
+    effects_movement_action(LINK_ACTION_PlayerSwimDash); assert(plays == 2 && effect[1] == DS_EFFECT_SWIM_DASH);
+    effects_movement_action(LINK_ACTION_PlayerMove), effects_movement_action(LINK_ACTION_PlayerSwimWait);
+    assert(plays == 2);  // (he walked in)
+}
+
+static void surfing(void) {
+    static _Alignas(8) unsigned char link[ACTOR_VELOCITY + 12];
+    uint64_t action[2] = {0, AT(link)};
+    HapticContact k = {.type = CONTACT_DEFAULT, .material_a = MATERIAL_SNOW, .material_b = MATERIAL_SURFING, .land_power = 12};
+    put(link, ACTOR_VELOCITY, .3f);
+    now_ns += 1000000000, holds = 0;
+    rt_surf_tick(AT(action)); assert(!holds);  // (in the air)
+    send(k); assert(plays == 1 && effect[0] == DS_EFFECT_LAND);
+    now_ns += 200000000;
+    send(k); assert(!plays);
+    rt_surf_tick(AT(action)); assert(holds == 1 && held[0] == DS_EFFECT_SLIDE_SOFT);
+    float i0 = hold_i;
+    put(link, ACTOR_VELOCITY, .7f);
+    k.material_a = MATERIAL_GRASS, send(k), rt_surf_tick(AT(action));
+    assert(holds == 2 && held[1] == DS_EFFECT_SLIDE_GRASS && hold_i > i0);
+    put(link, ACTOR_VELOCITY, 0), rt_surf_tick(AT(action)); assert(holds == 2);  // (standing still)
+    put(link, ACTOR_VELOCITY, NAN), rt_surf_tick(AT(action)), rt_surf_tick(0); assert(holds == 2);
+    k.material_b = MATERIAL_STONE, now_ns += 1000000000; send(k); assert(!plays);  // (not the shield)
+}
+
+static void cycling(void) {
+    static _Alignas(8) unsigned char cycle_at[CYCLE_SPEED + 8], wheel[2][WHEEL_ON_GROUND + 1];
+    uint64_t action[2] = {0, AT(cycle_at)};
+    for (int i = 0; i < 2; i++) memcpy(cycle_at + CYCLE_WHEELS + 8 * i, &(uint64_t){AT(wheel[i])}, 8), wheel[i][WHEEL_ON_GROUND] = 1;
+    HapticContact k = {.type = CONTACT_DEFAULT, .material_a = MATERIAL_STONE, .material_b = CYCLE_TYRE, .actor_at = AT(cycle_at)};
+    now_ns += RIDE_NS + 1, plays = holds = 0;
+    rt_cycle_tick(AT(action));
+    assert(holds == 1 && held[0] == DS_EFFECT_CYCLE_ENGINE && !plays);
+    float idle = hold_i, low = hold_p;
+    put(cycle_at, CYCLE_THROTTLE, 1), put(cycle_at, CYCLE_SPEED, 16), rt_cycle_tick(AT(action));
+    assert(holds == 2 && hold_i > 2 * idle && hold_p > low);
+    effects_movement_other(&k), rt_cycle_tick(AT(action));
+    assert(holds == 4 && held[3] == DS_EFFECT_SLIDE_HARD && !plays);
+    wheel[0][WHEEL_ON_GROUND] = wheel[1][WHEEL_ON_GROUND] = 0;
+    for (int i = 0; i < 8; i++) { holds = 0, now_ns += 100000000; rt_cycle_tick(AT(action)); assert(holds == 1 && !plays); }
+    wheel[1][WHEEL_ON_GROUND] = 1, rt_cycle_tick(AT(action)); assert(plays == 1 && effect[0] == DS_EFFECT_LAND);
+    k.actor_at++, now_ns += GROUND_NS + 1, holds = 0;
+    effects_movement_other(&k), rt_cycle_tick(AT(action)); assert(holds == 1);  // (another cycle's wheels)
+    put(cycle_at, CYCLE_SPEED, NAN), holds = 0, rt_cycle_tick(AT(action)), rt_cycle_tick(0); assert(!holds);
+}
 
 int main(void) {
     send(STEP(MATERIAL_STONE, .05f, CONTACT_FOOT_L));
@@ -79,7 +152,7 @@ int main(void) {
     float slow[3] = {.1f, 0, 0}, fast[3] = {.3f, -.3f, 0}, nan[3] = {NAN, 0, 0};
     memcpy(link + ACTOR_VELOCITY, slow, 12);
     for (int i = 0; i < 30; i++) { now_ns += 16666667; rt_glide_tick((uint64_t)(uintptr_t)glide); }
-    assert(plays == 1 && effect[0] == DS_EFFECT_GLIDE_OPEN && holds == 30);
+    assert(plays == 1 && effect[0] == DS_EFFECT_GLIDE_OPEN && holds == 30 && held[0] == DS_EFFECT_GLIDE_WIND);
     float i0 = hold_i, p0 = hold_p;
     memcpy(link + ACTOR_VELOCITY, fast, 12);
     rt_glide_tick((uint64_t)(uintptr_t)glide); assert(plays == 1 && hold_i > i0 && hold_p > p0);
@@ -87,6 +160,9 @@ int main(void) {
     rt_glide_tick((uint64_t)(uintptr_t)glide); assert(plays == 2);
     memcpy(link + ACTOR_VELOCITY, nan, 12); holds = 0;
     rt_glide_tick((uint64_t)(uintptr_t)glide); rt_glide_tick(0); assert(!holds);
-    puts("effects_movement: steps, materials, landing, climbing, hooves and paraglider checks passed");
+    swimming();
+    surfing();
+    cycling();
+    puts("effects_movement: steps, landing, climbing, hooves, paraglider, swimming, surfing and Master Cycle checks passed");
     return 0;
 }
