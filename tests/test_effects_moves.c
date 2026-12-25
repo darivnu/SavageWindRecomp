@@ -3,6 +3,8 @@
 #include <stdio.h>
 
 #include "../runtime/hle.h"
+#undef LOG
+#define LOG(...) ((void)0)
 #undef GUEST_LO
 #undef GUEST_HI
 #define GUEST_LO 0x1000ull  // (the test's own memory stands for the game's)
@@ -16,8 +18,12 @@ void ds_effect_play(DsEffect e, float i, float s) {
     assert(e < DS_EFFECT_COUNT && i > 0 && i <= 1 && s >= -1 && s <= 0);
     effect = e, intensity = i, at_side = s, plays++;
 }
+static float tree_x;
+static bool link_known = true;
+bool hit_link_position(float p[3]) { p[0] = p[1] = p[2] = 0; return link_known; }
+float hit_side_of(const float p[3]) { (void)p; return -.5f; }
 static int act(LinkAction a) { plays = 0; effects_moves_action(a); return plays; }
-static int contact(unsigned type) { plays = 0; effects_moves_contact(&(HapticContact){.type = type}); return plays; }
+static int contact(unsigned type) { plays = 0; effects_moves_contact(&(HapticContact){.type = type, .at = {tree_x, 0, 0}}); return plays; }
 static int ride(int frames) { plays = 0; while (frames--) effects_moves_ride(); return plays; }
 
 static int clicks;  // (of L2)
@@ -54,9 +60,17 @@ int main(void) {
     rt_parry_hit(at); assert(clicks == 1 && plays == 2 && effect == DS_EFFECT_DARUK && at_side == 0);
     rt_parry_hit(0); assert(plays == 3 && effect == DS_EFFECT_PARRY);
 
+    // A tree: by how far it is, and nothing from an unknown place.
+    tree_x = 2; assert(contact(CONTACT_TREE_SPLIT) == 1 && effect == DS_EFFECT_TREE_SPLIT && intensity == 1 && at_side < 0);
+    tree_x = 15; assert(contact(CONTACT_TREE_SPLIT) == 1 && intensity > .4f && intensity < .5f);
+    tree_x = 24; assert(!contact(CONTACT_TREE_SPLIT));
+    tree_x = 400; assert(!contact(CONTACT_TREE_SPLIT));
+    tree_x = NAN; assert(!contact(CONTACT_TREE_SPLIT));
+    tree_x = 2, link_known = false; assert(!contact(CONTACT_TREE_SPLIT));
+
     int others = 0;
     for (unsigned t = 0; t < CONTACT_TYPE_COUNT + 5; t++) others += contact(t);
     assert(others == 3);
-    puts("effects_moves: moves, mounting and Stasis checks passed");
+    puts("effects_moves: moves, mounting, trees and Stasis checks passed");
     return 0;
 }
