@@ -1589,7 +1589,17 @@ void build_items(void) {
     // menu.mm, has the long ones)
     it_vib_mode.desc_fn = [](const Item &) {
         static char buf[256];
-        snprintf(buf, sizeof buf, "%s %s", tr("Now:"), ds_haptics_out_status());
+        const char *now = "";
+        switch (ds_haptics_out_state()) {  // (ds_haptics_out_status in a few words)
+        case DS_HAPTICS_OFF_SETTING: now = tr("Motors: Classic mode"); break;
+        case DS_HAPTICS_OFF_NO_PAD: now = tr("No controller"); break;
+        case DS_HAPTICS_OFF_NOT_DUALSENSE: now = tr("Motors: not a DualSense"); break;
+        case DS_HAPTICS_OFF_BLUETOOTH: now = tr("Motors: controller on Bluetooth"); break;
+        case DS_HAPTICS_OFF_NO_ENDPOINT: now = tr("Motors: no haptics audio device"); break;
+        case DS_HAPTICS_OFF_OPEN_FAILED: now = tr("Motors: the haptics audio did not open"); break;
+        case DS_HAPTICS_ON: now = tr("DualSense haptics"); break;
+        }
+        snprintf(buf, sizeof buf, "%s %s", tr("Now:"), now);
         return (const char *)buf;
     };
     it_vib_mode.value_off = [](const Item &, int) { return !g_settings.rumble; };
