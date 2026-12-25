@@ -61,6 +61,10 @@ X(LAND,          HIT,   70,  45, 0.20f, 0.75f,  1,  30,  90, 150)
 X(BEAM_AIM,      HIT,  110, 110, 0.00f, 0.38f,  2,  20,  35,  60)
 X(BEAM_FIRE,     HIT,  130,  70, 0.25f, 0.75f,  1,  40, 120, 200)
 
+// What Link keeps up: charging a spin attack, holding something with Magnesis (effects_charge.c)
+X(SPIN_CHARGE,   HIT,   60,  60, 0.25f, 0.35f, 40,   1,  60,   0)  // held; the pitch rises with the charge
+X(MAGNESIS,      HIT,   50,  50, 0.10f, 0.18f, 80,   1, 120,   0)  // held
+
 // Link's moves and Stasis (effects_moves.c). The moves come often: soft, and STEP
 X(ROLL,          STEP,  55,  75, 0.70f, 0.22f, 15,  70,  90, 150)
 X(HOP,           STEP,  80, 105, 0.35f, 0.20f,  3,  15,  40, 120)
