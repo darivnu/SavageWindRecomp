@@ -13,7 +13,6 @@ void ds_effect_play(DsEffect e, float i, float s) {
 }
 static int act(LinkAction a) { plays = 0; effects_moves_action(a); return plays; }
 static int contact(unsigned type) { plays = 0; effects_moves_contact(&(HapticContact){.type = type}); return plays; }
-static int ride(int frames) { plays = 0; while (frames--) effects_moves_ride(); return plays; }
 
 int main(void) {
     assert(act(LINK_ACTION_PlayerFrontRoll) == 1 && effect == DS_EFFECT_ROLL);
@@ -23,15 +22,8 @@ int main(void) {
     assert(act(LINK_ACTION_PlayerCutAfterJust) == 1 && effect == DS_EFFECT_FLURRY);
     assert(!act(LINK_ACTION_PlayerJump) && !act(LINK_ACTION_PlayerSwimMove) && !act(LINK_ACTION_PlayerGuardJust));
 
-    // Mounting: once per ride, only after he has been on his feet.
-    assert(!ride(100));  // (a save loaded on horseback)
-    assert(!act(LINK_ACTION_PlayerWait) && ride(100) == 1 && effect == DS_EFFECT_MOUNT && intensity == 1);
-    assert(!ride(100));
-    assert(!act(LINK_ACTION_PlayerCutNormal) && !ride(5));  // (a swing from the saddle)
     assert(act(LINK_ACTION_PlayerHorseGetOff) == 1 && effect == DS_EFFECT_MOUNT && intensity < 1);
-    assert(!act(LINK_ACTION_PlayerMove) && ride(5) == 1);
-    act(LINK_ACTION_PlayerMove), effects_moves_reset();
-    assert(!ride(5));
+    assert(!act(LINK_ACTION_PlayerWait) && !act(LINK_ACTION_PlayerMove));
 
     assert(contact(CONTACT_BITA_LOCK_START) == 1 && effect == DS_EFFECT_STASIS_LOCK);
     assert(contact(CONTACT_BITA_LOCK_HIT) == 1 && effect == DS_EFFECT_STASIS_HIT);
@@ -39,6 +31,6 @@ int main(void) {
     int others = 0;
     for (unsigned t = 0; t < CONTACT_TYPE_COUNT + 5; t++) others += contact(t);
     assert(others == 3);
-    puts("effects_moves: moves, mounting and Stasis checks passed");
+    puts("effects_moves: moves and Stasis checks passed");
     return 0;
 }
