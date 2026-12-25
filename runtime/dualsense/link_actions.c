@@ -29,7 +29,7 @@ static float guest_float(uint64_t at) {
 // point is at +0x20d0 and his height at +0x1774 (1.9.0's PlayerLandDamage).
 static float fall_force(uint64_t action) {
     uint64_t link = LD64(action + 8);
-    if (link < GUEST_LO || link >= GUEST_HI) return 1;
+    if (link < GUEST_LO || link >= GUEST_HI - 0x20d4) return 1;
     float x = (guest_float(link + 0x20d0) - guest_float(link + 0x1774) - 20) / 30;
     return isfinite(x) ? .6f + .4f * fminf(fmaxf(x, 0), 1) : 1;
 }
