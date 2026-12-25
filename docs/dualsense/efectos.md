@@ -45,9 +45,11 @@ Si el evento no llega, hace falta un enganche:
   enganche se queda fuera y el juego sigue igual.
 - El parche va en `tools/patches.py`: comprueba con `assert` la instrucción que sustituye, avisa al runtime y la ejecuta.
   Solo lee; no cambia nada del juego.
-- El nombre va en `runtime/game_sites.h`, el aviso de que falta en `runtime/gamelib.c`, y en la lista de
-  `tools/test_game_sites.py`, que lo busca en los ficheros de la 1.9.0.
-- Después, `make gen` y `make`. El log de `make gen` no debe decir «left out».
+- El nombre va también en la lista de `tools/test_game_sites.py`, que lo busca en los ficheros de la 1.9.0.
+- Después, `make gen` y `make`. El log de `make gen` no debe decir «left out»: eso y el test son lo que siempre delata un
+  enganche que falta.
+- Opcional: con el nombre en `runtime/game_sites.h`, `runtime/gamelib.c` puede avisar al arrancar de que no está. Solo
+  algunos lo hacen.
 
 Tres trampas ya vistas:
 
@@ -66,12 +68,13 @@ Tres trampas ya vistas:
 | Acierto en piedra, metal o madera | además, `HIT_ON_STONE`, `HIT_ON_METAL` o `HIT_ON_WOOD`. En un cuerpo, solo el golpe |
 | Se rompe | `WEAPON_BREAK`, en vez del golpe |
 
-El ataque en salto, el de caída y el giratorio a dos manos ya vibran en el juego y no llevan golpe al aire nuestro. Una
-pared de roca no cuenta como golpe para el juego: no suena.
+El ataque en salto, el de caída y el giratorio a dos manos ya vibran en el juego y no llevan golpe al aire nuestro. Al
+golpear una pared de roca no sonó nada; falta comprobar si el juego trata el terreno como un golpe.
 
 ## Daño, escudo y parada
 
-Por las acciones de Link (`link_actions.c`), salvo la parada, que tiene su enganche:
+Por las acciones de Link (`link_actions.c`), salvo el escudo roto, que sale del desgaste (`ds_wear.c`), y la parada y
+Daruk, que tienen su enganche (`effects_moves.c`):
 
 | Evento | Efecto |
 |---|---|
@@ -238,7 +241,8 @@ Si algo no se nota:
 2. ¿Sale con `: off` o `: paused`? Los efectos están apagados, sin foco, en Classic, o el juego está en pausa.
 3. ¿Sale y no se nota? Prueba `SAVAGEWIND_HAPTICS_TEST=1`. Si el pulso tampoco se nota, el problema está en la salida; en
    Windows, mira que el volumen del DualSense esté al 100 %.
-4. ¿Falta una familia entera? Busca `[gamelib] … not recognized` al principio del log: ese enganche no se instaló.
+4. ¿Falta una familia entera? Quizá su enganche no se instaló: busca «left out» en el log de `make gen` y pasa
+   `tools/test_game_sites.py`. Algunos avisan además al arrancar, con `[gamelib] … not recognized`, pero no todos.
 
 ## Tests
 

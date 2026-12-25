@@ -178,5 +178,7 @@ La tabla de arriba es el diseño. Lo que ya suena está en [efectos.md](efectos.
 **Origen J** (jefes, gigantes, santuarios, cinemáticas y la muerte de Link): lo pide el juego y sale por el motor. No se ha
 comprobado uno por uno.
 
-**Hecho pero sin ver en el juego:** voltereta, ráfaga, resbalar al trepar, daño leve, subir a un caballo manso, y un árbol
-que cae lejos. Están en los tests.
+**Hecho pero sin ver en el juego:** voltereta, ráfaga, resbalar al trepar, daño leve, subir a un caballo manso, los saltos
+del caballo, un árbol que cae lejos, el ritmo final de los pulsos del Guardián y los Guardianes que andan o vuelan.
+
+**Sin probar:** Windows y Bluetooth.

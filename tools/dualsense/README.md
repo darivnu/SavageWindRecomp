@@ -28,7 +28,7 @@ When something is not felt:
 1. Not in the log: the event does not arrive. Look at the actions and the contacts.
 2. In the log with `: off` or `: paused`: the effects are off, the game has no focus or is paused, or the mode is Classic.
 3. In the log and still not felt: try `SAVAGEWIND_HAPTICS_TEST=1`. If its pulse is not felt either, the output is the problem. On Windows, check that the volume of the DualSense is at 100 %.
-4. A whole family missing: look for `[gamelib] ... not recognized` near the top of the log. That hook was not installed.
+4. A whole family missing: its hook may not be there. Look for `left out` in the log of `make gen` and run `tools/test_game_sites.py`. Some hooks also say `[gamelib] ... not recognized` as the game starts, but not all.
 
 For a hidden test run add `SAVAGEWIND_HIDDEN=1`, `SAVAGEWIND_NO_AUDIO=1` and `SDL_VIDEO_ALLOW_SCREENSAVER=1`, and point `SAVAGEWIND_SAVE_DIR` and `SAVAGEWIND_SETTINGS` at copies. `SAVAGEWIND_CONTROL=<port>` lets `tools/swctl.py` drive it (`docs/CONTROL.md`).
 
