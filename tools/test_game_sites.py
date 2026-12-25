@@ -231,6 +231,8 @@ def main():
                                   ('explosion_bomb', 0xaa0003f3, 'rt_explosion(c->x[0])', 'c->x[19] = c->x[0];'),
                                   ('explosion_arrow', 0xaa0003f4, 'rt_explosion(c->x[0])', 'c->x[20] = c->x[0];'),
                                   ('bow_shoot', 0xaa0003f3, 'rt_bow_shoot()', 'c->x[19] = c->x[0];'),
+                                  ('fall_tick', 0xd10143ff, 'rt_fall_tick(c->x[0])', 'c->sp -= 0x50;'),
+                                  ('warp_tick', 0xa9be7bfd, 'rt_warp_tick(c->x[0])', 'ST64(ea + 8, c->x[30]); c->sp = ea;'),
                                   ('parry_hit', 0xaa0003f3, 'rt_parry_hit(c->x[0])', 'c->x[19] = c->x[0];')):
         g = SimpleNamespace(base=BASE, nso=SimpleNamespace(image=struct.pack('<I', word)))
         code = patches.PATCHES[name](g, BASE)
@@ -273,7 +275,7 @@ def main():
         from nso import Nso
         version, found = gs.for_module(Nso(main_nso), BASE, allow_unsupported=True)
         if version == '1.9.0':
-            for name in ('haptic_contact', 'link_action_enter', 'glide_tick', 'parry_hit'):
+            for name in ('haptic_contact', 'link_action_enter', 'glide_tick', 'parry_hit', 'fall_tick', 'warp_tick'):
                 check(name in found, f'{name}: found in the 1.9.0 files')
     print(f'ok: {checks} checks')
 

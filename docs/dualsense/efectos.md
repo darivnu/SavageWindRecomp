@@ -66,6 +66,17 @@ lados y el escudo a la izquierda, su brazo. La descarga, el hielo y la caída no
 
 Los dos suenan más en el lado derecho, la mano de la cuerda.
 
+## Caída libre y teletransporte
+
+`runtime/dualsense/effects_fall.c`, con dos enganches de solo lectura, uno en cada acción de Link:
+
+| Mientras | Efecto | Intensidad y tono |
+|---|---|---|
+| Cae a más de 12 m/s | `FALL_WIND` | suben con la velocidad de caída |
+| Se teletransporta | `WARP` | suben durante 2,5 s |
+
+Al abrir la paravela acaba la acción de caer y suena solo su viento. `haptics_steps` baja también `FALL_WIND`.
+
 ## Explosiones
 
 `runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
