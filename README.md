@@ -115,7 +115,7 @@ in [docs/dualsense](docs/dualsense/README.md), in Spanish.
 - **On Windows it doesn't vibrate, or only a little.** The haptics are sound for Windows, with its own volume. In Settings >
   System > Sound, choose "Speakers (DualSense Wireless Controller)" and set it to 100. Then choose your own speakers again
   as the output.
-- **You used an earlier build of this fork.** Your `savagewind.ini` may say `haptics_low_gain = 1`, which is too weak.
+- **You used an earlier build of this fork.** Its `savagewind.ini` says `haptics_low_gain = 1`, and vibrates weakly.
   Change it to `16` with the game closed.
 - **Bluetooth.** Haptics need the USB cable. Without it, the controller vibrates with its motors, as in the original.
 - **Another version of the game.** Only 1.9.0 works. `tools/venv/bin/python tools/sw_probe.py` (on Windows,

@@ -1222,10 +1222,10 @@ test-ds-weapon: $(B)/test_ds_weapon
 
 .PHONY: test-ds-weapon
 
-# The DualSense haptics settings saved and read back (needs SDL3 to link: LIBRARY_PATH=/opt/homebrew/lib on a Mac)
+# The DualSense haptics settings saved and read back
 $(B)/test_haptics_settings: tests/test_haptics_settings.c runtime/settings.c runtime/settings.h runtime/hle/bindings.c
 	@mkdir -p $(dir $@)
-	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ $< -lSDL3 -lm
+	$(CC) -O1 -DSDL_STATIC_LIB $(OSFLAGS) $(DEPINC) -Iruntime -o $@ $< $(TEST_LD) -lSDL3 -lm
 
 test-haptics-settings: $(B)/test_haptics_settings
 	@set -e; tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; $(B)/test_haptics_settings "$$tmp"
