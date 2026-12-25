@@ -68,7 +68,8 @@ static void surfing(void) {
     HapticContact k = {.type = CONTACT_DEFAULT, .material_a = MATERIAL_SNOW, .material_b = MATERIAL_SURFING, .land_power = 12};
     put(link, ACTOR_VELOCITY, .3f);
     now_ns += 1000000000, holds = 0;
-    rt_surf_tick(AT(action)); assert(!holds);  // (in the air)
+    for (int i = 0; i < 6; i++) { now_ns += 100000000; rt_surf_tick(AT(action)); }
+    assert(!holds);  // (in the air)
     send(k); assert(plays == 1 && effect[0] == DS_EFFECT_LAND);
     now_ns += 200000000;
     send(k); assert(!plays);
@@ -79,6 +80,10 @@ static void surfing(void) {
     assert(holds == 2 && held[1] == DS_EFFECT_SLIDE_GRASS && hold_i > i0);
     put(link, ACTOR_VELOCITY, 0), rt_surf_tick(AT(action)); assert(holds == 2);  // (standing still)
     put(link, ACTOR_VELOCITY, NAN), rt_surf_tick(AT(action)), rt_surf_tick(0); assert(holds == 2);
+    // A menu: no updates and no contacts for a while, and no landing when it closes, whichever comes first.
+    now_ns += 5000000000, send(k); assert(!plays);
+    rt_surf_tick(AT(action)), now_ns += 200000000, send(k); assert(!plays);
+    now_ns += 5000000000, rt_surf_tick(AT(action)), send(k); assert(!plays);
     k.material_b = MATERIAL_STONE, now_ns += 1000000000; send(k); assert(!plays);  // (not the shield)
 }
 
