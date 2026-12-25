@@ -24,7 +24,7 @@ Output:
 
 - `out/run1.txt`: the report.
 - `out/run1.json`: the summary.
-- `out/run1-haptic.csv` and `out/run1-triggers.csv`: raw samples (`t_s, sensor, x, y, z, l2, r2`).
+- `out/run1-<mode>.csv` for `haptic`, `triggers`, `tone` and `response`: raw samples (`t_s, sensor, x, y, z, l2, r2`).
 
 On exit `list`, `haptic`, `triggers` and `all` leave the controller clean: triggers without effect, no rumble, no audio. `tone`, `response` and `volume` set no trigger effects and skip that cleanup, because its reports would reset the haptics mode that the next run has to observe.
 

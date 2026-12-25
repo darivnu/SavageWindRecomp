@@ -11,9 +11,9 @@
 //   ds_probe response <out-prefix> [Hz:amp,...]  40-640 Hz at four amplitudes, or the given points,
 //                                    on channel 3 and on channel 4
 //
-// Writes <out-prefix>.txt (report), <out-prefix>.json (summary) and, for haptic and
-// triggers, <out-prefix>-<mode>.csv (raw sensor samples). Always leaves the pad clean:
-// trigger effects off, no audio.
+// Writes <out-prefix>.txt (report), <out-prefix>.json (summary) and, for haptic, triggers,
+// tone and response, <out-prefix>-<mode>.csv (raw sensor samples). Ends with no audio and no
+// rumble; list, haptic, triggers and all also turn the trigger effects off.
 //
 // Build (MSYS2 UCRT64): clang -O2 -o ds_probe.exe ds_probe.c $(pkg-config --cflags --libs sdl3) -lm
 // Build (macOS): the same plus -framework CoreAudio -framework CoreFoundation
