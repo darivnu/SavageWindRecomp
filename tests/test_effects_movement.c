@@ -31,6 +31,7 @@ void ds_effect_play(DsEffect e, float i, float s) {
 static void send(HapticContact k) { plays = 0; effects_movement_contact(&k); }
 #define STEP(m, v, l) ((HapticContact){.type = CONTACT_PLAYER_STEP, .limb = l, .material_b = m, .speed = v})
 #define LAND(p) ((HapticContact){.type = CONTACT_PLAYER_LAND, .limb = 0x18, .material_b = MATERIAL_WOOD, .land_power = p})
+static void land(float power) { now_ns += 1000000000; send(LAND(power)); }
 
 #define AT(p) ((uint64_t)(uintptr_t)(p))
 static void put(void *base, unsigned at, float v) { memcpy((char *)base + at, &v, 4); }
@@ -122,13 +123,19 @@ int main(void) {
     send(STEP(MATERIAL_HEAVY_SNOW, .1f, CONTACT_FOOT_L)); assert(effect[0] == DS_EFFECT_STEP_SAND);
     for (unsigned m = 0; m < 64; m++) { send(STEP(m, .1f, CONTACT_FOOT_L)); assert(plays == 1); }  // (every material)
 
-    send(LAND(4)); float hop = intensity[0];
+    land(4); float hop = intensity[0];
     assert(plays == 2 && effect[0] == DS_EFFECT_LAND && effect[1] == DS_EFFECT_STEP_WOOD && !side[0]);
     float last = hop;
-    for (float p = 5; p < 100; p *= 1.3f) { send(LAND(p)); assert(intensity[0] >= last && intensity[0] < last + .15f); last = intensity[0]; }
-    send(LAND(100)); assert(intensity[0] == 1);
-    send(LAND(1e9f)); assert(intensity[0] == 1);
-    send(LAND(NAN)); assert(intensity[0] == .3f);
+    for (float p = 5; p < 100; p *= 1.3f) { land(p); assert(intensity[0] >= last && intensity[0] < last + .15f); last = intensity[0]; }
+    land(100); assert(intensity[0] == 1);
+    land(1e9f); assert(intensity[0] == 1);
+    land(NAN); assert(intensity[0] == .3f);
+    // One foot on wood and the other on grass, at once: one landing, on the first one's ground.
+    land(4); assert(plays == 2 && effect[1] == DS_EFFECT_STEP_WOOD);
+    HapticContact other = LAND(4);
+    other.material_b = MATERIAL_GRASS;
+    send(other); assert(plays == 0);
+    now_ns += 1000000000; send(other); assert(plays == 2 && effect[1] == DS_EFFECT_STEP_GRASS);
 
     send((HapticContact){.type = CONTACT_PLAYER_CLIMB, .limb = CONTACT_HAND_L, .climb = 2});
     assert(plays == 1 && effect[0] == DS_EFFECT_CLIMB && side[0] < 0);

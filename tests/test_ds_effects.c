@@ -11,6 +11,7 @@
 
 uint64_t rt_log_bytes;  // (rt.h's LOG: runtime/dispatch.c)
 void rt_log_capped(void) {}
+uint64_t plat_now_ns(void) { return 1500000000ull; }
 static bool paused;
 bool framepace_paused(void) { return paused; }
 

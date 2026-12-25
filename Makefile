@@ -1170,6 +1170,14 @@ test-ds-effects: $(B)/test_ds_effects
 
 .PHONY: test-ds-effects
 
+# How a logged session felt (tools/dualsense/effects_report.c): build/effects_report log.txt [capture.csv]
+$(B)/effects_report: tools/dualsense/effects_report.c runtime/dualsense/ds_effects.c runtime/dualsense/ds_effects.h \
+                     runtime/dualsense/ds_effects_table.h $(HD_HAPTICS)
+	@mkdir -p $(B)
+	$(CC) -O2 -Wall $(OSFLAGS) -Iruntime -o $@ tools/dualsense/effects_report.c runtime/dualsense/hd_haptics.c -lpthread -lm
+effects-report: $(B)/effects_report
+.PHONY: effects-report
+
 # The wear of Link's gear as haptic events (runtime/dualsense/ds_wear.c); no game
 $(B)/test_ds_wear: tests/test_ds_wear.c runtime/dualsense/ds_wear.c runtime/dualsense/ds_wear.h \
                    runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h
