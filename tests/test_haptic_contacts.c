@@ -1,0 +1,84 @@
+// rt_haptic_contact (runtime/dualsense/haptic_contacts.c) on made-up events: the fields, who causes them, bad pointers and
+// the log. make test-haptic-contacts
+#include <assert.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "../runtime/hle.h"
+
+static char last[512];
+static int logs;
+static void test_log(const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(last, sizeof last, fmt, ap);
+    va_end(ap);
+    logs++;
+}
+#undef LOG
+#define LOG(...) test_log(__VA_ARGS__)
+#undef GUEST_LO
+#undef GUEST_HI
+#define GUEST_LO 0x1000ull  // (the test's own memory stands for the game's)
+#define GUEST_HI UINT64_MAX
+#include "../runtime/dualsense/haptic_contacts.c"
+uint64_t plat_now_ns(void) { return 1500000000ull; }
+
+static _Alignas(8) unsigned char event[EV_SIZE], before[EV_SIZE], actor[ACTOR_NAME + 8];
+static uint64_t at(const void *p) { return (uint64_t)(uintptr_t)p; }
+static void put(unsigned off, const void *v, size_t n) { memcpy(event + off, v, n); }
+static void put32(unsigned off, uint32_t v) { put(off, &v, 4); }
+static void name(const char *s) {
+    uint64_t p = at(s), a = at(actor);
+    memcpy(actor + ACTOR_NAME, &p, 8);
+    put(EV_CAUSER, &a, 8);
+}
+
+int main(void) {
+#ifdef _WIN32
+    _putenv_s("SAVAGEWIND_LOG_CONTACTS", "1");
+#else
+    setenv("SAVAGEWIND_LOG_CONTACTS", "1", 1);
+#endif
+    static char link[64] = "GameROMPlayer", npc[64] = "Npc_TamourHatago004", other[64] = "GameROMPlayer2", bad[64];
+    float v[3] = {.12f, 0, .16f}, power = 4;
+    put32(EV_TYPE, CONTACT_PLAYER_STEP);
+    put32(EV_LIMB, CONTACT_FOOT_R);
+    put32(EV_MATERIAL_A, 0xffffff80u | MATERIAL_CHAR_CONTROL);  // (only the low 6 bits count)
+    put32(EV_MATERIAL_B, 0x40 | MATERIAL_WOOD);
+    put(EV_VELOCITY, v, sizeof v);
+    put(EV_LAND_POWER, &power, 4);
+
+    HapticContact k;
+    name(link);
+    memcpy(before, event, sizeof event);
+    assert(read_contact(at(event), &k) && k.by_link && k.type == 15 && k.limb == CONTACT_FOOT_R);
+    assert(k.material_a == MATERIAL_CHAR_CONTROL && k.material_b == MATERIAL_WOOD);
+    assert(fabsf(k.speed - .2f) < 1e-5f && k.land_power == 4);
+    rt_haptic_contact(at(event));
+    assert(logs == 1 && !strcmp(last, "[contact] 1.500 type 15 limb 0xf kind 0 material 18 / 7 speed 0.200 land 4.00 climb 0"
+                                      " by GameROMPlayer\n"));
+    assert(!memcmp(before, event, sizeof event));  // (the game's event is only read)
+
+    name(npc);
+    assert(read_contact(at(event), &k) && !k.by_link && !strcmp(k.causer, npc));
+    name(other);  // (the whole name, not its start)
+    assert(read_contact(at(event), &k) && !k.by_link);
+    memset(bad, 'x', sizeof bad);  // (no end within a name's length)
+    name(bad);
+    assert(read_contact(at(event), &k) && !k.by_link && !k.causer[0]);
+    strcpy(bad, "ab\x01");
+    assert(read_contact(at(event), &k) && !k.causer[0]);
+    uint64_t none = 0, low = 8;
+    put(EV_CAUSER, &none, 8);
+    assert(read_contact(at(event), &k) && !k.by_link && !k.causer[0]);
+    put(EV_CAUSER, &low, 8);
+    assert(read_contact(at(event), &k) && !k.by_link);
+    assert(!read_contact(0, &k) && !read_contact(UINT64_MAX - 8, &k));
+    rt_haptic_contact(0);
+    assert(logs == 1);
+    puts("haptic_contacts: fields, causer, bad pointers and log checks passed");
+    return 0;
+}
