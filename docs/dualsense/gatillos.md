@@ -55,7 +55,9 @@ hilo lee la primera vez; hasta entonces se usa un valor medio.
 
 Sin hacer: Furia de Urbosa (sin punto localizado), la textura de L2 en el surf con escudo y la moto.
 
-## Ajuste (en `savagewind.ini`)
+## Ajuste
+
+En Options > Controls, «Adaptive triggers» (se aplica al momento), o en `savagewind.ini`:
 
 | Clave | Por defecto | Qué es |
 |---|---|---|
