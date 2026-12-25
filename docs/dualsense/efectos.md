@@ -69,9 +69,22 @@ Los dos suenan más en el lado derecho, la mano de la cuerda.
 ## Caída libre y teletransporte
 
 `runtime/dualsense/effects_fall.c`, con un enganche de solo lectura: mientras cae a más de 12 m/s suena `FALL_WIND`, un
-viento que sube de fuerza y de tono con la velocidad. Al abrir la paravela acaba la acción de caer y suena solo su viento. `haptics_steps` baja también `FALL_WIND`.
+viento que sube de fuerza y de tono con la velocidad. Al abrir la paravela acaba la acción de caer y suena solo el suyo.
+`haptics_steps` baja también `FALL_WIND`.
 
 Al teletransportarse suena `WARP` una vez (`effects_moves.c`): un zumbido largo que sube.
+
+## Carga del giratorio y Magnesis
+
+`runtime/dualsense/effects_charge.c`, con tres enganches de solo lectura:
+
+| Mientras | Efecto | Intensidad y tono |
+|---|---|---|
+| Carga el ataque giratorio a pie, con arma de una mano o lanza | `SPIN_CHARGE` | suben con el nivel de carga del juego; cargado del todo queda más suave |
+| Gira con un arma a dos manos | `SPIN_CHARGE` | suben con la velocidad del giro |
+| Magnesis sostiene algo | `MAGNESIS` | un zumbido grave y flojo que late cada 1,4 s, en los dos lados |
+
+La carga a caballo va por otro código del juego y no suena.
 
 ## Explosiones
 
