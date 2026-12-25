@@ -89,6 +89,10 @@ X(STASIS_END,    HIT,   60, 110, 0.30f, 0.75f,  5,  50, 180, 300)
 // Link's own state (effects_heartbeat.c): one thump of the two in a beat. Soft and dull: it goes on for a while.
 X(HEARTBEAT,     HIT,   60,  45, 0.05f, 0.30f,  8,  25,  70, 100)
 
+// Finding things (effects_items.c): very soft. A chest's lid creaks open; an item is a light touch.
+X(CHEST_OPEN,    HIT,   55,  85, 0.75f, 0.26f, 60, 220, 180, 1000)
+X(PICKUP,        HIT,  105, 125, 0.00f, 0.18f,  2,  10,  40, 150)  // (the gap: a handful at once is one touch)
+
 // The Champions' abilities (effects_champions.c)
 X(GALE_CHARGE,   HIT,   50, 115, 0.60f, 0.45f, 800,  50, 150, 300)  // the wind gathers ...
 X(GALE_JUMP,     HIT,  120,  55, 0.45f, 0.90f,  3,  90, 380, 300)  // ... and throws him up

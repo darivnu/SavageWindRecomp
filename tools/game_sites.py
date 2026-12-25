@@ -524,6 +524,9 @@ SITES = [
     # explosions (tools/patches.py _explosion; runtime/dualsense/effects_explosion.c): by pattern only too
     Site('explosion_bomb', 'code', 'aa0003f3 b9451909 321b0129 b9051909 f9400408 f940c914 b4000014/ff00001f 52800261', 0),
     Site('explosion_arrow', 'code', 'aa0003f4 f9408508 d63f0100 aa1403e0 94000000/fc000000 f9402a88 39400108 34000008/ff00001f', 0),
+    # a closed chest that starts to open (tools/patches.py _chest_open; runtime/dualsense/effects_items.c): by pattern only
+    Site('chest_open', 'code', 'f9406a68 b4000008/ff00001f 52800029 39011109 f9403a60 91020275 94000000/fc000000 f9403a61 '
+         '2a0003f6 91032264 12000002 aa1403e0', 0),
     # Urbosa's Fury let go, and Mipha's Grace bringing Link back (tools/patches.py _urbosa_fury, _mipha_grace;
     # runtime/dualsense/effects_champions.c): by pattern only too
     Site('urbosa_fury', 'code', 'd10183ff a9047bfd a9054ff4 910103fd b95cd008 aa0003f3 71000508 b91cd008 5400000c/ff00001f '
@@ -976,6 +979,7 @@ OPTIONAL_GROUPS = [
     ('stamina_store',),
     ('just_avoid_time_side_step', 'just_avoid_time_back_jump'),  # (Perfect dodge window: without both, the setting does nothing)
     ('explosion_bomb', 'explosion_arrow'),  # (haptic effects of explosions: without them they do not play)
+    ('chest_open',),  # (haptic effect of a chest that opens: without it it does not play)
     ('urbosa_fury',), ('mipha_grace',),  # (haptic effects of two Champions' abilities: without them they do not play)
     ('beam_sight', 'beam_fire'),  # (haptic effects of a Guardian's beam: without them they do not play)
     ('bow_draw', 'bow_shoot'),  # (haptic effects of Link's bow: without them they do not play)
