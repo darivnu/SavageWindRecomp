@@ -180,7 +180,7 @@ La tabla de arriba es el diseño. Lo que ya suena está en [efectos.md](efectos.
 **Origen J** (jefes, gigantes, santuarios, cinemáticas y la muerte de Link): lo pide el juego y sale por el motor. No se ha
 comprobado uno por uno.
 
-**Hecho pero sin ver en el juego:** voltereta, ráfaga, resbalar al trepar, daño leve, subir a un caballo manso, los saltos
-del caballo, un árbol que cae lejos, el gatillo L2 al romperse la guardia y los Guardianes que andan o vuelan.
+**Hecho pero sin ver en el juego:** daño leve (Moriblin, Chuchu y abejas dan daño medio), subir a un caballo manso, los
+saltos del caballo, un árbol que cae lejos y los Guardianes que andan o vuelan.
 
 **Sin probar:** Windows y Bluetooth.

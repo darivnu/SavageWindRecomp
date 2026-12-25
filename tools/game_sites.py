@@ -602,6 +602,10 @@ SITES = [
     # By pattern only, as the other haptic hooks.
     Site('parry_hit', 'code', 'aa0003f3 2a1f03e0 94000000/fc000000 aa1303e0 94000000/fc000000 b4000120 52825008 8b080274 '
          'f9400008 f9409108 d63f0100', 0),
+    # Link's hold slips as he climbs (tools/patches.py _climb_slip; runtime/dualsense/effects_moves.c). By pattern only,
+    # as the other haptic hooks.
+    Site('climb_slip', 'code', '91004117 910003e1 aa1403e0 2a1f03e2 1e204100 1e204101 2a1f03e3 52800024 a90057f7 '
+         '94000000/fc000000', 0),
     # PlayerParashawlGlide's update, every frame Link glides (tools/patches.py _glide_tick; runtime/dualsense/
     # effects_movement.c). By pattern only, as the other haptic hooks.
     Site('glide_tick', 'code', 'd10103ff a9017bfd f90013f5 a9034ff4 910043fd aa0003f3 94000000/fc000000 f9400674 '
@@ -998,6 +1002,7 @@ OPTIONAL_GROUPS = [
     ('camera_squat_idle', 'camera_enter_start', 'camera_exit_finished', 'camera_exit_active', 'camera_leave'),
     ('horse_crash', 'horse_stop_check'),  # (Cheats > Improved horse controls' stops: without them it does nothing)
     ('parry_hit',),  # (DualSense effect of a perfect guard: without it it stays silent)
+    ('climb_slip',),  # (DualSense effect of slipping on a wet wall: without it it stays silent)
     ('glide_tick',),  # (DualSense effects of the paraglider: without it they stay silent)
     ('swim_tick',),  # (DualSense effects of swimming, of shield surfing and of the Master Cycle: without them they stay silent)
     ('surf_tick',),

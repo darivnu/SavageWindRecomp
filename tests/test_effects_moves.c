@@ -60,6 +60,9 @@ int main(void) {
     rt_parry_hit(at); assert(clicks == 1 && plays == 2 && effect == DS_EFFECT_DARUK && at_side == 0);
     rt_parry_hit(0); assert(plays == 3 && effect == DS_EFFECT_PARRY);
 
+    plays = 0, rt_climb_slip();
+    assert(plays == 1 && effect == DS_EFFECT_SLIDE);
+
     // A tree: by how far it is, and nothing from an unknown place.
     tree_x = 2; assert(contact(CONTACT_TREE_SPLIT) == 1 && effect == DS_EFFECT_TREE_SPLIT && intensity == 1 && at_side < 0);
     tree_x = 15; assert(contact(CONTACT_TREE_SPLIT) == 1 && intensity > .4f && intensity < .5f);

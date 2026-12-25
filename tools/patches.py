@@ -1909,6 +1909,15 @@ def _parry_hit(gen, a):
             f'  /* {a:#x}: mov x19, x0 (a blow is parried) */')
 
 
+# DualSense haptics of a slip on a wet wall (runtime/dualsense/effects_moves.c): the first frame of the two states of Link's
+# climbing that play ClimbSlip (1.9.0 0x70011d84f4, in the function at 0x70011d7eb8). The rain's slips are not the action
+# PlayerWallSlip, and PlayerClimb goes on through them. The runtime only plays the effect.
+def _climb_slip(gen, a):
+    assert _word(gen, a) == 0x91004117, hex(_word(gen, a))  # add x23, x8, #0x10
+    return ('{ extern void rt_climb_slip(void); rt_climb_slip(); c->x[23] = c->x[8] + 0x10; }'
+            f'  /* {a:#x}: add x23, x8, #0x10 (Link slips as he climbs) */')
+
+
 # DualSense haptics of the paraglider (runtime/dualsense/effects_movement.c): the update of PlayerParashawlGlide (1.9.0
 # 0x7000c86020, x0 the action, Link at +8), which runs every frame he glides. The runtime only reads.
 def _glide_tick(gen, a):
@@ -2676,6 +2685,7 @@ PATCHES = {
     'surf_tick': _surf_tick,
     'cycle_tick': _cycle_tick,
     'parry_hit': _parry_hit,
+    'climb_slip': _climb_slip,
     'haptic_contact': _haptic_contact,
     'horse_ride': _horse_ride,
     'horse_stick_scale': _horse_stick_scale,

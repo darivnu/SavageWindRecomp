@@ -40,6 +40,8 @@ void rt_parry_hit(uint64_t link) {
     effects_triggers_parry();
 }
 
+void rt_climb_slip(void) { ds_effect_play(DS_EFFECT_SLIDE, 1, 0); }
+
 void effects_moves_ride(void) {
     if (atomic_load(&on_foot) && atomic_exchange(&on_foot, false)) ds_effect_play(DS_EFFECT_MOUNT, 1, 0);
 }

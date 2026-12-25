@@ -119,8 +119,8 @@ Los pasos de los demás caballos llegan igual: solo suenan los del que se está 
 | Evento | Efecto |
 |---|---|
 | Salto lateral, salto atrás, saltos del caballo | `HOP`. El salto normal no lleva: ya suena al caer |
-| Voltereta | `ROLL` |
-| Deslizarse por una pendiente, resbalar al trepar | `SLIDE`, una vez al empezar |
+| Voltereta: moverse agachado y saltar | `ROLL` |
+| Deslizarse por una pendiente, resbalar al trepar con lluvia | `SLIDE`, una vez al empezar |
 | Subir al caballo; bajarse | `MOUNT`, a 1 y a 0,7 |
 | Ráfaga tras una esquiva perfecta | `FLURRY` al empezar, en vez del golpe al aire |
 | Stasis: bloquear, cada golpe, liberar | `STASIS_LOCK`, `STASIS_HIT`, `STASIS_END` |
