@@ -5,10 +5,11 @@
 #include "../runtime/hle/vibration.c"
 #include "../runtime/services/hid_set.c"
 #include "../runtime/dualsense/ds_haptics_out.c"
+#include "../runtime/dualsense/ds_triggers.c"
 
 Settings g_settings = {.rumble = true, .rumble_strength = 100, .vibration_mode = VIBRATION_MODE_HAPTICS,
                        .haptics_strength = 100, .haptics_map = {2, 3}, .haptics_low_gain = 1, .haptics_high_gain = 1,
-                       .haptics_low_freq_scale = 1, .haptics_effects = true, .haptics_steps = 100,
+                       .haptics_low_freq_scale = 1, .haptics_effects = true, .haptics_steps = 100, .adaptive_triggers = true,
                        .haptics_side_gain = {1, 1}};  // (settings.c's defaults)
 
 static uint64_t now;
@@ -157,6 +158,28 @@ KSharedMem *kernel_create_shared_memory(uint64_t size, void (*on_map)(KSharedMem
 }
 KEvent *kernel_create_event_pair(uint32_t *w, uint32_t *r) { (void)w; (void)r; abort(); }
 const char *language_text_code(void) { return "en-US"; }
+// The triggers' reports: only the two triggers, never the motors, the lights or the haptics mode.
+static uint8_t report[47];
+static unsigned reports;
+static bool effect_fails, menu_open;
+bool SDL_SendGamepadEffect(SDL_Gamepad *p, const void *data, int size) {
+    assert(p == ds_pad && size == sizeof report);
+    if (effect_fails) return false;
+    memcpy(report, data, sizeof report);
+    assert(report[0] == 0x0c);
+    for (int i = 1; i < size; i++) assert((i >= 10 && i < 32) || !report[i]);
+    assert((!motor_low && !motor_high) || (report[10] == 5 && report[21] == 5));  // (it would stop them)
+    reports++;
+    return true;
+}
+static bool hold_at_exit;
+void SDL_Delay(Uint32 ms) {
+    now += ms;
+    if (!hold_at_exit) return;  // (the event thread, still running while the game ends)
+    ds_trigger_hold(DS_TRIGGER_R2, ds_trigger_resist(6, 3));
+    ds_triggers_update(ds_pad, true, false);
+}
+bool menu_input_captured(void) { return menu_open; }
 bool framepace_paused(void) { return false; }  // (ds_effects.c: the game is not in a menu)
 uint64_t rt_log_bytes;  // (rt.h's LOG: runtime/dispatch.c)
 void rt_log_capped(void) {}
@@ -345,6 +368,14 @@ int main(void) {
     g_settings.haptics_strength = 100; update_sync(ds_pad, true);
     pull(4800, pk); assert(near(pk[2], .25f));
 
+    // The frequency scale changes what is playing, without reopening the stream.
+    pull(4800, pk); assert(near(haptics.voice[0].target[1], 160));
+    int opened = streams_open;
+    g_settings.haptics_low_freq_scale = .75f; update_sync(ds_pad, true);
+    pull(4800, pk); assert(near(haptics.voice[0].target[1], 120) && near(pk[2], .25f) && streams_open == opened);
+    g_settings.haptics_low_freq_scale = 1; update_sync(ds_pad, true);
+    pull(4800, pk); assert(near(haptics.voice[0].target[1], 160));
+
     // Permission, the player's toggle and focus silence the haptics as they do the motors.
     allow = 0; command(204, &allow, 1); update_sync(ds_pad, true);
     pull(4800, pk); assert(pk[2] == 0 && pk[3] == 0);
@@ -492,9 +523,63 @@ int main(void) {
     assert(!ds_haptics_out_active() && streams_open == 0 && audio_refs == 0 && motor_low == 32768);
     vibration_pad_closed(pad);
 
+    // Adaptive triggers: from zone 6 on, a bit per zone and three bits of force each; and loose again by themselves.
+    enum { R2 = 10, L2 = 21 };
+    g_settings.vibration_mode = VIBRATION_MODE_HAPTICS;
+    vibration_clear();
+    now += 3000; reports = 0;
+#define HOLD_R2() ds_trigger_hold(DS_TRIGGER_R2, ds_trigger_resist(DS_TRIGGER_PAST_PRESS, 3))
+    HOLD_R2(); update_sync(pad, true); assert(reports == 0);  // (not a DualSense)
+    update_sync(ds_pad, true); assert(reports == 1 && report[R2] == 0x21 && report[L2] == 5);
+    assert(report[R2 + 1] == 0xc0 && report[R2 + 2] == 3);
+#define FORCES() (report[R2 + 3] | report[R2 + 4] << 8 | report[R2 + 5] << 16 | report[R2 + 6] << 24)
+    assert(FORCES() == 02222 << 18);
+    now += 100; update_sync(ds_pad, true); assert(reports == 1);  // (nothing new: nothing sent)
+    now += 60; update_sync(ds_pad, true); assert(reports == 2 && report[R2] == 5 && report[L2] == 5);
+    // Changes are spaced out, but never the way back to loose.
+    now += 100; HOLD_R2(); update_sync(ds_pad, true); assert(reports == 3);
+    now += 5; ds_trigger_hold(DS_TRIGGER_R2, ds_trigger_vibrate(6, 99, 40));
+    update_sync(ds_pad, true); assert(reports == 3);
+    now += 30; update_sync(ds_pad, true); assert(reports == 4 && report[R2] == 0x26 && report[R2 + 9] == 40);
+    assert(FORCES() == 05555 << 18);  // (99: the most, 6)
+    now += 1; ds_trigger_hold(DS_TRIGGER_R2, DS_TRIGGER_OFF); update_sync(ds_pad, true); assert(reports == 5 && report[R2] == 5);
+#define LOOSE_WHEN(on, off) do { now += 100; HOLD_R2(); update_sync(ds_pad, true); assert(report[R2] == 0x21); \
+        on; assert(report[R2] == 5); unsigned n = reports; now += 50; HOLD_R2(); off; \
+        update_sync(ds_pad, true); assert(reports == n + 1 && report[R2] == 0x21); } while (0)
+    LOOSE_WHEN(update_sync(ds_pad, false), (void)0);  // no focus
+    LOOSE_WHEN((menu_open = true, update_sync(ds_pad, true)), menu_open = false);
+    LOOSE_WHEN((g_settings.adaptive_triggers = false, update_sync(ds_pad, true)), g_settings.adaptive_triggers = true);
+    LOOSE_WHEN((vibration_permit(false), update_sync(ds_pad, true)), vibration_permit(true));
+    g_settings.rumble = false; now += 100; HOLD_R2(); update_sync(ds_pad, true);
+    assert(report[R2] == 0x21);  // (Controller rumble is not their switch)
+    g_settings.rumble = true;
+    // On the motors: a change waits until they stop.
+    g_settings.vibration_mode = VIBRATION_MODE_CLASSIC;
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    update_sync(ds_pad, true); unsigned waiting = reports;
+    now += 200; update_sync(ds_pad, true); assert(reports == waiting && motor_low == 32768);
+    vibration_clear(); update_sync(ds_pad, true); assert(motor_low == 0);
+    now += 1; update_sync(ds_pad, true); assert(reports == waiting + 1 && report[R2] == 5);
+    // Stiff with the motors on, then another controller: the old one is let go of all the same.
+    now += 100; HOLD_R2(); update_sync(ds_pad, true); update_sync(ds_pad, true); assert(report[R2] == 0x21);
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    HOLD_R2(); update_sync(ds_pad, true); assert(motor_low == 32768 && report[R2] == 0x21);
+    update_sync(ds_pad, false); assert(report[R2] == 5);  // (pad_use's call)
+    waiting = reports - 1;
+    // One that does not take them is asked once; it plugged in again, once more. At the end both are loose for good.
+    vibration_pad_closed(ds_pad);
+    effect_fails = true; HOLD_R2(); update_sync(ds_pad, true);
+    effect_fails = false; now += 50; HOLD_R2(); update_sync(ds_pad, true); assert(reports == waiting + 1);
+    vibration_pad_closed(ds_pad);
+    now += 50; HOLD_R2(); update_sync(ds_pad, true); assert(reports == waiting + 2 && report[R2] == 0x21);
+    hold_at_exit = true; ds_triggers_shutdown(); assert(reports == waiting + 3 && report[R2] == 5);
+    now += 50; HOLD_R2(); update_sync(ds_pad, true); assert(reports == waiting + 3);
+    vibration_pad_closed(ds_pad);
+
     assert(rumble_in_haptics == 0);
 
     puts("vibration: HID packets, batching, motors, focus, disconnect, async rumble and reboot checks passed");
     puts("vibration: DualSense haptics routing, permission, strength, lease, channel map, hot-plug and fallback checks passed");
+    puts("vibration: adaptive trigger reports, expiry, focus, menu, switch, motors, failure and exit checks passed");
     return 0;
 }

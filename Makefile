@@ -86,12 +86,14 @@ RT_SRC   := $(filter-out runtime/control.c runtime/control_game.c,$(wildcard run
             $(wildcard runtime/nvn/*.c) $(wildcard runtime/nvn/maxwell/*.c) runtime/platform/$(PLATFORM).c
 RT_SRC   += runtime/dualsense/hd_haptics.c runtime/dualsense/ds_haptics_out.c  # (DualSense haptics output)
 RT_SRC   += runtime/dualsense/ds_effects.c runtime/dualsense/ds_wear.c runtime/dualsense/ds_weapon.c  # (our own haptic effects, and their events)
+RT_SRC   += runtime/dualsense/ds_triggers.c  # (adaptive triggers)
 RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects of Link's actions)
 RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, landings and hits)
 RT_SRC   += runtime/dualsense/effects_bow.c  # (the haptic effects of Link's bow)
 RT_SRC   += runtime/dualsense/hit_side.c  # (the side a blow or an explosion comes from)
 RT_SRC   += runtime/dualsense/effects_explosion.c  # (the haptic effects of explosions)
+RT_SRC   += runtime/dualsense/effects_heartbeat.c  # (the haptic heartbeat of low life and stamina)
 RT_SRC   += runtime/dualsense/effects_movement.c  # (the haptic effects of steps, landings and climbing)
 RT_SRC   += runtime/dualsense/effects_moves.c  # (the haptic effects of rolls, hops, Stasis...)
 RT_HDRS  := $(wildcard runtime/*.h) $(wildcard runtime/platform/*.h) $(wildcard runtime/nvn/*.h) \
@@ -738,6 +740,7 @@ test-sheikah-cursor: $(B)/test_sheikah_cursor
 
 $(B)/test_vibration: tools/test_vibration.c runtime/hle/vibration.c runtime/vibration.h runtime/settings.h runtime/services/hid_set.c \
                      runtime/dualsense/ds_haptics_out.c runtime/dualsense/ds_haptics_out.h runtime/dualsense/hd_haptics.c runtime/dualsense/hd_haptics.h \
+                     runtime/dualsense/ds_triggers.c runtime/dualsense/ds_triggers.h \
                      runtime/dualsense/vib_capture.c runtime/dualsense/vib_capture.h \
                      runtime/dualsense/ds_effects.c runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h
 	@mkdir -p $(B)
@@ -1248,6 +1251,14 @@ $(B)/test_effects_explosion: tests/test_effects_explosion.c runtime/dualsense/ef
 test-effects-explosion: $(B)/test_effects_explosion
 	$(B)/test_effects_explosion
 .PHONY: test-effects-explosion
+
+# The haptic heartbeat of low life and stamina (runtime/dualsense/effects_heartbeat.c); no game files
+$(B)/test_effects_heartbeat: tests/test_effects_heartbeat.c runtime/dualsense/effects_heartbeat.c $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_heartbeat.c -lm
+test-effects-heartbeat: $(B)/test_effects_heartbeat
+	$(B)/test_effects_heartbeat
+.PHONY: test-effects-heartbeat
 
 # The haptic effects of Link's movement (runtime/dualsense/effects_movement.c); no game files
 $(B)/test_effects_movement: tests/test_effects_movement.c runtime/dualsense/effects_movement.c $(wildcard runtime/dualsense/*.h)
