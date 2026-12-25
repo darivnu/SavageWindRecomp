@@ -39,6 +39,7 @@ typedef struct {
     float speed;          // of who takes the step, in metres per frame at 30 fps: Link walks at ~.05 and runs at ~.19
     float land_power;     // of a landing: past 10 the game plays its normal sound, past 100 its large one
     unsigned climb;       // 1 weak, 2 strong, 3 hard
+    unsigned flags;       // the game's own bits
     bool by_link;         // Link caused it. Always check it: every actor around sends contacts too
     char causer[48];      // the causer's actor name ("GameROMPlayer", "Npc_TamourHatago004"); "" when unknown
 } HapticContact;
