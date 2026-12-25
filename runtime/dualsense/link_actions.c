@@ -2,6 +2,7 @@
 #include "link_actions.h"
 
 #include "../hle.h"
+#include "ds_weapon.h"
 
 static const struct { uint32_t crc; const char *name; } k_actions[LINK_ACTION_COUNT] = {
 #define X(name, crc) {crc, #name},
@@ -19,7 +20,8 @@ static LinkAction find(uint32_t crc) {
 
 // Which effect follows which action. Runs before the action's own code: read guest memory only, never write or call it.
 static void play_effects(LinkAction a, uint64_t action) {
-    (void)a, (void)action;  // (each zone adds its cases with its effects)
+    (void)action;  // (each zone adds its own)
+    ds_weapon_action(a);
 }
 
 void rt_link_action(uint32_t crc, uint64_t action) {
