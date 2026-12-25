@@ -5,13 +5,22 @@
 //   ds_probe haptic   <out-prefix>   tones on channel 3, 4, both, sweep; accel RMS per segment
 //   ds_probe triggers <out-prefix>   trigger effects via SDL_SendGamepadEffect; accel RMS per segment
 //   ds_probe all      <out-prefix>   the three in order
+//   ds_probe tone     <out-prefix> [none|rumble|rumble-restore01|rumble-restore00|rumble-held|interrupt]
+//                                    short 120 Hz tones on channel 3, 4 and both, after a rumble step
+//   ds_probe volume   <out-prefix> <0..1>  set the system volume of the DualSense output (macOS)
+//   ds_probe response <out-prefix> [Hz:amp,...]  40-640 Hz at four amplitudes, or the given points,
+//                                    on channel 3 and on channel 4
 //
-// Writes <out-prefix>.txt (report), <out-prefix>.json (summary) and, for haptic and
-// triggers, <out-prefix>-<mode>.csv (raw sensor samples). Always leaves the pad clean:
-// trigger effects off, no audio.
+// Writes <out-prefix>.txt (report), <out-prefix>.json (summary) and, for haptic, triggers,
+// tone and response, <out-prefix>-<mode>.csv (raw sensor samples). Ends with no audio and no
+// rumble; list, haptic, triggers and all also turn the trigger effects off.
 //
 // Build (MSYS2 UCRT64): clang -O2 -o ds_probe.exe ds_probe.c $(pkg-config --cflags --libs sdl3) -lm
+// Build (macOS): the same plus -framework CoreAudio -framework CoreFoundation
 #include <SDL3/SDL.h>
+#ifdef __APPLE__
+#include <CoreAudio/CoreAudio.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,7 +29,7 @@
 #define RATE 48000
 #define CHANNELS 4
 #define MAX_SAMPLES 200000
-#define MAX_SEGMENTS 16
+#define MAX_SEGMENTS 96
 
 // DualSense output report body as SDL expects it in SDL_SendGamepadEffect.
 // Same layout as DS5EffectsState_t in SDL's src/joystick/hidapi/SDL_hidapi_ps5.c.
@@ -49,6 +58,7 @@ typedef struct {
 } DS5Effects;
 SDL_COMPILE_TIME_ASSERT(ds5_effects_size, sizeof(DS5Effects) == 47);
 
+#define DS5_ENABLE_RUMBLE_EMULATION 0x01 // ucEnableBits1; firmware >= 2.24 uses ucEnableBits3 0x04 instead
 #define DS5_ENABLE_RIGHT_TRIGGER 0x04
 #define DS5_ENABLE_LEFT_TRIGGER 0x08
 
@@ -148,6 +158,63 @@ static SDL_AudioDeviceID list_devices(int write_json) {
     return found;
 }
 
+// ---------------------------------------------------------------- system volume
+
+// Report the volume and mute the system applies to the DualSense output. `set` >= 0 changes the volume first.
+static int system_volume(float set) {
+    int rc = set >= 0;
+#ifdef __APPLE__
+    AudioObjectPropertyAddress addr = {kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal,
+                                       kAudioObjectPropertyElementMain};
+    AudioObjectID ids[64];
+    UInt32 size = sizeof ids;
+    if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &addr, 0, NULL, &size, ids)) return 1;
+    for (UInt32 i = 0; i < size / sizeof ids[0]; i++) {
+        CFStringRef cf = NULL;
+        UInt32 n = sizeof cf;
+        char name[256] = "";
+        addr = (AudioObjectPropertyAddress){kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal,
+                                            kAudioObjectPropertyElementMain};
+        if (AudioObjectGetPropertyData(ids[i], &addr, 0, NULL, &n, &cf) || !cf) continue;
+        CFStringGetCString(cf, name, sizeof name, kCFStringEncodingUTF8);
+        CFRelease(cf);
+        addr = (AudioObjectPropertyAddress){kAudioDevicePropertyStreams, kAudioDevicePropertyScopeOutput,
+                                            kAudioObjectPropertyElementMain};
+        if (!is_dualsense_name(name) || AudioObjectGetPropertyDataSize(ids[i], &addr, 0, NULL, &n) || !n) continue;
+        if (set >= 0) {
+            Float32 v = set;
+            addr = (AudioObjectPropertyAddress){kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyScopeOutput,
+                                                kAudioObjectPropertyElementMain};
+            rc = AudioObjectSetPropertyData(ids[i], &addr, 0, NULL, sizeof v, &v) != 0;
+        }
+        out("system volume of \"%s\":", name);
+        for (UInt32 ch = 0; ch <= CHANNELS; ch++) { // element 0 is the main control
+            Float32 vol = 0, db = 0;
+            UInt32 mute = 0;
+            char what[16] = "main";
+            if (ch) SDL_snprintf(what, sizeof what, "ch%u", (unsigned)ch);
+            addr.mElement = ch;
+            addr.mSelector = kAudioDevicePropertyVolumeScalar;
+            n = sizeof vol;
+            bool has_vol = !AudioObjectGetPropertyData(ids[i], &addr, 0, NULL, &n, &vol);
+            addr.mSelector = kAudioDevicePropertyVolumeDecibels;
+            n = sizeof db;
+            if (has_vol) AudioObjectGetPropertyData(ids[i], &addr, 0, NULL, &n, &db);
+            addr.mSelector = kAudioDevicePropertyMute;
+            n = sizeof mute;
+            bool has_mute = !AudioObjectGetPropertyData(ids[i], &addr, 0, NULL, &n, &mute);
+            if (has_vol) out(" %s %.2f (%.1f dB)", what, vol, db);
+            else out(" %s no volume control", what);
+            out("%s;", !has_mute ? "" : mute ? " MUTED" : " unmuted");
+        }
+        out("\n");
+    }
+#else
+    out("system volume: not supported on this platform\n");
+#endif
+    return rc;
+}
+
 // ---------------------------------------------------------------- gamepad + sensors
 
 static SDL_Gamepad *open_pad(void) {
@@ -166,6 +233,10 @@ static SDL_Gamepad *open_pad(void) {
     out("gamepad: %s, connection %s\n", SDL_GetGamepadName(pad),
         cs == SDL_JOYSTICK_CONNECTION_WIRED ? "WIRED (USB)" :
         cs == SDL_JOYSTICK_CONNECTION_WIRELESS ? "WIRELESS (BT)" : "unknown");
+    // SDL tags the GUID of HIDAPI joysticks with 'h' in byte 14. Only that driver sends DualSense reports.
+    SDL_GUID guid = SDL_GetJoystickGUID(SDL_GetGamepadJoystick(pad));
+    out("SDL driver: %s (guid tag 0x%02x), firmware 0x%04x, path %s\n", guid.data[14] == 'h' ? "HIDAPI" : "NOT HIDAPI",
+        guid.data[14], SDL_GetGamepadFirmwareVersion(pad), SDL_GetGamepadPath(pad));
     bool a = SDL_SetGamepadSensorEnabled(pad, SDL_SENSOR_ACCEL, true);
     bool g = SDL_SetGamepadSensorEnabled(pad, SDL_SENSOR_GYRO, true);
     out("sensors: accel %s (%.0f Hz), gyro %s (%.0f Hz)%s%s\n", a ? "on" : "FAIL",
@@ -288,6 +359,7 @@ typedef struct {
     double len;
     int mask;    // bit c => tone on channel index c (0-based)
     double f0, f1; // f1 != f0 => log sweep
+    double amp;    // 0 => default 0.8
 } Tone;
 
 static void synth(float *buf, size_t frame0, const Tone *t) {
@@ -300,7 +372,7 @@ static void synth(float *buf, size_t frame0, const Tone *t) {
         double env = 1;
         if (i < fade) env = i / fade;
         if (n - i < fade) env = (n - i) / fade;
-        float v = t->mask ? (float)(0.8 * env * sin(phase)) : 0.f;
+        float v = t->mask ? (float)((t->amp > 0 ? t->amp : 0.8) * env * sin(phase)) : 0.f;
         for (int c = 0; c < CHANNELS; c++) buf[(frame0 + i) * CHANNELS + c] = (t->mask >> c & 1) ? v : 0.f;
     }
 }
@@ -315,16 +387,16 @@ static int run_haptic(const char *prefix) {
     SDL_Gamepad *pad = open_pad();
     // Channel index 2 = "channel 3" (SDL quad layout: FL FR BL BR), index 3 = "channel 4".
     const Tone plan[] = {
-        {"preroll (not measured)", 0.5, 0, 0, 0},
-        {"silence 1", 1.0, 0, 0, 0},
-        {"ch3 only (idx2) 120Hz", 1.5, 1 << 2, 120, 120},
-        {"silence 2", 1.0, 0, 0, 0},
-        {"ch4 only (idx3) 120Hz", 1.5, 1 << 3, 120, 120},
-        {"silence 3", 1.0, 0, 0, 0},
-        {"ch3+ch4 120Hz", 1.5, (1 << 2) | (1 << 3), 120, 120},
-        {"silence 4", 1.0, 0, 0, 0},
-        {"sweep 40-600Hz ch3+ch4", 6.0, (1 << 2) | (1 << 3), 40, 600},
-        {"silence 5", 1.0, 0, 0, 0},
+        {"preroll (not measured)", 0.5, 0, 0, 0, 0},
+        {"silence 1", 1.0, 0, 0, 0, 0},
+        {"ch3 only (idx2) 120Hz", 1.5, 1 << 2, 120, 120, 0},
+        {"silence 2", 1.0, 0, 0, 0, 0},
+        {"ch4 only (idx3) 120Hz", 1.5, 1 << 3, 120, 120, 0},
+        {"silence 3", 1.0, 0, 0, 0, 0},
+        {"ch3+ch4 120Hz", 1.5, (1 << 2) | (1 << 3), 120, 120, 0},
+        {"silence 4", 1.0, 0, 0, 0, 0},
+        {"sweep 40-600Hz ch3+ch4", 6.0, (1 << 2) | (1 << 3), 40, 600, 0},
+        {"silence 5", 1.0, 0, 0, 0, 0},
     };
     const int nplan = (int)SDL_arraysize(plan);
     double total = 0;
@@ -399,6 +471,158 @@ static int run_haptic(const char *prefix) {
     write_csv(prefix, "haptic", t0);
     if (pad) SDL_CloseGamepad(pad);
     return 0;
+}
+
+// ---------------------------------------------------------------- tone, response
+
+// Play `plan` on a fresh 4-channel stream and report every entry after the preroll.
+static int play_and_report(SDL_Gamepad *pad, const char *mode, const char *prefix, const Tone *plan, int nplan,
+                           bool interrupt) {
+    size_t frames = 0, f = 0;
+    for (int i = 0; i < nplan; i++) frames += (size_t)(plan[i].len * RATE);
+    float *buf = SDL_calloc(frames * CHANNELS, sizeof(float));
+    Segment seg[MAX_SEGMENTS];
+    double t = 0;
+    for (int i = 0; i < nplan; i++) {
+        synth(buf, f, &plan[i]);
+        f += (size_t)(plan[i].len * RATE);
+        if (i > 0) seg[i - 1] = (Segment){plan[i].name, t, plan[i].len, 0, 0};
+        t += plan[i].len;
+    }
+    SDL_AudioSpec spec = {SDL_AUDIO_F32, CHANNELS, RATE};
+    SDL_AudioDeviceID dev = list_devices(0);
+    SDL_AudioStream *stream = dev ? SDL_OpenAudioDeviceStream(dev, &spec, NULL, NULL) : NULL;
+    if (!stream) {
+        out("ERROR: cannot open the DualSense audio device: %s\n", dev ? SDL_GetError() : "not found");
+        SDL_free(buf);
+        return 1;
+    }
+    nsamples = 0;
+    SDL_PutAudioStreamData(stream, buf, (int)(frames * CHANNELS * sizeof(float)));
+    SDL_FlushAudioStream(stream);
+    Uint64 t0 = SDL_GetTicksNS();
+    SDL_ResumeAudioStreamDevice(stream);
+    if (interrupt) { // 200 ms of rumble in the middle of the audio
+        record_for(pad, 2500);
+        out("rumble 0x8000 on at %.3f s", (SDL_GetTicksNS() - t0) / 1e9);
+        SDL_RumbleGamepad(pad, 0x8000, 0x8000, 1000);
+        record_for(pad, 200);
+        SDL_RumbleGamepad(pad, 0, 0, 0);
+        out(", 0,0 at %.3f s\n", (SDL_GetTicksNS() - t0) / 1e9);
+    }
+    record_for(pad, (Uint64)(t * 1000) + 300 - (interrupt ? 2700 : 0));
+    SDL_DestroyAudioStream(stream);
+    SDL_free(buf);
+    report_segments(mode, seg, nplan - 1, t0);
+    write_csv(prefix, mode, t0);
+    return 0;
+}
+
+// Report body that only touches the haptics bits: motors at 0, 0x02 and ucEnableBits3 0x04 clear.
+static void send_audio_mode(SDL_Gamepad *pad, Uint8 bits1) {
+    DS5Effects e;
+    SDL_zero(e);
+    e.ucEnableBits1 = bits1;
+    bool ok = SDL_SendGamepadEffect(pad, &e, sizeof e);
+    out("SDL_SendGamepadEffect ucEnableBits1=%02x ucEnableBits3=00 motors 0: %s\n", bits1, ok ? "ok" : SDL_GetError());
+}
+
+static int run_tone(const char *prefix, const char *before) {
+    static const char *const steps[] = {"none", "rumble", "rumble-restore01", "rumble-restore00", "rumble-held",
+                                        "interrupt"};
+    int step = -1;
+    for (int i = 0; i < (int)SDL_arraysize(steps); i++) if (!strcmp(before, steps[i])) step = i;
+    if (step < 0) {
+        out("ERROR: unknown tone step %s\n", before);
+        return 2;
+    }
+    out("\n=== tone (before: %s) ===\n", before);
+    system_volume(-1);
+    SDL_Gamepad *pad = open_pad();
+    if (!pad) return 1;
+    record_for(pad, 300);
+    if (step >= 1 && step <= 3) {
+        bool on = SDL_RumbleGamepad(pad, 0x8000, 0x8000, 200);
+        nsamples = 0;
+        Uint64 t0 = SDL_GetTicksNS();
+        record_for(pad, 200);
+        Stats st = stats_window(t0, 0.05, 0.2);
+        bool off = SDL_RumbleGamepad(pad, 0, 0, 0);
+        out("rumble 0x8000 200 ms: %s, acc_rms %.3f; rumble 0,0: %s\n", on ? "ok" : SDL_GetError(), st.acc_rms,
+            off ? "ok" : SDL_GetError());
+        record_for(pad, 500); // let the motors stop
+    }
+    if (step == 2) send_audio_mode(pad, DS5_ENABLE_RUMBLE_EMULATION);
+    if (step == 3) send_audio_mode(pad, 0);
+    // The weakest nonzero rumble (1/255) keeps the pad in rumble mode. It still shakes the pad
+    // (about 0.9 m/s^2), but far less than a working tone.
+    if (step == 4) out("rumble 0x0100 held: %s\n", SDL_RumbleGamepad(pad, 0x0100, 0x0100, 60000) ? "ok" : SDL_GetError());
+    record_for(pad, 200);
+    const Tone plan[] = {
+        {"preroll (not measured)", 0.5, 0, 0, 0, 0},
+        {"silence 1", 0.8, 0, 0, 0, 0},
+        {"ch3 120Hz", 0.8, 1 << 2, 120, 120, 0},
+        {"silence 2", 0.8, 0, 0, 0, 0},
+        {"ch4 120Hz", 0.8, 1 << 3, 120, 120, 0},
+        {"silence 3", 0.8, 0, 0, 0, 0},
+        {"ch3+ch4 120Hz", 0.8, (1 << 2) | (1 << 3), 120, 120, 0},
+        {"silence 4", 0.8, 0, 0, 0, 0},
+    };
+    const Tone longtone[] = {
+        {"preroll (not measured)", 0.5, 0, 0, 0, 0},
+        {"silence 1", 1.0, 0, 0, 0, 0},
+        {"ch3+ch4 120Hz before", 1.0, (1 << 2) | (1 << 3), 120, 120, 0},
+        {"ch3+ch4 120Hz during", 1.0, (1 << 2) | (1 << 3), 120, 120, 0},
+        {"ch3+ch4 120Hz after", 1.5, (1 << 2) | (1 << 3), 120, 120, 0},
+        {"silence 2", 1.0, 0, 0, 0, 0},
+    };
+    int rc = step == 5 ? play_and_report(pad, "tone", prefix, longtone, (int)SDL_arraysize(longtone), true)
+                       : play_and_report(pad, "tone", prefix, plan, (int)SDL_arraysize(plan), false);
+    if (step == 4) {
+        SDL_RumbleGamepad(pad, 0, 0, 0);
+        SDL_Delay(300);
+    }
+    SDL_CloseGamepad(pad);
+    return rc;
+}
+
+// `points` is a list like "160:0.2,80:0.9" (Hz:amplitude); NULL runs the default grid.
+static int run_response(const char *prefix, const char *points) {
+    static const double freqs[] = {40, 80, 160, 320, 640}, amps[] = {0.055, 0.11, 0.3, 1.0};
+    static char names[40][32];
+    double pt[20][2];
+    Tone plan[2 + 2 * 40];
+    int npt = 0, n = 0, k = 0;
+    if (points) {
+        for (const char *c = points; c && npt < 20; c = strchr(c, ','), c = c ? c + 1 : NULL) {
+            if (sscanf(c, "%lf:%lf", &pt[npt][0], &pt[npt][1]) != 2 || pt[npt][0] <= 0 || pt[npt][1] <= 0 ||
+                pt[npt][1] > 1) {
+                out("ERROR: bad point list %s\n", points);
+                return 2;
+            }
+            npt++;
+        }
+    } else {
+        for (int f = 0; f < 5; f++)
+            for (int a = 0; a < 4; a++, npt++) { pt[npt][0] = freqs[f]; pt[npt][1] = amps[a]; }
+    }
+    out("\n=== response ===\n");
+    system_volume(-1);
+    SDL_Gamepad *pad = open_pad();
+    if (!pad) return 1;
+    record_for(pad, 300);
+    plan[n++] = (Tone){"preroll (not measured)", 0.5, 0, 0, 0, 0};
+    plan[n++] = (Tone){"silence", 1.0, 0, 0, 0, 0};
+    for (int ch = 2; ch < 4; ch++) {
+        for (int i = 0; i < npt; i++, k++) {
+            SDL_snprintf(names[k], sizeof names[k], "ch%d %.0fHz amp %.3f", ch + 1, pt[i][0], pt[i][1]);
+            plan[n++] = (Tone){names[k], 0.9, 1 << ch, pt[i][0], pt[i][0], pt[i][1]};
+            plan[n++] = (Tone){"silence", 0.8, 0, 0, 0, 0};
+        }
+    }
+    int rc = play_and_report(pad, "response", prefix, plan, n, false);
+    SDL_CloseGamepad(pad);
+    return rc;
 }
 
 // ---------------------------------------------------------------- triggers
@@ -512,7 +736,7 @@ static void leave_clean(void) {
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "usage: %s list|haptic|triggers|all <out-prefix>\n", argv[0]);
+        fprintf(stderr, "usage: %s list|haptic|triggers|all|tone|response|volume <out-prefix> [tone step | Hz:amp,... | volume]\n", argv[0]);
         return 2;
     }
     const char *mode = argv[1], *prefix = argv[2];
@@ -543,13 +767,19 @@ int main(int argc, char **argv) {
     if (all || !strcmp(mode, "list")) {
         out("\n=== list ===\n");
         SDL_AudioDeviceID ds = list_devices(1);
+        system_volume(-1);
         json_key("dualsense_audio_found");
         fputs(ds ? "true" : "false", json);
         if (!ds) { out("ERROR: no DualSense audio device\n"); rc = 1; }
     }
     if (all || !strcmp(mode, "haptic")) rc |= run_haptic(prefix);
     if (all || !strcmp(mode, "triggers")) rc |= run_triggers(prefix);
-    leave_clean();
+    // These modes set no trigger effects. They skip the cleanup because its reports would reset
+    // the haptics mode that the next run has to observe.
+    if (!strcmp(mode, "tone")) rc |= run_tone(prefix, argc > 3 ? argv[3] : "none");
+    else if (!strcmp(mode, "response")) rc |= run_response(prefix, argc > 3 ? argv[3] : NULL);
+    else if (!strcmp(mode, "volume")) rc |= system_volume(argc > 3 ? (float)SDL_clamp(SDL_atof(argv[3]), 0, 1) : -1);
+    else leave_clean();
 
     json_key("rc");
     fprintf(json, "%d", rc);

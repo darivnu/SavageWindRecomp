@@ -14,15 +14,19 @@ ds_probe list     out/run1   # audio playback devices: channels, rate, format
 ds_probe haptic   out/run1   # tones on channel 3, 4, both and a sweep; RMS per segment
 ds_probe triggers out/run1   # trigger effects; RMS per segment and send errors
 ds_probe all      out/run1   # all three, in order
+ds_probe tone     out/run1 rumble            # 120 Hz tones after a rumble step (see below)
+ds_probe response out/run1                   # 40-640 Hz at 0.055, 0.11, 0.3 and 1.0, channels 3 and 4
+ds_probe response out/run1 160:0.9,80:0.9    # the same for a chosen list of Hz:amplitude (max 20)
+ds_probe volume   out/run1 1.0               # macOS: read or set the system volume of the DualSense output
 ```
 
 Output:
 
 - `out/run1.txt`: the report.
 - `out/run1.json`: the summary.
-- `out/run1-haptic.csv` and `out/run1-triggers.csv`: raw samples (`t_s, sensor, x, y, z, l2, r2`).
+- `out/run1-<mode>.csv` for `haptic`, `triggers`, `tone` and `response`: raw samples (`t_s, sensor, x, y, z, l2, r2`).
 
-On exit the program always leaves the controller clean: triggers without effect, no rumble, no audio.
+On exit `list`, `haptic`, `triggers` and `all` leave the controller clean: triggers without effect, no rumble, no audio. `tone`, `response` and `volume` set no trigger effects and skip that cleanup, because its reports would reset the haptics mode that the next run has to observe.
 
 ### haptic
 
@@ -57,6 +61,19 @@ The `xsil` column is the segment RMS divided by the mean of the silent segments.
 
 The program checks that `SDL_SendGamepadEffect` returns no error. Resistance and weapon force cannot be measured without pressing the triggers: that has to be checked by hand. The L2max and R2max columns confirm nobody pressed them during the run.
 
+### tone
+
+Plays 0.8 s of 120 Hz at 0.8 on channel 3, channel 4 and both, after one of these steps:
+
+| Step | What it does |
+|---|---|
+| `none` | nothing |
+| `rumble` | `SDL_RumbleGamepad(0x8000, 0x8000, 200)`, then `0, 0` |
+| `rumble-restore01` | the same, then `SDL_SendGamepadEffect` with `ucEnableBits1 = 0x01` and motors at 0 |
+| `rumble-restore00` | the same, then `SDL_SendGamepadEffect` with every enable bit at 0 |
+| `rumble-held` | rumble `0x0100` active during all the tones |
+| `interrupt` | 200 ms of rumble in the middle of a 3.5 s tone, to time the recovery |
+
 ## Build
 
 MSYS2 UCRT64 on Windows:
@@ -65,7 +82,13 @@ MSYS2 UCRT64 on Windows:
 clang -std=c11 -Wall -Wextra -O2 -o ds_probe.exe ds_probe.c $(pkg-config --cflags --libs sdl3) -lm
 ```
 
-On macOS (Homebrew SDL3), the same without `.exe`. The audio part needs the controller on USB.
+On macOS (Homebrew SDL3):
+
+```sh
+clang -std=c11 -Wall -Wextra -O2 -o ds_probe ds_probe.c $(pkg-config --cflags --libs sdl3) -lm -framework CoreAudio -framework CoreFoundation
+```
+
+The audio part needs the controller on USB.
 
 ## Running on the PC remotely
 
@@ -80,7 +103,7 @@ schtasks /Delete /TN SWDSProbe /F
 
 `run.vbs` and `run.cmd` live in this folder. `run.cmd` puts `C:\msys64\ucrt64\bin` on PATH, starts `ds_probe.exe` at low priority and writes its exit code to `out\<tag>.done`.
 
-## Results
+## Results: Windows
 
 First run on the PC, 2026-12-19: Windows 11, SDL 3.4.22, WASAPI, DualSense on USB (`054C:0CE6`), lying still on a desk, nobody touching it.
 
@@ -120,3 +143,68 @@ Findings:
 All six `SDL_SendGamepadEffect` calls returned no error (`trigger sends with error: 0`), including the cleanup at exit. With the triggers at rest the accelerometer and gyroscope show nothing above silence for any effect (xsil 0.8–1.1), including both trigger vibration modes: the trigger motors only make themselves felt with a finger on the trigger. L2max and R2max stayed at 0. Resistance, weapon and vibration force have to be checked by hand.
 
 On exit the program sent triggers off (`05`) and closed the audio. The controller was left with no effects.
+
+## Results: macOS
+
+2026-12-25: Apple M5, macOS 26.6, SDL 3.4.22, CoreAudio, DualSense on USB (firmware `0x0630`), lying still on a desk. SDL uses its **HIDAPI** driver. Steam was running and had the controller open; its HID traffic was not captured. Values are accelerometer RMS in m/s²; at rest it reads about 0.02.
+
+### System volume
+
+The macOS output volume of the controller was 0.00 (-100 dB), not muted. It only has a main control. It does not attenuate channels 3 and 4:
+
+| Volume | Channel 3 | Channel 4 | Both |
+|---|---|---|---|
+| 0.00, run 1 | 2.21 | 3.14 | 3.05 |
+| 0.00, run 2 | 2.21 | 2.62 | 2.67 |
+| 1.00 | 2.11 | 3.00 | 3.18 |
+
+Everything below was measured at 1.00. The value survived closing and reopening the device.
+
+### Does classic rumble turn audio haptics off?
+
+Three runs per case, each in its own process:
+
+| Case | Channel 3 | Channel 4 | Both |
+|---|---|---|---|
+| a. `none` | 2.05 / 2.69 / 2.42 | 3.11 / 3.74 / 3.63 | 3.28 / 3.44 / 3.46 |
+| b. `rumble` | 2.20 / 2.48 / 2.42 | 3.45 / 3.78 / 3.67 | 3.32 / 3.49 / 3.51 |
+| c. `none`, right after b | 2.40 / 2.42 / 2.45 | 3.79 / 3.88 / 3.64 | 3.63 / 3.46 / 3.53 |
+| d. `rumble-restore01` | 2.58 / 2.44 / 2.41 | 3.79 / 3.97 / 3.63 | 3.21 / 3.47 / 3.57 |
+| d. `rumble-restore00` | 2.59 / 2.33 / 2.40 | 3.77 / 3.58 / 3.61 | 3.53 / 3.49 / 3.60 |
+| `rumble-held` | 0.90 / 0.86 / 0.82 | 0.87 / 0.95 / 0.84 | 0.93 / 0.88 / 0.83 |
+
+- **Yes, while a nonzero rumble is active.** In `rumble-held` the silences read the same as the tones (0.82 to 0.93): only the motors are felt, the audio is ignored.
+- **No, it does not stick.** After `0, 0` audio haptics come back on their own. In `interrupt` the tone is back within about 60 ms (read in 40 ms windows, 3 of 3 runs). No extra report is needed.
+- Case c cannot isolate what the previous process left behind: SDL sends reports with the rumble bits clear when it opens the controller.
+- Not tested: whether a `0x01` report brings audio back while a rumble is still active.
+
+### Response by frequency and amplitude
+
+Mean of three runs:
+
+| Channel | Tone | 0.055 | 0.11 | 0.3 | 1.0 |
+|---|---|---|---|---|---|
+| 3 | 40 Hz | 0.021 | 0.022 | 0.418 | 1.770 |
+| 3 | 80 Hz | 0.041 | 1.044 | 1.791 | 3.812 |
+| 3 | 160 Hz | 0.204 | 0.289 | 0.435 | 1.252 |
+| 3 | 320 Hz | 0.120 | 0.147 | 0.199 | 0.615 |
+| 3 | 640 Hz | 0.022 | 0.024 | 0.032 | 0.086 |
+| 4 | 40 Hz | 0.024 | 0.024 | 0.034 | 2.330 |
+| 4 | 80 Hz | 0.044 | 0.102 | 0.382 | 6.866 |
+| 4 | 160 Hz | 0.163 | 0.431 | 1.013 | 2.413 |
+| 4 | 320 Hz | 0.078 | 0.147 | 0.363 | 1.085 |
+| 4 | 640 Hz | 0.026 | 0.024 | 0.038 | 0.102 |
+
+Channel 3 / channel 4 at more levels. Mean of three runs, except two for 60 Hz at 0.4 and for 80 and 120 Hz at 0.2, 0.4 and 0.55:
+
+| Amplitude | 60 Hz | 80 Hz | 120 Hz | 160 Hz |
+|---|---|---|---|---|
+| 0.2 | - | 1.29 / 0.76 | 0.90 / 1.05 | 0.25 / 0.39 |
+| 0.4 | 3.44 / 4.68 | 2.19 / 2.87 | 1.83 / 1.85 | 0.43 / 0.77 |
+| 0.55 | - | 2.93 / 4.01 | 1.73 / 2.41 | 0.58 / 1.25 |
+| 0.9 | 6.17 / 12.32 | 3.60 / 6.16 | 2.66 / 3.96 | 0.94 / 2.09 |
+
+- The game's typical output (0.055 at 160 Hz) is 8 to 10 times above rest, but 5 to 13 times below 0.9. Whether a hand feels it was not measured.
+- The response is not linear. At 40 and 80 Hz weak signals barely move the actuators, so lowering the frequency only pays off together with more gain.
+- From 0.2 up, 120 Hz moves the controller about 2 to 4 times as much as 160 Hz.
+- Limits: the controller was on a desk, not in a hand. The accelerometer samples at 250 Hz and may filter tones from 160 Hz up, so those rows could read low.
