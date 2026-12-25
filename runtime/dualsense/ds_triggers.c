@@ -51,7 +51,7 @@ static DsTriggerEffect wanted(int t, uint64_t now) {
 }
 
 // ---- The event thread's, but for the end: exit may come from one of the game's threads.
-static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;  // (over everything below)
+static pthread_mutex_t pad_lock = PTHREAD_MUTEX_INITIALIZER;  // (over everything below)
 static SDL_Gamepad *cur, *failed;
 static DsTriggerEffect sent[DS_TRIGGER_COUNT];
 static uint64_t sent_ms;
@@ -110,23 +110,23 @@ static void update(SDL_Gamepad *pad, bool live, bool motors) {
 }
 
 void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors) {
-    pthread_mutex_lock(&lock);
+    pthread_mutex_lock(&pad_lock);
     update(pad, live, motors);
-    pthread_mutex_unlock(&lock);
+    pthread_mutex_unlock(&pad_lock);
 }
 
 void ds_triggers_pad_closed(SDL_Gamepad *pad) {
-    pthread_mutex_lock(&lock);
+    pthread_mutex_lock(&pad_lock);
     if (pad && pad == failed) failed = NULL;
     if (pad && pad == cur) cur = NULL;
-    pthread_mutex_unlock(&lock);
+    pthread_mutex_unlock(&pad_lock);
 }
 
 void ds_triggers_shutdown(void) {
     static const DsTriggerEffect loose[DS_TRIGGER_COUNT];
-    pthread_mutex_lock(&lock);
+    pthread_mutex_lock(&pad_lock);
     bool sending = cur && !ended && (sent[DS_TRIGGER_L2] || sent[DS_TRIGGER_R2]) && send(cur, loose);
     ended = true;  // (before the wait: the event thread may still be running)
-    pthread_mutex_unlock(&lock);
+    pthread_mutex_unlock(&pad_lock);
     if (sending) SDL_Delay(40);  // (SDL's own thread writes it, and drops what is left when the process ends)
 }
