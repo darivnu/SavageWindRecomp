@@ -14,6 +14,9 @@ static uint64_t now;
 static unsigned calls;
 static uint16_t motor_low, motor_high;
 static uint32_t duration;
+// A DualSense plays no audio haptics while a rumble is on, and plays them again after 0, 0 (measured on one).
+static bool audio_blocked;
+static unsigned rumble_in_haptics;  // nonzero rumbles started while the haptics play: never
 static int rumble_delay_ms;
 static void sleep_ms(int ms) {
     struct timespec ts = {.tv_sec = ms / 1000, .tv_nsec = (long)(ms % 1000) * 1000000L};
@@ -27,8 +30,10 @@ static double mono_ms(void) {
 Uint64 SDL_GetTicks(void) { return now; }
 bool SDL_RumbleGamepad(SDL_Gamepad *pad, Uint16 low, Uint16 high, Uint32 ms) {
     assert(pad);
+    if ((low || high) && ds_haptics_out_active()) rumble_in_haptics++;
     if (rumble_delay_ms > 0) sleep_ms(rumble_delay_ms);
     motor_low = low; motor_high = high; duration = ms; calls++;
+    audio_blocked = low || high;
     return true;
 }
 static void update_sync(SDL_Gamepad *pad, bool focused) {
@@ -352,6 +357,32 @@ int main(void) {
     now += 10; update_sync(ds_pad, true);
     assert(ds_haptics_out_active() && streams_open == 1 && motor_low == 0);
 
+    // From a rumble still on to the haptics, with a slow HID write in flight and another rumble waiting behind it: the
+    // waiting one is dropped, 0, 0 is the last thing sent, and nothing else goes to the motors while the haptics play.
+    g_settings.vibration_mode = VIBRATION_MODE_CLASSIC;
+    vibration_send(left, &(VibrationValue){.6f, 160, 0, 320});
+    update_sync(ds_pad, true);
+    assert(audio_blocked);
+    rumble_delay_ms = 40;
+    vibration_send(left, &(VibrationValue){.7f, 160, 0, 320});
+    vibration_update(ds_pad, true);
+    sleep_ms(10);  // (the worker has taken it)
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    vibration_update(ds_pad, true);
+    before = calls;
+    g_settings.vibration_mode = VIBRATION_MODE_HAPTICS;
+    now += 10; update_sync(ds_pad, true);
+    assert(ds_haptics_out_active() && !audio_blocked && motor_low == 0 && motor_high == 0 && calls == before + 2);
+    rumble_delay_ms = 0;
+    for (int i = 0; i < 5; i++) {
+        now += 60;
+        vibration_send(left, &(VibrationValue){.5f + .1f * (float)(i & 1), 160, .3f, 320});
+        update_sync(ds_pad, true);
+    }
+    assert(!audio_blocked && rumble_in_haptics == 0);
+    vibration_send(left, &(VibrationValue){.5f, 160, 0, 320});
+    update_sync(ds_pad, true);
+
     // The endpoint goes away (cable pulled before the controller is seen gone): closed, motors, then back on hot-plug.
     ndevices = 1;
     now += 1000; update_sync(ds_pad, true);
@@ -399,6 +430,8 @@ int main(void) {
     update_sync(pad, true);
     assert(!ds_haptics_out_active() && streams_open == 0 && audio_refs == 0 && motor_low == 32768);
     vibration_pad_closed(pad);
+
+    assert(rumble_in_haptics == 0);
 
     puts("vibration: HID packets, batching, motors, focus, disconnect, async rumble and reboot checks passed");
     puts("vibration: DualSense haptics routing, permission, strength, lease, channel map, hot-plug and fallback checks passed");

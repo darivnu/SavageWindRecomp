@@ -176,6 +176,10 @@ Código nuevo en `runtime/dualsense/ds_haptics_out.{h,c}`; `hid_set.c` no cambia
 - **Concesión (lease).** `vibration_update` refresca los dos lados en cada llamada; el callback de audio caduca un lado
   sin refrescar en 100 ms (`hd_haptics_try_expire`, que no espera nunca: si hay un escritor a medias lo deja para el
   siguiente callback). Si el bucle de eventos se atasca, los actuadores se apagan solos como los motores.
+- **Modo del mando.** Mientras hay un `SDL_RumbleGamepad` distinto de cero, el DualSense no reproduce los hápticos por
+  audio; tras el 0,0 vuelven solos en unos 60 ms (medido el 25-12-2026 por USB, SDL 3.4.22, firmware 0x0630). Por eso, al
+  pasar de los motores a los hápticos se manda siempre un 0,0 y, mientras están activos, nunca otro valor. No hace falta
+  ningún informe HID aparte.
 - **Hot-plug.** Sin dispositivo, se vuelve a buscar cada 2 s; con él abierto, cada segundo se comprueba que sigue en la
   lista y, si no, se cierra (vuelven los motores) y se busca otra vez. Cambiar de mando o desconectarlo cierra el stream
   (`vibration_pad_closed` → `ds_haptics_out_pad_closed`).
