@@ -46,6 +46,22 @@ Los pasos de los demás caballos llegan igual: solo suenan los del que se está 
 
 `SAVAGEWIND_LOG_CONTACTS=1` apunta todos los contactos, también los de los demás personajes.
 
+## Arco de Link
+
+`runtime/dualsense/effects_bow.c`, con dos enganches en el arco de Link (nunca el de un enemigo):
+
+| Evento | Efecto | Intensidad y tono |
+|---|---|---|
+| Tensar | `BOW_DRAW` (dura mientras tensa) | suben con la tensión real de la cuerda; tensado del todo queda un temblor suave |
+| Soltar | `BOW_SHOOT` | fija |
+
+Los dos suenan más en el lado derecho, la mano de la cuerda.
+
+## Explosiones
+
+`runtime/dualsense/effects_explosion.c`: bombas remotas, barriles y flechas bomba, sea quien sea el que las lance.
+`EXPLOSION` suena entera a 4 m o menos de Link, baja con la distancia hasta un mínimo de 0,15 y desaparece a los 50 m.
+
 ## Ajustes (solo en `savagewind.ini`)
 
 | Clave | Por defecto | Qué es |

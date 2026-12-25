@@ -512,6 +512,13 @@ SITES = [
          'bd400120 b9184d14 bd184500 bd184900 f9402e69 f9400668 bd400120 b9185914', 0),
     Site('just_avoid_time_back_jump', 'code',
          'bd400120 b9184d14 bd184500 bd184900 f9402269 f9400668 bd400120 b9185914', 0),
+    # Link's bow (tools/patches.py _bow_draw, _bow_shoot; runtime/dualsense/effects_bow.c): by pattern only, as
+    # link_action_enter below
+    Site('bow_draw', 'code', '90000008/9f00001f 91000108/ffc003ff f9400108 b4000008/ff00001f bd00a100 d65f03c0', 0),
+    Site('bow_shoot', 'code', 'aa0003f3 71011d1f 54000001/ff00001f 528008e0 94000000/fc000000 f9400268 aa1303e0 b95f8e75', 0),
+    # explosions (tools/patches.py _explosion; runtime/dualsense/effects_explosion.c): by pattern only too
+    Site('explosion_bomb', 'code', 'aa0003f3 b9451909 321b0129 b9051909 f9400408 f940c914 b4000014/ff00001f 52800261', 0),
+    Site('explosion_arrow', 'code', 'aa0003f4 f9408508 d63f0100 aa1403e0 94000000/fc000000 f9402a88 39400108 34000008/ff00001f', 0),
     # the start of one of Link's actions (tools/patches.py _link_action_enter; runtime/dualsense/link_actions.c). By
     # pattern only: not in KNOWN on purpose, so code that changed is left alone instead of patched at an old address.
     Site('link_action_enter', 'code', 'a9be7bfd f9000bf3 910003fd aa0003f3 3900701f f9400400 f940d008 b4000008/ff00001f', 0),
@@ -939,6 +946,8 @@ OPTIONAL_GROUPS = [
     ('link_life_store', 'link_life_tick'),
     ('stamina_store',),
     ('just_avoid_time_side_step', 'just_avoid_time_back_jump'),  # (Perfect dodge window: without both, the setting does nothing)
+    ('explosion_bomb', 'explosion_arrow'),  # (haptic effects of explosions: without them they do not play)
+    ('bow_draw', 'bow_shoot'),  # (haptic effects of Link's bow: without them they do not play)
     ('link_action_enter',),  # (haptic effects of Link's actions: without it those effects do not play)
     ('guard_just_enter', 'guard_just_calc', 'guard_just_window'),  # (Perfect guard window: without all three, the setting does nothing)
     ('guard_just_read',),  # (Perfect guard window's independent part: without it, the window ends with the action's animation)

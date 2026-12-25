@@ -1900,6 +1900,34 @@ def _glide_tick(gen, a):
             f'  /* {a:#x}: sub sp, sp, #0x40 (Link glides) */')
 
 
+# Link's bow (runtime/dualsense/effects_bow.c). His bow's state machine (1.9.0 0x7000ce7400) runs every frame. While he
+# draws, it stores how far the string is, 0 to 1, with a small setter that only it calls (0x7000e7eb60; s0 the value;
+# 0 when he does not draw). When he shoots it calls one function, once (0x7000ce81ac, the BowShoot animation; the hook
+# is where it keeps x0, Link). The runtime reads the value and is told about the shot; nothing of the game changes.
+def _bow_draw(gen, a):
+    w = _word(gen, a)
+    assert w & 0x9f00001f == 0x90000008, hex(w)  # adrp x8, <page>
+    page = adrp_page(w, a)
+    return ('{ extern void rt_bow_draw(uint32_t); rt_bow_draw((uint32_t)c->v[0]); '
+            f'c->x[8] = {page:#x}ull; }}  /* {a:#x}: adrp x8, {page:#x} (how far the bow is drawn: s0) */')
+
+
+def _bow_shoot(gen, a):
+    assert _word(gen, a) == 0xaa0003f3, hex(_word(gen, a))  # mov x19, x0
+    return ('{ extern void rt_bow_shoot(void); rt_bow_shoot(); c->x[19] = c->x[0]; }'
+            f'  /* {a:#x}: mov x19, x0 (Link shoots his bow) */')
+
+
+# Explosions (runtime/dualsense/effects_explosion.c): the enter_ of the two actions that blow something up, BombExplode
+# (remote bombs and barrels, 1.9.0 0x700060af30) and Explode (bomb arrows, 0x7000654eec), where they keep x0, the
+# action; its actor, what blows up, is at +8. The runtime reads where it is; nothing of the game changes.
+def _explosion(gen, a):
+    w = _word(gen, a)
+    assert w & 0xffffffe0 == 0xaa0003e0 and w & 31 in (19, 20), hex(w)  # mov x19 / x20, x0
+    return (f'{{ extern void rt_explosion(uint64_t); rt_explosion(c->x[0]); c->x[{w & 31}] = c->x[0]; }}'
+            f'  /* {a:#x}: mov x{w & 31}, x0 (something blows up) */')
+
+
 # DualSense haptic contacts (runtime/dualsense/haptic_contacts.c): every contact event of the game (a step, a landing,
 # a weapon's hit) goes through one function (1.9.0 0x70011f1ab4; x1 the event), which plays its sound and particles.
 # The runtime reads the event there; nothing of the game changes.
@@ -2515,6 +2543,10 @@ PATCHES = {
     'just_avoid_time_side_step': _just_avoid_time,
     'just_avoid_time_back_jump': _just_avoid_time,
     'link_action_enter': _link_action_enter,
+    'explosion_bomb': _explosion,
+    'explosion_arrow': _explosion,
+    'bow_draw': _bow_draw,
+    'bow_shoot': _bow_shoot,
     'guard_just_enter': _guard_just_begin,
     'guard_just_calc': _guard_just_tick,
     'guard_just_window': _guard_just_window,
