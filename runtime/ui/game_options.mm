@@ -2617,6 +2617,22 @@ void mark_grey_rows(uint64_t screen) {
     }
 }
 
+// Vibration mode's help says what vibrates now, and that follows a change (of the mode, or of the controller) a moment
+// later, on the event thread: its row again once it has.
+void vibration_now_tick(uint64_t screen) {
+    static int shown = -1;
+    int now = ds_haptics_out_state();
+    if (g_cur_page != P_CONTROLS || now == shown || !screen) return;
+    shown = now;
+    int n = (int)rd32(screen + g_site.opt_screen_rows);
+    uint64_t rows = rd64(screen + g_site.opt_screen_rows + 8);
+    for (int i = 0; i < n && i < 64 && rows; i++) {
+        uint64_t r = rd64(rows + 8 * i);
+        const Item *it = item_of_row(r);
+        if (it && !strcmp(it->title, "Vibration mode")) g_dirty.push_back(r);
+    }
+}
+
 // Only the binding rows of these two slots (the one just bound and the one it swapped with): a page of ~55 rows
 // redrawn one per frame took two seconds to show the new key
 void mark_bind_rows(uint64_t screen, int slot, int other) {
@@ -3174,6 +3190,7 @@ extern "C" uint64_t rt_opt_tick(uint64_t screen) {
         mark_bind_rows(screen, cap_slot_was, other);
     }
     if (g_size_redraw.exchange(false) && g_size_row) g_dirty.push_back(g_size_row);
+    vibration_now_tick(screen);
     if (!game_options_input_hold() && !menu_size_list_up()) pc_cursor_options_tick(screen);  // (the list has the pointer)
     two_band_refresh(screen);
     if (g_dirty.empty()) return 0;
