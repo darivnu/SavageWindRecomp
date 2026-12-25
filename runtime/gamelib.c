@@ -368,6 +368,8 @@ bool gamelib_load(const char *game_dir, char *why, size_t why_size) {
                     LOG("[gamelib] Link's bow was not recognized in this game code: its haptic effects stay off\n");
                 if (!g_site.link_action_enter)
                     LOG("[gamelib] Link's actions were not recognized in this game code: their haptic effects stay off\n");
+                if (!g_site.glide_tick)
+                    LOG("[gamelib] the paraglider was not recognized in this game code: its haptic effects stay off\n");
                 if (!g_site.haptic_contact)
                     LOG("[gamelib] contact events were not recognized in this game code: their haptic effects stay off\n");
                 text_huge(g_tables, getenv("SAVAGEWIND_GAME_TEXT_HUGE"), c[i]);

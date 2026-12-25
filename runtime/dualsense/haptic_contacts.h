@@ -43,6 +43,7 @@ typedef struct {
     // The actor the contact is about: who takes the step, lands or climbs, but who RECEIVES a hit (seen in play: a
     // Moriblin's spear on Link comes with Link's name). Every actor around sends contacts, not only Link.
     bool is_link;    // it is Link: his own step, or a hit he takes. Never a hit he lands
+    uint64_t actor_at;  // its guest address: only to compare it
     char actor[48];  // its name ("GameROMPlayer", "Npc_TamourHatago004"); "" when unknown
 } HapticContact;
 
