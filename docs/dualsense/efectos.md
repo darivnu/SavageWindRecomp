@@ -41,6 +41,17 @@ responden más entre 40 y 120 Hz.
 
 `SAVAGEWIND_LOG_CONTACTS=1` apunta todos los contactos, también los de los demás personajes.
 
+## Arco de Link
+
+`runtime/dualsense/effects_bow.c`, con dos enganches en el arco de Link (nunca el de un enemigo):
+
+| Evento | Efecto | Intensidad y tono |
+|---|---|---|
+| Tensar | `BOW_DRAW` (dura mientras tensa) | suben con la tensión real de la cuerda; tensado del todo queda un temblor suave |
+| Soltar | `BOW_SHOOT` | fija |
+
+Los dos suenan más en el lado derecho, la mano de la cuerda.
+
 ## Ajustes (solo en `savagewind.ini`)
 
 | Clave | Por defecto | Qué es |

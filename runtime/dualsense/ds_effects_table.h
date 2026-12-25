@@ -25,6 +25,8 @@ X(GUARD_HIT,     HIT,  100,  65, 0.35f, 0.60f,  1,  20,  60, 120)
 X(GUARD_BREAK,   HIT,   80,  50, 0.30f, 0.85f,  1,  50, 150, 300)
 X(SHIELD_BREAK,  HIT,  120,  50, 0.55f, 1.00f,  1,  40, 160, 300)
 X(FALL_DAMAGE,   HIT,   70,  42, 0.15f, 1.00f,  1,  50, 180, 300)
+X(BOW_DRAW,      HIT,   75,  75, 0.35f, 0.35f, 20,   1,  40,   0)  // held; the pitch rises with the string
+X(BOW_SHOOT,     HIT,  120,  65, 0.10f, 0.85f,  1,  15,  70, 100)
 
 // Movement: steps, horse, paraglider, climbing, swimming (which one follows what: effects_movement.c)
 // The steps sound all the time: soft, and told apart by their texture more than by their strength.
