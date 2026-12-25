@@ -251,6 +251,15 @@ def main():
         check(False, 'an unlisted shared address accepted')
     except AssertionError:
         check(True, 'an unlisted shared address refused')
+    # The haptic hooks go by pattern only and are optional: a pattern that is wrong leaves its hook out in silence. With
+    # the player's own 1.9.0 files here, each must be found.
+    main_nso = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'extracted', 'exefs', 'main')
+    if os.path.exists(main_nso):
+        from nso import Nso
+        version, found = gs.for_module(Nso(main_nso), BASE, allow_unsupported=True)
+        if version == '1.9.0':
+            for name in ('haptic_contact', 'link_action_enter', 'glide_tick'):
+                check(name in found, f'{name}: found in the 1.9.0 files')
     print(f'ok: {checks} checks')
 
 

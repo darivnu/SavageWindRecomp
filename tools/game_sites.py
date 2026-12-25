@@ -570,7 +570,7 @@ SITES = [
     # PlayerParashawlGlide's update, every frame Link glides (tools/patches.py _glide_tick; runtime/dualsense/
     # effects_movement.c). By pattern only, as the other haptic hooks.
     Site('glide_tick', 'code', 'd10103ff a9017bfd f90013f5 a9034ff4 910043fd aa0003f3 94000000/fc000000 f9400674 '
-         '3973ca88 36380000/fff8001f', 0),
+         '3973ca88 36380008/fff8001f', 0),
     # DualSense haptic contacts: the one function every contact event goes through (steps, landings, hits), past its
     # check that events are on; x1 is the event (tools/patches.py _haptic_contact, runtime/dualsense/haptic_contacts.c)
     Site('haptic_contact', 'code', '3942c015 34000175 39431028 aa0103f3 aa0003f4 362801a8 b9409269 7100053f', 2),
