@@ -3,6 +3,8 @@
 #include <stdio.h>
 
 #include "../runtime/hle.h"
+#undef LOG
+#define LOG(...) ((void)0)
 #undef GUEST_LO
 #undef GUEST_HI
 #define GUEST_LO 0x1000ull  // (the test's own memory stands for the game's)
