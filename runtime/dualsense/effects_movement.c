@@ -7,6 +7,7 @@
 
 #include "../hle.h"
 #include "ds_effects.h"
+#include "effects_moves.h"
 
 #define FOOT_SIDE .8f  // a foot is felt on its side, and a little on the other
 
@@ -119,6 +120,7 @@ static DsEffect hoof_effect(unsigned material) {
 
 static _Atomic uint64_t cycle;  // the one Link rides: compared only
 #define CYCLE_TYRE 28            // the material of its wheels
+RT_ON_RESET(effects_movement_reset) { atomic_store(&ridden, 0), atomic_store(&cycle, 0); }
 
 void effects_movement_other(const HapticContact *k) {
     if (k->type == CONTACT_DEFAULT && k->material_b == CYCLE_TYRE && k->actor_at && k->actor_at == atomic_load(&cycle)) {
@@ -229,6 +231,7 @@ void rt_cycle_tick(uint64_t action) {
     uint64_t at = LD64(action + 8), now = plat_now_ns();
     if (!guest(at, CYCLE_SPEED + 4)) return;
     atomic_store(&cycle, at);
+    effects_moves_ride();
     if (now - last_ns > RIDE_NS) ground_ns = now;  // (he just got on)
     last_ns = now;
 

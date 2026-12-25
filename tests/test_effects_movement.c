@@ -22,7 +22,8 @@ void ds_effect_hold(DsEffect e, float i, float s, float p) {
 
 static DsEffect effect[4];
 static float intensity[4], side[4];
-static int plays;
+static int plays, rides;
+void effects_moves_ride(void) { rides++; }
 void ds_effect_play(DsEffect e, float i, float s) {
     assert(plays < 4 && e < DS_EFFECT_COUNT && i > 0 && i <= 1 && s >= -1 && s <= 1);
     effect[plays] = e, intensity[plays] = i, side[plays++] = s;
@@ -94,7 +95,7 @@ static void cycling(void) {
     HapticContact k = {.type = CONTACT_DEFAULT, .material_a = MATERIAL_STONE, .material_b = CYCLE_TYRE, .actor_at = AT(cycle_at)};
     now_ns += RIDE_NS + 1, plays = holds = 0;
     rt_cycle_tick(AT(action));
-    assert(holds == 1 && held[0] == DS_EFFECT_CYCLE_ENGINE && !plays);
+    assert(holds == 1 && held[0] == DS_EFFECT_CYCLE_ENGINE && !plays && rides == 1);
     float idle = hold_i, low = hold_p;
     put(cycle_at, CYCLE_THROTTLE, 1), put(cycle_at, CYCLE_SPEED, 16), rt_cycle_tick(AT(action));
     assert(holds == 2 && hold_i > 2 * idle && hold_p > low);
@@ -106,6 +107,9 @@ static void cycling(void) {
     k.actor_at++, now_ns += GROUND_NS + 1, holds = 0;
     effects_movement_other(&k), rt_cycle_tick(AT(action)); assert(holds == 1);  // (another cycle's wheels)
     put(cycle_at, CYCLE_SPEED, NAN), holds = 0, rt_cycle_tick(AT(action)), rt_cycle_tick(0); assert(!holds);
+    effects_movement_reset();
+    put(cycle_at, CYCLE_SPEED, 16), k.actor_at = AT(cycle_at), now_ns += GROUND_NS + 1;
+    effects_movement_other(&k); assert(!on_ground(&cycle_ground));  // (a reboot forgets the cycle)
 }
 
 int main(void) {
