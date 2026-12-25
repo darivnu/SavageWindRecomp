@@ -86,6 +86,7 @@ RT_SRC   := $(filter-out runtime/control.c runtime/control_game.c,$(wildcard run
             $(wildcard runtime/nvn/*.c) $(wildcard runtime/nvn/maxwell/*.c) runtime/platform/$(PLATFORM).c
 RT_SRC   += runtime/dualsense/hd_haptics.c runtime/dualsense/ds_haptics_out.c  # (DualSense haptics output)
 RT_SRC   += runtime/dualsense/ds_effects.c runtime/dualsense/ds_wear.c runtime/dualsense/ds_weapon.c  # (our own haptic effects, and their events)
+RT_SRC   += runtime/dualsense/ds_triggers.c  # (adaptive triggers)
 RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects of Link's actions)
 RT_SRC   += runtime/dualsense/haptic_contacts.c  # (rt_haptic_contact: steps, landings and hits)
@@ -736,6 +737,7 @@ test-sheikah-cursor: $(B)/test_sheikah_cursor
 
 $(B)/test_vibration: tools/test_vibration.c runtime/hle/vibration.c runtime/vibration.h runtime/settings.h runtime/services/hid_set.c \
                      runtime/dualsense/ds_haptics_out.c runtime/dualsense/ds_haptics_out.h runtime/dualsense/hd_haptics.c runtime/dualsense/hd_haptics.h \
+                     runtime/dualsense/ds_triggers.c runtime/dualsense/ds_triggers.h \
                      runtime/dualsense/vib_capture.c runtime/dualsense/vib_capture.h \
                      runtime/dualsense/ds_effects.c runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h
 	@mkdir -p $(B)

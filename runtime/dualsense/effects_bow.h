@@ -1,4 +1,4 @@
-// The haptic effects of Link's bow: the string while he draws it, and the shot. The game code calls these two
+// The haptic effects of Link's bow: the string while he draws it, R2's resistance with it, and the shot. The game code calls these two
 // (tools/patches.py _bow_draw, _bow_shoot), which only read. Only Link's bow comes here, never an enemy's.
 #pragma once
 #include <stdint.h>

@@ -45,6 +45,7 @@ static const Setting settings[] = {
     I(haptics_strength, HAPTICS_STRENGTH_MIN, HAPTICS_STRENGTH_MAX, NULL),
     B(haptics_effects),
     I(haptics_steps, 0, 100, NULL), F(haptics_low_freq_scale, .25, 2),
+    B(adaptive_triggers),
     {"stick_deadzone[0]", &g_settings.stick_deadzone[0], FLOAT, 0, .5, NULL},
     {"stick_deadzone[1]", &g_settings.stick_deadzone[1], FLOAT, 0, .5, NULL},
     I(rstick_rotation, 0, RSTICK_ROT_COUNT - 1, "off|90|180|270"),
