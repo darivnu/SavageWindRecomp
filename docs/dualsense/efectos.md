@@ -41,6 +41,15 @@ responden más entre 40 y 120 Hz.
 | Cascos del caballo que monta Link | `HOOF_SOFT`, `HOOF_HARD` o `HOOF_WOOD` según el suelo; `STEP_WATER` en agua | sube con la velocidad | algo hacia el del casco |
 | Abrir la paravela | `GLIDE_OPEN` | 1 | los dos |
 | Planear | `GLIDE_WIND`, mientras dura | sube con la velocidad, y el tono también | los dos |
+| Nadar | `SWIM_STROKE`, uno por brazada | sube con el stick, y el ritmo también | los dos |
+| Impulso nadando | `SWIM_DASH` | 1 | los dos |
+| Caer al agua | `WATER_SPLASH` | 1; entrar andando no suena | los dos |
+| Surf con escudo | `SLIDE_SOFT`, `SLIDE_GRASS` o `SLIDE_HARD` según el suelo, mientras lo toca; `LAND` al volver a él | sube con la velocidad, y el tono también | los dos |
+| Moto: motor | `CYCLE_ENGINE`, mientras Link va en ella | sube con el gas y la velocidad, y el tono también | los dos |
+| Moto: suelo | `SLIDE_…` según el suelo; `LAND` tras más de 0,3 s en el aire | sube con la velocidad | los dos |
+
+Son de tipo `STEP`, así que `haptics_steps` también los baja: los pasos, trepar, los cascos (`HOOF_…`), el viento de la
+paravela (`GLIDE_WIND`), la brazada, el roce del suelo (`SLIDE_…`) y el motor.
 
 Los pasos de los demás caballos llegan igual: solo suenan los del que se está montando (`rt_horse_ride` dice cuál es).
 

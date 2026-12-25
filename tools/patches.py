@@ -1917,6 +1917,21 @@ def _glide_tick(gen, a):
             f'  /* {a:#x}: sub sp, sp, #0x40 (Link glides) */')
 
 
+# The same for swimming (PlayerSwimMove, 1.9.0 0x7000c98aa4), shield surfing (PlayerShieldRideMove, 0x7000c8f4c4) and the
+# Master Cycle Zero while Link rides it (MotorcycleRiddenByPlayer, 0x70005ba1e0, whose actor is the cycle).
+def _movement_tick(runtime, frame, what):
+    def patch(gen, a):
+        assert _word(gen, a) == _sub_sp(frame), hex(_word(gen, a))
+        return (f'{{ extern void {runtime}(uint64_t); {runtime}(c->x[0]); c->sp -= {frame:#x}; }}'
+                f'  /* {a:#x}: sub sp, sp, #{frame:#x} ({what}) */')
+    return patch
+
+
+_swim_tick = _movement_tick('rt_swim_tick', 0x40, 'Link swims')
+_surf_tick = _movement_tick('rt_surf_tick', 0xb0, 'Link surfs on his shield')
+_cycle_tick = _movement_tick('rt_cycle_tick', 0xb0, 'Link rides the Master Cycle Zero')
+
+
 # Link's bow (runtime/dualsense/effects_bow.c). His bow's state machine (1.9.0 0x7000ce7400) runs every frame. While he
 # draws, it stores how far the string is, 0 to 1, with a small setter that only it calls (0x7000e7eb60; s0 the value;
 # 0 when he does not draw). When he shoots it calls one function, once (0x7000ce81ac, the BowShoot animation; the hook
@@ -2626,6 +2641,9 @@ PATCHES = {
     'camera_exit_active': _camera_exit_active,
     'camera_leave': _camera_leave,
     'glide_tick': _glide_tick,
+    'swim_tick': _swim_tick,
+    'surf_tick': _surf_tick,
+    'cycle_tick': _cycle_tick,
     'parry_hit': _parry_hit,
     'haptic_contact': _haptic_contact,
     'horse_ride': _horse_ride,
