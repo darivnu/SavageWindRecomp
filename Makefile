@@ -1179,9 +1179,10 @@ test-vib-capture: $(B)/test_vib_capture
 # Link's actions as the game code reports them (runtime/dualsense/link_actions.c) and how the generator finds them, on
 # made-up code; no game files
 $(B)/test_link_actions: tests/test_link_actions.c runtime/dualsense/link_actions.c runtime/dualsense/link_actions.h \
-                        runtime/dualsense/link_actions_table.h
+                        runtime/dualsense/link_actions_table.h \
+                        runtime/dualsense/ds_effects.h runtime/dualsense/ds_effects_table.h
 	@mkdir -p $(B)
-	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_link_actions.c -lpthread
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_link_actions.c -lpthread -lm
 test-link-actions: $(B)/test_link_actions
 	$(B)/test_link_actions
 	python3 tools/test_link_actions.py
