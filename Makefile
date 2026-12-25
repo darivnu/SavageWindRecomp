@@ -86,6 +86,7 @@ RT_SRC   := $(filter-out runtime/control.c runtime/control_game.c,$(wildcard run
             $(wildcard runtime/nvn/*.c) $(wildcard runtime/nvn/maxwell/*.c) runtime/platform/$(PLATFORM).c
 RT_SRC   += runtime/dualsense/hd_haptics.c runtime/dualsense/ds_haptics_out.c  # (DualSense haptics output)
 RT_SRC   += runtime/dualsense/ds_effects.c runtime/dualsense/ds_wear.c runtime/dualsense/ds_weapon.c  # (our own haptic effects, and their events)
+RT_SRC   += runtime/dualsense/effects_triggers.c  # (what they do with the shield, the bow...)
 RT_SRC   += runtime/dualsense/ds_triggers.c  # (adaptive triggers)
 RT_SRC   += runtime/dualsense/vib_capture.c  # (SAVAGEWIND_VIB_CAPTURE)
 RT_SRC   += runtime/dualsense/link_actions.c  # (rt_link_action: haptic effects of Link's actions)
@@ -1232,6 +1233,14 @@ $(B)/test_effects_bow: tests/test_effects_bow.c runtime/dualsense/effects_bow.c 
 test-effects-bow: $(B)/test_effects_bow
 	$(B)/test_effects_bow
 .PHONY: test-effects-bow
+
+# L2 and R2 with the shield, the bow, a shock or ice (runtime/dualsense/effects_triggers.c); no game files
+$(B)/test_effects_triggers: tests/test_effects_triggers.c runtime/dualsense/effects_triggers.c runtime/items.h $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O1 -Wall -Werror $(OSFLAGS) -Iruntime -o $@ tests/test_effects_triggers.c -lpthread -lm
+test-effects-triggers: $(B)/test_effects_triggers
+	$(B)/test_effects_triggers
+.PHONY: test-effects-triggers
 
 # The haptic effects of explosions (runtime/dualsense/effects_explosion.c); no game files
 $(B)/test_effects_explosion: tests/test_effects_explosion.c runtime/dualsense/effects_explosion.c $(wildcard runtime/dualsense/*.h)

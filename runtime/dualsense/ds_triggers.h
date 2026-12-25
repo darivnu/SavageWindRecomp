@@ -10,7 +10,7 @@
 //
 // The trigger's travel is ten zones, 0 (loose) to 9 (fully pressed). The game reads L2 / R2 as pressed from half way
 // (runtime/hle/input.c): a resistance from DS_TRIGGER_PAST_PRESS on can never push the finger back over that point and
-// let go of the button. Strengths are 1..8; DS_TRIGGER_MAX_STRENGTH is the most any effect gets, so that the trigger
+// let go of the button; one from an earlier zone moves there by itself once the trigger is pressed. Strengths are 1..8; DS_TRIGGER_MAX_STRENGTH is the most any effect gets, so that the trigger
 // always reaches its end.
 #pragma once
 #include <stdbool.h>

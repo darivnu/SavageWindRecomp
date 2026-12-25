@@ -50,6 +50,14 @@ static DsTriggerEffect wanted(int t, uint64_t now) {
     return (int32_t)((uint32_t)(h >> 32) - (uint32_t)now) > 0 ? (DsTriggerEffect)h : DS_TRIGGER_OFF;
 }
 
+// An effect from a zone before the press point is for a finger at rest. Once the trigger is pressed it moves past that
+// point, so that it can never let go of a held button.
+static DsTriggerEffect past_press(SDL_Gamepad *pad, int t, DsTriggerEffect e) {
+    if (!e || (int)(e >> 4 & 15) >= DS_TRIGGER_PAST_PRESS) return e;
+    SDL_GamepadAxis axis = t == DS_TRIGGER_L2 ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    return SDL_GetGamepadAxis(pad, axis) < 13000 ? e : (e & ~0xf0u) | DS_TRIGGER_PAST_PRESS << 4;
+}
+
 // ---- The event thread's, but for the end: exit may come from one of the game's threads.
 static pthread_mutex_t pad_lock = PTHREAD_MUTEX_INITIALIZER;  // (over everything below)
 static SDL_Gamepad *cur, *failed;
@@ -100,7 +108,7 @@ static void update(SDL_Gamepad *pad, bool live, bool motors) {
     DsTriggerEffect want[DS_TRIGGER_COUNT];
     bool changed = live && !known, loosen = false;
     for (int t = 0; t < DS_TRIGGER_COUNT; t++) {
-        want[t] = live ? wanted(t, now) : DS_TRIGGER_OFF;
+        want[t] = live ? past_press(pad, t, wanted(t, now)) : DS_TRIGGER_OFF;
         changed |= want[t] != sent[t];
         loosen |= sent[t] && !want[t];
     }

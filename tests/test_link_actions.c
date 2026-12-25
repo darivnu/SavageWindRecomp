@@ -26,6 +26,8 @@ uint64_t plat_now_ns(void) { return 1500000000ull; }
 
 static LinkAction told = LINK_ACTION_COUNT;
 void ds_weapon_action(LinkAction a) { told = a; }
+static LinkAction trigger_told = LINK_ACTION_COUNT;
+void effects_triggers_action(LinkAction a, uint64_t action) { (void)action; trigger_told = a; }
 
 int main(void) {
 #ifdef _WIN32
@@ -42,7 +44,7 @@ int main(void) {
     // (the action's address is not read: 0 here would crash)
     rt_link_action(k_actions[LINK_ACTION_PlayerLargeDamage].crc, 0);
     assert(logs == 1 && !strcmp(last, "[link_action] 1.500 PlayerLargeDamage\n"));
-    assert(told == LINK_ACTION_PlayerLargeDamage);
+    assert(told == LINK_ACTION_PlayerLargeDamage && trigger_told == told);
     rt_link_action(0x12345678, 0);
     assert(logs == 1);
     assert(played == DS_EFFECT_DAMAGE_HEAVY && force == 1 && at_side == 0);
