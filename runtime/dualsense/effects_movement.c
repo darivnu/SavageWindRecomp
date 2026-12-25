@@ -10,7 +10,8 @@
 #include "effects_moves.h"
 #include "effects_triggers.h"
 
-#define FOOT_SIDE .8f  // a foot is felt on its side, and a little on the other
+#define FOOT_SIDE .3f  // a foot is felt on both sides, and only leans to its own: on one alone it is a tap on a point
+#define HOOF_SIDE .2f
 
 static float side_of(unsigned limb) {
     switch (limb) {
@@ -34,8 +35,8 @@ static DsEffect step_effect(unsigned material) {
 
 static float clamp01(float v) { return v > 0 ? fminf(v, 1) : 0; }  // (NaN: 0)
 
-// Walking (.05) .36, running (.19) .81, all of it from .25 on.
-static float step_intensity(float speed) { return clamp01(.2f + 3.2f * speed); }
+// Walking slowly (.05) .32 and briskly (.12) .49, running (.19) .66, sprinting (from .27 on) .85. All of it: a landing.
+static float step_intensity(float speed) { return fminf(clamp01(.2f + 2.4f * speed), .85f); }
 
 // The game's own steps for a landing's sound are at 10 and 100: a hop .3, .55 at 10, all of it from 100 on.
 static float land_intensity(float power) {
@@ -97,7 +98,7 @@ void effects_movement_contact(const HapticContact *k) {
         ds_effect_play(DS_EFFECT_CLIMB, k->climb == 1 ? .6f : k->climb == 3 ? 1 : .8f, side_of(k->limb));
         break;
     case CONTACT_PLAYER_LADDER_STEP:
-        ds_effect_play(step_effect(k->material_b), .7f, side_of(k->limb));
+        ds_effect_play(step_effect(k->material_b), .6f, side_of(k->limb));
         break;
     case CONTACT_DEFAULT:
         if (k->material_b == MATERIAL_SURFING) surf_contact(k);
@@ -137,7 +138,7 @@ void effects_movement_other(const HapticContact *k) {
     }
     if (k->type != CONTACT_HORSE_STEP && k->type != CONTACT_HORSE_WILD_STEP) return;
     if (!k->actor_at || k->actor_at != atomic_load(&ridden) || plat_now_ns() - atomic_load(&ridden_ns) > RIDE_NS) return;
-    ds_effect_play(hoof_effect(k->material_b), clamp01(.35f + 1.6f * k->speed), k->limb & 1 ? FOOT_SIDE / 2 : -FOOT_SIDE / 2);
+    ds_effect_play(hoof_effect(k->material_b), clamp01(.35f + 1.6f * k->speed), k->limb & 1 ? HOOF_SIDE : -HOOF_SIDE);
 }
 
 // ---- The paraglider.

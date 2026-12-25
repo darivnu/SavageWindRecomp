@@ -120,8 +120,10 @@ int main(void) {
     assert(plays == 1 && effect[0] == DS_EFFECT_STEP_STONE && side[0] < 0);
     float walk = intensity[0];
     send(STEP(MATERIAL_STONE, .19f, CONTACT_FOOT_R));
-    assert(side[0] > 0 && intensity[0] > walk * 2 && intensity[0] < 1);
-    send(STEP(MATERIAL_STONE, 9, CONTACT_FOOT_R)); assert(intensity[0] == 1);
+    assert(side[0] > 0 && intensity[0] > walk * 1.8f && intensity[0] < .8f);
+    assert(side[0] < .5f);  // (both sides: it only leans to the foot's)
+    float run = intensity[0];
+    send(STEP(MATERIAL_STONE, 9, CONTACT_FOOT_R)); assert(intensity[0] > run && intensity[0] < 1);
     send(STEP(MATERIAL_HEAVY_SNOW, .1f, CONTACT_FOOT_L)); assert(effect[0] == DS_EFFECT_STEP_SAND);
     for (unsigned m = 0; m < 64; m++) { send(STEP(m, .1f, CONTACT_FOOT_L)); assert(plays == 1); }  // (every material)
 
