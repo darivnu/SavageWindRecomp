@@ -8,8 +8,8 @@
 
 #define WEAPON_SIDE .3f    // the weapon is in his right hand, or in both
 #define FULL_CHARGE 2      // the charge level where the game stops counting (ChargeLv1..3)
-#define LINK_SPINNING 0x17f0     // in Link while he spins a two-handed weapon: a byte, 0 until he is under way,
-#define LINK_SPIN_FRAMES 0x1844  // and the frames since
+#define LINK_SPIN_END 0x17f0     // in Link while he spins a two-handed weapon: a byte, 1 once he lets go (the last blow),
+#define LINK_SPIN_FRAMES 0x1844  // and the frames he has spun
 #define MAGNESIS_BEAT_NS 1400000000ull
 
 static float to_float(uint32_t bits) {
@@ -42,13 +42,10 @@ void rt_spin_heavy(uint64_t action) {
     if (action < GUEST_LO || action >= GUEST_HI - 0x60) return;
     uint64_t link = LD64(action + 8);
     if (link < GUEST_LO || link >= GUEST_HI - 0x1848) return;
-    float x = 0;
-    if (LD8(link + LINK_SPINNING)) {
-        float first = param(action + 0x48), last = param(action + 0x50), add = param(action + 0x58);
-        x = add * to_float(LD32(link + LINK_SPIN_FRAMES)) / (last - first);
-        if (!isfinite(x) || x < 0) return;
-    }
-    hum(x, 0);
+    if (LD8(link + LINK_SPIN_END)) return;  // (the game vibrates for the last blow itself)
+    float first = param(action + 0x48), last = param(action + 0x50), add = param(action + 0x58);
+    float x = add * to_float(LD32(link + LINK_SPIN_FRAMES)) / (last - first);
+    if (isfinite(x) && x >= 0) hum(x, 0);
 }
 
 // A low magnetic hum with a slow beat, on both sides: soft, as it can last for minutes.

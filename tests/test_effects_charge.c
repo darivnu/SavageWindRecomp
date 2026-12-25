@@ -51,7 +51,7 @@ int main(void) {
     action[0xb0 / 8] = 0, charge(1, 1);
     rt_spin_charge(0, 0, 0);
     assert(holds == 0);
-    // Two-handed: a low hum until he spins, then up with the speed.
+    // Two-handed: up with the speed while he spins, and nothing once he lets go.
     static uint64_t link[0x1848 / 8 + 1];
     static float first = 5, last = 15, add = .1f;
     float frames = 0;
@@ -59,7 +59,6 @@ int main(void) {
     action[0x50 / 8] = (uint64_t)(uintptr_t)&last, action[0x58 / 8] = (uint64_t)(uintptr_t)&add;
     rt_spin_heavy((uint64_t)(uintptr_t)action);
     assert(holds == 1 && level_now == .3f);
-    ((uint8_t *)link)[0x17f0] = 1;
     for (int i = 1; i < 100; i++) {
         frames = (float)i, last_level = level_now, memcpy((uint8_t *)link + 0x1844, &frames, 4);
         rt_spin_heavy((uint64_t)(uintptr_t)action);
@@ -68,6 +67,9 @@ int main(void) {
     frames = 1e6f, memcpy((uint8_t *)link + 0x1844, &frames, 4);
     rt_spin_heavy((uint64_t)(uintptr_t)action);
     assert(holds == 101 && level_now == full);
+    ((uint8_t *)link)[0x17f0] = 1, rt_spin_heavy((uint64_t)(uintptr_t)action);
+    assert(holds == 101);
+    ((uint8_t *)link)[0x17f0] = 0;
     last = first, frames = 0, memcpy((uint8_t *)link + 0x1844, &frames, 4);  // (0 / 0)
     rt_spin_heavy((uint64_t)(uintptr_t)action), rt_spin_heavy(0);
     action[1] = 0, rt_spin_heavy((uint64_t)(uintptr_t)action);
