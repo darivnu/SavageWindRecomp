@@ -12,9 +12,9 @@
 static bool guest(uint64_t a, uint64_t size) { return a >= GUEST_LO && a < GUEST_HI && size <= GUEST_HI - a; }
 
 // The pouch keeps its entries in a list: the head at +0x68 (the first link at +0x70), the link's offset in an entry at
-// +0x7c, the next one 8 past it. An entry: type +0x18, value +0x20, equipped +0x24, name +0x30. As the game's own store of an
-// equipped item's wear walks it (tools/patches.py _no_wear), but without its lock: this only reads, and the worst a change
-// in the middle can do is a swing of another weapon's kind, or none.
+// +0x7c, the next one 8 past it. An entry: type +0x18, value +0x20, equipped +0x24, name +0x30. As the game's own
+// store of an equipped item's wear walks it (tools/patches.py _no_wear), but without its lock: this only reads, and
+// the worst a change in the middle can do is a swing of another weapon's kind, or none.
 DsItem ds_equipped_item(DsItemType type) {
     uint64_t slot = guest(g_site.replace_pouch_manager_slot, 8) ? LD64(g_site.replace_pouch_manager_slot) : 0;
     uint64_t mgr = guest(slot, 8) ? LD64(slot) : 0;  // (runtime/quick_drop_action.c reads it the same way)

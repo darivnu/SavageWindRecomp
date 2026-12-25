@@ -27,8 +27,18 @@ void ds_trigger_hold(DsTrigger t, DsTriggerEffect e) { now_on[t] = e; }
 #define L2 now_on[DS_TRIGGER_L2]
 #define R2 now_on[DS_TRIGGER_R2]
 
+static bool in_use = true;
+bool ds_triggers_in_use(void) { return in_use; }
+
 static DsItem gear[4];
-DsItem ds_equipped_item(DsItemType type) { return gear[type]; }
+static int pouch_reads;
+DsItem ds_equipped_item(DsItemType type) { pouch_reads++; return gear[type]; }
+static bool unmapped;  // (Link's memory went away)
+bool control_mem_peek(uint64_t at, void *buf, size_t n) {
+    if (unmapped) return false;
+    memcpy(buf, (const void *)(uintptr_t)at, n);
+    return true;
+}
 static GameItem items[] = {{.actor = "Weapon_Shield_040", .guard = 3}, {.actor = "Weapon_Shield_003", .guard = 70},
                            {.actor = "Weapon_Bow_001", .attack = 5}, {.actor = "Weapon_Bow_009", .attack = 44}};
 const GameItem *items_by_actor(const char *actor) {
@@ -87,6 +97,16 @@ int main(void) {
     strcpy((char *)(uintptr_t)(base + 0x4000), "GameROMPlayer"); ST8(link + 0xc40, 0);
     effects_triggers_action(LINK_ACTION_PlayerWait, 0);  // (an action that is no guest object is not read)
     frame(); frame(); assert(L2 == 9999);
+
+    // His memory gone after a load, with the shield up just before: nothing is read, and L2 goes loose.
+    ACT(PlayerAtnWait); ST8(link + 0xc40, 0x10); frame(); assert(L2 == 1605);
+    ACT(PlayerWait); unmapped = true; frame(); assert(L2 == DS_TRIGGER_OFF); unmapped = false;
+    // Nobody to feel it (another controller, adaptive_triggers = 0): no work, and back again when there is.
+    frame(); assert(L2 == 1605);
+    in_use = false; pouch_reads = 0; R2 = 9999;
+    frame(); effects_triggers_bow(.5f); effects_triggers_bow(1); assert(L2 == 9999 && R2 == 9999 && !pouch_reads);
+    in_use = true; frame(); assert(L2 == 1605 && pouch_reads);
+    ST8(link + 0xc40, 0); frame(); assert(L2 == DS_TRIGGER_OFF);
 
     // Shocked and frozen: both, from where the fingers rest, until the next action or for a while at most.
     ACT(PlayerElectric); frame(); assert(L2 == 2104 && R2 == 2104);

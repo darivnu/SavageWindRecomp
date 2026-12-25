@@ -53,6 +53,8 @@ La descarga y el hielo actúan desde la zona 1, para notarse con los dedos apoya
 a la zona 6. La defensa del escudo y el ataque del arco salen de la lista de objetos del juego (`runtime/items.c`), que otro
 hilo lee la primera vez; hasta entonces se usa un valor medio.
 
+Sin un DualSense en uso, o con `adaptive_triggers = 0`, nada de esto se calcula (`ds_triggers_in_use`).
+
 Sin hacer: Furia de Urbosa (sin punto localizado), la textura de L2 en el surf con escudo y la moto.
 
 ## Ajuste
@@ -72,5 +74,5 @@ está medido es que enviar efectos no apaga los hápticos (`ds_probe tone <salid
 
 ## Tests
 
-`make test-vibration` (informes, caducidad, foco, menú, ajuste, motores, fallo y cierre) `make test-effects-bow` y
+`make test-vibration` (informes, caducidad, foco, menú, ajuste, motores, fallo y cierre), `make test-effects-bow` y
 `make test-effects-triggers`.

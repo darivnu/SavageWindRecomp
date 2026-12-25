@@ -531,7 +531,7 @@ int main(void) {
     vibration_clear();
     now += 3000; reports = 0;
 #define HOLD_R2() ds_trigger_hold(DS_TRIGGER_R2, ds_trigger_resist(DS_TRIGGER_PAST_PRESS, 3))
-    HOLD_R2(); update_sync(pad, true); assert(reports == 0);  // (not a DualSense)
+    HOLD_R2(); update_sync(pad, true); assert(reports == 0 && !ds_triggers_in_use());  // (not a DualSense)
     update_sync(ds_pad, true); assert(reports == 1 && report[R2] == 0x21 && report[L2] == 5);
     assert(report[R2 + 1] == 0xc0 && report[R2 + 2] == 3);
 #define FORCES() (report[R2 + 3] | report[R2 + 4] << 8 | report[R2 + 5] << 16 | report[R2 + 6] << 24)
@@ -546,7 +546,8 @@ int main(void) {
     assert(FORCES() == 05555 << 18);  // (99: the most, 6)
     now += 1; ds_trigger_hold(DS_TRIGGER_R2, DS_TRIGGER_OFF); update_sync(ds_pad, true); assert(reports == 5 && report[R2] == 5);
 #define LOOSE_WHEN(on, off) do { now += 100; HOLD_R2(); update_sync(ds_pad, true); assert(report[R2] == 0x21); \
-        on; assert(report[R2] == 5); unsigned n = reports; now += 50; HOLD_R2(); off; \
+        assert(ds_triggers_in_use()); on; assert(report[R2] == 5 && !ds_triggers_in_use()); \
+        unsigned n = reports; now += 50; HOLD_R2(); off; \
         update_sync(ds_pad, true); assert(reports == n + 1 && report[R2] == 0x21); } while (0)
     LOOSE_WHEN(update_sync(ds_pad, false), (void)0);  // no focus
     LOOSE_WHEN((menu_open = true, update_sync(ds_pad, true)), menu_open = false);
@@ -576,6 +577,7 @@ int main(void) {
     // One that does not take them is asked once; it plugged in again, once more. At the end both are loose for good.
     vibration_pad_closed(ds_pad);
     effect_fails = true; HOLD_R2(); update_sync(ds_pad, true);
+    assert(!ds_triggers_in_use());
     effect_fails = false; now += 50; HOLD_R2(); update_sync(ds_pad, true); assert(reports == waiting + 1);
     vibration_pad_closed(ds_pad);
     now += 50; HOLD_R2(); update_sync(ds_pad, true); assert(reports == waiting + 2 && report[R2] == 0x21);

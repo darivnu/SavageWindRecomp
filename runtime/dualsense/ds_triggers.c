@@ -65,6 +65,10 @@ static DsTriggerEffect sent[DS_TRIGGER_COUNT];
 static uint64_t sent_ms;
 static bool known;  // (a game that crashed may have left them stiff: the first report goes out even with nothing to do)
 static bool ended;
+static bool dualsense;  // cur is one
+static atomic_bool in_use;  // (any thread reads it)
+
+bool ds_triggers_in_use(void) { return atomic_load_explicit(&in_use, memory_order_relaxed); }
 
 static void note(int t, DsTriggerEffect e) {
     if (!ENV("SAVAGEWIND_HAPTICS_EVENTS")) return;
@@ -94,14 +98,15 @@ static bool send(SDL_Gamepad *pad, const DsTriggerEffect want[DS_TRIGGER_COUNT])
     return true;
 }
 
-static void update(SDL_Gamepad *pad, bool live, bool motors) {
+static bool update(SDL_Gamepad *pad, bool live, bool motors) {  // are they in use?
     if (pad != cur) {  // (the last one was let go of first: pad_use)
         cur = pad;
         memset(sent, 0, sizeof sent);
         sent_ms = 0;
         known = false;
+        dualsense = pad && ds_haptics_is_dualsense(pad);
     }
-    if (!pad || pad == failed || ended) return;
+    if (!pad || !dualsense || pad == failed || ended) return false;
     motors = motors && live;  // (not live: they are being stopped too, and this pad may not be seen again)
     live = live && g_settings.adaptive_triggers && !menu_input_captured();
     uint64_t now = SDL_GetTicks();
@@ -112,21 +117,24 @@ static void update(SDL_Gamepad *pad, bool live, bool motors) {
         changed |= want[t] != sent[t];
         loosen |= sent[t] && !want[t];
     }
-    if (!changed || motors || (!loosen && now - sent_ms < SEND_GAP_MS) || !ds_haptics_is_dualsense(pad)) return;
+    if (!changed || motors || (!loosen && now - sent_ms < SEND_GAP_MS)) return live;
     sent_ms = now;
-    send(pad, want);
+    return send(pad, want) && live;
 }
 
 void ds_triggers_update(SDL_Gamepad *pad, bool live, bool motors) {
     pthread_mutex_lock(&pad_lock);
-    update(pad, live, motors);
+    atomic_store(&in_use, update(pad, live, motors));
     pthread_mutex_unlock(&pad_lock);
 }
 
 void ds_triggers_pad_closed(SDL_Gamepad *pad) {
     pthread_mutex_lock(&pad_lock);
     if (pad && pad == failed) failed = NULL;
-    if (pad && pad == cur) cur = NULL;
+    if (pad && pad == cur) {
+        cur = NULL;
+        atomic_store(&in_use, false);
+    }
     pthread_mutex_unlock(&pad_lock);
 }
 
@@ -134,6 +142,7 @@ void ds_triggers_shutdown(void) {
     static const DsTriggerEffect loose[DS_TRIGGER_COUNT];
     pthread_mutex_lock(&pad_lock);
     bool sending = cur && !ended && (sent[DS_TRIGGER_L2] || sent[DS_TRIGGER_R2]) && send(cur, loose);
+    atomic_store(&in_use, false);
     ended = true;  // (before the wait: the event thread may still be running)
     pthread_mutex_unlock(&pad_lock);
     if (sending) SDL_Delay(40);  // (SDL's own thread writes it, and drops what is left when the process ends)

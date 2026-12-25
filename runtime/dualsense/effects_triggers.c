@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../control_mem.h"
 #include "../hle.h"
 #include "../items.h"
 #include "ds_triggers.h"
@@ -69,18 +70,25 @@ static int shield_strength(void) {  // 0: no shield. A pot lid gives 2, a good s
     return guard < 0 ? 3 : guard < 10 ? 2 : guard < 30 ? 3 : guard < 60 ? 4 : 5;
 }
 
-static bool is_link(uint64_t actor) {  // (it may be gone: a warp makes another)
-    if (actor < GUEST_LO || actor >= GUEST_HI - 0xc41) return false;
-    uint64_t name = LD64(actor + 0x10);
-    return name >= GUEST_LO && name < GUEST_HI - 64 && !strncmp((const char *)(uintptr_t)name, "GameROMPlayer", 14);
+static bool peek(uint64_t at, void *out, size_t n) {
+    return at >= GUEST_LO && at < GUEST_HI && n <= GUEST_HI - at && control_mem_peek(at, out, n);
+}
+
+// Link's state byte: 0x10 while his shield is up (runtime/assists.c rt_guard_just_read). The actor is remembered from
+// his last action and may be gone by now (a load, a warp), its memory with it: control_mem_peek then says no.
+static bool link_state(uint64_t actor, uint8_t *state) {
+    uint64_t name;
+    char text[14];
+    return peek(actor + 0x10, &name, sizeof name) && peek(name, text, sizeof text) &&
+           !memcmp(text, "GameROMPlayer", 14) && peek(actor + 0xc40, state, 1);
 }
 
 static DsTriggerEffect left(uint64_t link, LinkAction a, uint64_t now) {
     if (now < atomic_load(&loose_until)) return DS_TRIGGER_OFF;
     if (now < atomic_load(&parry_until)) return ds_trigger_vibrate(ZONE, 6, 60);
     if (now < atomic_load(&blow_until)) return ds_trigger_vibrate(ZONE, 6, 25);
-    // The shield is up (runtime/assists.c rt_guard_just_read), or he swings it to parry, which takes that state away.
-    if (is_link(link) && (LD8(link + 0xc40) & 0x10 || a == LINK_ACTION_PlayerGuardJust)) {
+    uint8_t state;  // (the parry's swing takes the raised shield's state away)
+    if (link_state(link, &state) && (state & 0x10 || a == LINK_ACTION_PlayerGuardJust)) {
         int strength = shield_strength();
         if (strength) return ds_trigger_resist(ZONE, strength);
     }
@@ -89,8 +97,12 @@ static DsTriggerEffect left(uint64_t link, LinkAction a, uint64_t now) {
 }
 
 void effects_triggers_frame(void) {
+    static bool on;  // L2 has something
     LinkAction a = (LinkAction)atomic_load(&last);
-    if (a == LINK_ACTION_COUNT) return;
+    if (a == LINK_ACTION_COUNT || !ds_triggers_in_use()) {
+        on = false;  // (what was held is loose already, and runs out by itself)
+        return;
+    }
     uint64_t now = now_ms(), since = now - atomic_load(&last_ms);
     // Both, also with the fingers only resting on them.
     DsTriggerEffect both = a == LINK_ACTION_PlayerElectric && since < SHOCK_MS ? ds_trigger_vibrate(FROM_REST, 4, 60)
@@ -99,7 +111,6 @@ void effects_triggers_frame(void) {
     if (both) ds_trigger_hold(DS_TRIGGER_R2, both);
     DsTriggerEffect l2 = both ? both : left(atomic_load(&link_at), a, now);
     if (l2) ds_trigger_hold(DS_TRIGGER_L2, l2);
-    static bool on;
     if (on && !l2) ds_trigger_hold(DS_TRIGGER_L2, DS_TRIGGER_OFF);  // (at once: only when it ends)
     on = l2 != DS_TRIGGER_OFF;
 }
@@ -109,7 +120,8 @@ void effects_triggers_action(LinkAction a, uint64_t action) {
     atomic_store(&link_at, link);
     atomic_store(&last_ms, now);
     LinkAction before = (LinkAction)atomic_exchange(&last, a);
-    if (before == LINK_ACTION_PlayerElectric || before == LINK_ACTION_PlayerIce) ds_trigger_hold(DS_TRIGGER_R2, DS_TRIGGER_OFF);
+    if (before == LINK_ACTION_PlayerElectric || before == LINK_ACTION_PlayerIce)
+        ds_trigger_hold(DS_TRIGGER_R2, DS_TRIGGER_OFF);
     if (a == LINK_ACTION_PlayerGuardSlip) atomic_store(&blow_until, now + 120);
     if (a == LINK_ACTION_PlayerGuardBreak) atomic_store(&loose_until, now + 500);
 }
@@ -126,7 +138,8 @@ static bool in_the_air(LinkAction a) {
 // Fully drawn, the string hums, each arrow in its own way; a bow about to break (3 shots left), unevenly.
 static DsTriggerEffect hum(const DsItem *bow, const char *arrow, uint64_t now) {
     unsigned slot = (unsigned)(now / 90), uneven = (slot * 2654435761u) >> 29;  // 0..7, another every 90 ms
-    if (bow->name && bow->value > 0 && bow->value <= 300) return ds_trigger_vibrate(ZONE, 2 + (int)uneven / 2, 15 + (int)uneven * 6);
+    if (bow->name && bow->value > 0 && bow->value <= 300)
+        return ds_trigger_vibrate(ZONE, 2 + (int)uneven / 2, 15 + (int)uneven * 6);
     if (!strncmp(arrow, "Fire", 4)) return ds_trigger_vibrate(ZONE, 2 + (int)uneven / 4, 40 + (int)uneven * 5);
     if (!strncmp(arrow, "Ice", 3)) return ds_trigger_vibrate(ZONE, 2, 25);
     if (!strncmp(arrow, "Electric", 8)) return ds_trigger_vibrate(ZONE, 3, 110);
@@ -142,6 +155,7 @@ void effects_triggers_bow(float drawn) {
         ds_trigger_hold(DS_TRIGGER_R2, DS_TRIGGER_OFF);
         return;
     }
+    if (!ds_triggers_in_use()) return;
     DsItem bow = ds_equipped_item(DS_ITEM_BOW), arrow = ds_equipped_item(DS_ITEM_ARROW);
     if (bow.name && !arrow.name) return;  // (no arrows: loose)
     if (drawn >= 1) {
