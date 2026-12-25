@@ -19,7 +19,6 @@
 #include <string.h>
 
 #include "dualsense/effects_movement.h"
-#include "dualsense/effects_moves.h"
 #include "settings.h"
 
 #define STEER_IN 0.2f  // the steering smoother's rates
@@ -37,7 +36,6 @@ static float get32(uint64_t a) { float v; memcpy(&v, (const void *)(uintptr_t)a,
 // action: the riding action, one per horse, whose steering rates stay as last written
 void rt_horse_ride(uint64_t action) {
     effects_movement_ride(action);
-    effects_moves_ride();
     if (g_settings.improved_horse) {
         put32(action + 0x268, STEER_IN);
         put32(action + 0x26c, STEER_OUT);
