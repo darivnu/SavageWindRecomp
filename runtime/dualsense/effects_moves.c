@@ -39,11 +39,11 @@ void effects_moves_ride(void) {
     if (atomic_load(&on_foot) && atomic_exchange(&on_foot, false)) ds_effect_play(DS_EFFECT_MOUNT, 1, 0);
 }
 
-// A tree comes down: Link's axe, but also a far bomb or an enemy. All of it up to 4 m, nothing from 25 m on, and nothing
-// when the event's actor does not say where it is.
-static void tree(uint64_t actor) {
-    float t[3], l[3];
-    bool known = hit_actor_position(actor, t) && hit_link_position(l);
+// A tree comes down: Link's axe, but also a far bomb or an enemy. All of it up to 4 m and nothing from 25 m on. Its event
+// has no actor (seen in play), only the place.
+static void tree(const float t[3]) {
+    float l[3];
+    bool known = isfinite(t[0]) && isfinite(t[1]) && isfinite(t[2]) && hit_link_position(l);
     float d = known ? sqrtf((t[0] - l[0]) * (t[0] - l[0]) + (t[1] - l[1]) * (t[1] - l[1]) + (t[2] - l[2]) * (t[2] - l[2])) : 0;
     if (ENV("SAVAGEWIND_HAPTICS_EVENTS")) {
         if (known) LOG("[haptics] a tree comes down %.1f m from Link\n", d);
@@ -58,7 +58,7 @@ void effects_moves_contact(const HapticContact *k) {
     // The game's name for Stasis is "BitaLock".
     case CONTACT_BITA_LOCK_START: ds_effect_play(DS_EFFECT_STASIS_LOCK, 1, 0); break;
     case CONTACT_BITA_LOCK_HIT: ds_effect_play(DS_EFFECT_STASIS_HIT, 1, 0); break;
-    case CONTACT_TREE_SPLIT: tree(k->actor_at); break;
+    case CONTACT_TREE_SPLIT: tree(k->at); break;
     case CONTACT_BITA_LOCK_END: ds_effect_play(DS_EFFECT_STASIS_END, 1, 0); break;
     }
 }

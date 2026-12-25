@@ -11,6 +11,7 @@
 
 // The event's fields (1.9.0).
 enum {
+    EV_MATRIX = 0,         // 3x4 floats, row by row; the last column: where it happens
     EV_VELOCITY = 0x48,    // three floats
     EV_LAND_POWER = 0x54,
     EV_MATERIAL_A = 0x68, EV_MATERIAL_B = 0x80,  // the low 6 bits
@@ -56,7 +57,8 @@ static bool read_contact(uint64_t e, HapticContact *k) {
         .type = LD32(e + EV_TYPE), .limb = LD32(e + EV_LIMB), .kind = LD32(e + EV_KIND),
         .material_a = LD32(e + EV_MATERIAL_A) & 63, .material_b = LD32(e + EV_MATERIAL_B) & 63,
         .speed = sqrtf(x * x + y * y + z * z), .land_power = ldf(e + EV_LAND_POWER), .climb = LD32(e + EV_CLIMB),
-        .flags = flags, .actor_at = LD64(e + EV_ACTOR),
+        .flags = flags, .at = {ldf(e + EV_MATRIX + 0xc), ldf(e + EV_MATRIX + 0x1c), ldf(e + EV_MATRIX + 0x2c)},
+        .actor_at = LD64(e + EV_ACTOR),
     };
     actor_name(k->actor_at, k->actor, sizeof k->actor);
     k->is_link = !strcmp(k->actor, k_link);
