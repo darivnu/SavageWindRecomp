@@ -67,6 +67,7 @@ X(DARUK,         HIT,   85,  60, 0.05f, 0.80f,  1,  35, 200, 200)  // Daruk's Pr
 X(FLURRY,        HIT,   55, 125, 0.10f, 0.60f, 60, 120, 160, 500)  // time slows down: a long rising swell
 X(STASIS_LOCK,   HIT,  125,  70, 0.00f, 0.45f,  2,  40, 160, 200)
 X(STASIS_HIT,    HIT,  150, 150, 0.00f, 0.35f,  1,   8,  25, 50)   // a clean tick on top of the blow
+X(TREE_SPLIT,    HIT,   95,  45, 0.75f, 0.60f,  1,  45, 200, 300)
 X(STASIS_END,    HIT,   60, 110, 0.30f, 0.75f,  5,  50, 180, 300)
 
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)

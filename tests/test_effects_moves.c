@@ -16,6 +16,11 @@ void ds_effect_play(DsEffect e, float i, float s) {
     assert(e < DS_EFFECT_COUNT && i > 0 && i <= 1 && s >= -1 && s <= 0);
     effect = e, intensity = i, at_side = s, plays++;
 }
+static float tree_x;
+static bool tree_known = true;
+bool hit_actor_position(uint64_t actor, float p[3]) { (void)actor; p[0] = tree_x, p[1] = p[2] = 0; return tree_known; }
+bool hit_link_position(float p[3]) { p[0] = p[1] = p[2] = 0; return true; }
+float hit_side_of(const float p[3]) { (void)p; return -.5f; }
 static int act(LinkAction a) { plays = 0; effects_moves_action(a); return plays; }
 static int contact(unsigned type) { plays = 0; effects_moves_contact(&(HapticContact){.type = type}); return plays; }
 static int ride(int frames) { plays = 0; while (frames--) effects_moves_ride(); return plays; }
@@ -50,6 +55,13 @@ int main(void) {
     link[0xc40 / 4] = 1u << 15;
     rt_parry_hit(at); assert(plays == 2 && effect == DS_EFFECT_DARUK && at_side == 0);
     rt_parry_hit(0); assert(plays == 3 && effect == DS_EFFECT_PARRY);
+
+    // A tree: by how far it is, and nothing from an unknown place.
+    tree_x = 2; assert(contact(CONTACT_TREE_SPLIT) == 1 && effect == DS_EFFECT_TREE_SPLIT && intensity == 1 && at_side < 0);
+    tree_x = 15; assert(contact(CONTACT_TREE_SPLIT) == 1 && intensity > .4f && intensity < .5f);
+    tree_x = 24; assert(!contact(CONTACT_TREE_SPLIT));
+    tree_x = 400; assert(!contact(CONTACT_TREE_SPLIT));
+    tree_x = 2, tree_known = false; assert(!contact(CONTACT_TREE_SPLIT));
 
     int others = 0;
     for (unsigned t = 0; t < CONTACT_TYPE_COUNT + 5; t++) others += contact(t);
