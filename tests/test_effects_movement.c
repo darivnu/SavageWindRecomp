@@ -24,6 +24,8 @@ static DsEffect effect[4];
 static float intensity[4], side[4];
 static int plays, rides;
 void effects_moves_ride(void) { rides++; }
+static int busy;
+void effects_triggers_hands_busy(void) { busy++; }
 void ds_effect_play(DsEffect e, float i, float s) {
     assert(plays < 4 && e < DS_EFFECT_COUNT && i > 0 && i <= 1 && s >= -1 && s <= 1);
     effect[plays] = e, intensity[plays] = i, side[plays++] = s;
@@ -96,7 +98,7 @@ static void cycling(void) {
     HapticContact k = {.type = CONTACT_DEFAULT, .material_a = MATERIAL_STONE, .material_b = CYCLE_TYRE, .actor_at = AT(cycle_at)};
     now_ns += RIDE_NS + 1, plays = holds = 0;
     rt_cycle_tick(AT(action));
-    assert(holds == 1 && held[0] == DS_EFFECT_CYCLE_ENGINE && !plays && rides == 1);
+    assert(holds == 1 && held[0] == DS_EFFECT_CYCLE_ENGINE && !plays && rides == 1 && busy == 2);
     float idle = hold_i, low = hold_p;
     put(cycle_at, CYCLE_THROTTLE, 1), put(cycle_at, CYCLE_SPEED, 16), rt_cycle_tick(AT(action));
     assert(holds == 2 && hold_i > 2 * idle && hold_p > low);
@@ -140,7 +142,7 @@ int main(void) {
     now_ns += 1000000000; send(other); assert(plays == 2 && effect[1] == DS_EFFECT_STEP_GRASS);
 
     send((HapticContact){.type = CONTACT_PLAYER_CLIMB, .limb = CONTACT_HAND_L, .climb = 2});
-    assert(plays == 1 && effect[0] == DS_EFFECT_CLIMB && side[0] < 0);
+    assert(plays == 1 && effect[0] == DS_EFFECT_CLIMB && side[0] < 0 && busy == 1);
     send((HapticContact){.type = CONTACT_PLAYER_LADDER_STEP, .limb = CONTACT_FOOT_R, .material_b = MATERIAL_WOOD});
     assert(plays == 1 && effect[0] == DS_EFFECT_STEP_WOOD && side[0] > 0);
     send((HapticContact){.type = CONTACT_NORMAL_HIT, .material_b = MATERIAL_STONE}); assert(!plays);  // (not ours)

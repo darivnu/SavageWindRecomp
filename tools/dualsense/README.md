@@ -6,6 +6,7 @@
 | `hd_haptics_wav.c` | renders a vibration CSV to a 4-channel .wav; example inputs in `sequences/` |
 | `vib_capture_run.sh`, `scenarios/` | plays a scripted scenario in the game, hidden and on a copy of a save, and captures its vibration |
 | `vib_capture_report.py` | plots and tables of those captures |
+| `bow_feel.c` | Link's bow in the hand, without the game: R2 as its string, in three strengths (`make bow-feel`) |
 | `effects_report.c` | how a whole session came out, from its log: how long the controller vibrates, what each effect takes up, what reaches the limiter and what plays together (`make effects-report`) |
 | `feel_steps.c` | Link's steps, climbing and hooves without the game: walk with the stick and compare three variants, or measure them with the accelerometer (`make feel-steps`) |
 

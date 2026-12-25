@@ -8,6 +8,7 @@
 #include "../hle.h"
 #include "ds_effects.h"
 #include "effects_moves.h"
+#include "effects_triggers.h"
 
 #define FOOT_SIDE .3f  // a foot is felt on both sides, and only leans to its own: on one alone it is a tap on a point
 #define HOOF_SIDE .2f
@@ -93,6 +94,7 @@ void effects_movement_contact(const HapticContact *k) {
         break;
     }
     case CONTACT_PLAYER_CLIMB:
+        effects_triggers_hands_busy();
         ds_effect_play(DS_EFFECT_CLIMB, k->climb == 1 ? .6f : k->climb == 3 ? 1 : .8f, side_of(k->limb));
         break;
     case CONTACT_PLAYER_LADDER_STEP:
@@ -239,6 +241,7 @@ void rt_cycle_tick(uint64_t action) {
     if (!guest(at, CYCLE_SPEED + 4)) return;
     atomic_store(&cycle, at);
     effects_moves_ride();
+    effects_triggers_hands_busy();  // (ZR is its throttle)
     if (now - last_ns > RIDE_NS) ground_ns = now;  // (he just got on)
     last_ns = now;
 

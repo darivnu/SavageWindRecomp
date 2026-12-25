@@ -148,10 +148,11 @@ lados y el escudo a la izquierda, su brazo. La descarga, el hielo y la caída no
 
 | Evento | Efecto | Intensidad y tono |
 |---|---|---|
-| Tensar | `BOW_DRAW` (dura mientras tensa) | suben con la tensión real de la cuerda; tensado del todo queda un temblor suave |
-| Soltar | `BOW_SHOOT` | fija |
+| Tensar | `BOW_CREAK`, tres crujidos leves | al 30, 60 y 85 % de la tensión, cada uno algo más fuerte |
+| Tensado del todo, apuntando | nada | — |
+| Soltar | `BOW_SHOOT`, un chasquido corto y seco | fija |
 
-Los dos suenan más en el lado derecho, la mano de la cuerda.
+Suenan más en el lado derecho, la mano de la cuerda. La cuerda en sí es la resistencia de R2 (`gatillos.md`).
 
 ## Caída libre
 

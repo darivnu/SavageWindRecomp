@@ -57,13 +57,13 @@ salen por los dos actuadores del mando: izquierda y derecha por separado.
 
 | Acción | Origen | Hápticos (cuerpo) | L2 | R2 |
 |---|---|---|---|---|
-| Tensar | N | Crujido suave de la madera | — | Rampa: más dura cuanto más tensas; arcos pesados más duros |
-| Tensión máxima | N | — | — | Vibración fina (cuerda tensa) |
-| Disparar | N | Golpe de cuerda en la derecha | — | El tope cede con un clic |
+| Tensar | N | Crujido leve de la madera | — | La cuerda: puesta antes de apretar, más dura cuanto más recorrido; arcos fuertes más duros |
+| Tensión máxima | N | — | — | La misma dureza, sin vibrar (Daniel, 25-12-2026: vibrar a tope es incómodo) |
+| Disparar | N | Chasquido corto en la derecha | — | Se suelta de golpe |
 | Arco rápido / triple / de Centaleón | N | Más golpes / golpe más grave | — | Recorrido más corto / más duro |
 | Flecha de fuego / hielo / eléctrica / bomba | N | Calor chisporroteante / frío seco / zumbido / golpe grave | — | Textura de la flecha mientras tensas |
 | Tiro a la cabeza / acierto | N | Clic de confirmación | — | — |
-| Arco con poca durabilidad | N | — | — | Vibración irregular |
+| Arco con poca durabilidad | N | — | — | — |
 | Sin flechas | N | — | — | Suelto |
 | Cámara lenta en el aire (tensar saltando) | N | Latido lento | — | Rampa más suave |
 
@@ -169,7 +169,7 @@ La tabla de arriba es el diseño. Lo que ya suena está en [efectos.md](efectos.
 
 - **Combate:** en llamas, ataque sigiloso, el momento en que empieza la cámara lenta (hoy suena al atacar).
 - **Arco:** en los actuadores, la textura de cada flecha, los arcos de varias flechas, el acierto y el tiro a la cabeza. R2 ya
-  distingue la flecha, el arco a punto de romperse y quedarse sin flechas.
+  distingue lo fuerte que es el arco y quedarse sin flechas.
 - **Gatillos:** la Furia de Urbosa, el surf con escudo y la moto.
 - **Runas:** Cryonis.
 - **Movimiento:** corriente ascendente, empujar objetos, rayo cerca, calor y frío extremos, Luna de Sangre,

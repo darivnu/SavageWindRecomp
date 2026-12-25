@@ -12,6 +12,8 @@
 #include "ds_triggers.h"
 #include "ds_weapon.h"
 
+extern bool framepace_in_event(void);  // runtime/hle/framepace.c
+
 enum { ZONE = DS_TRIGGER_PAST_PRESS, FROM_REST = 1 };
 enum { SHOCK_MS = 2500, FROZEN_MS = 10000 };  // (at most: the next action ends them)
 
@@ -19,10 +21,13 @@ static _Atomic uint64_t link_at;         // Link, from his last action
 static _Atomic int last = LINK_ACTION_COUNT;
 static _Atomic uint64_t last_ms;
 static _Atomic uint64_t blow_until, loose_until, parry_until;  // L2, in ms
+static _Atomic uint64_t nocked_at;                             // R2: after a shot, when the next arrow is on the string
+static atomic_bool hands_busy;  // since his last action he took hold of a wall or got on the cycle
 RT_ON_RESET(effects_triggers_reset) {
+    atomic_store(&hands_busy, false);
     atomic_store(&link_at, 0);
     atomic_store(&last, LINK_ACTION_COUNT);
-    atomic_store(&blow_until, 0), atomic_store(&loose_until, 0), atomic_store(&parry_until, 0);
+    atomic_store(&blow_until, 0), atomic_store(&loose_until, 0), atomic_store(&parry_until, 0), atomic_store(&nocked_at, 0);
 }
 
 static uint64_t now_ms(void) { return plat_now_ns() / 1000000; }
@@ -40,7 +45,11 @@ typedef struct { Stat *s; uint32_t hash; char name[64]; } Lookup;
 static void *look_up(void *arg) {
     Lookup *l = arg;
     const GameItem *it = items_by_actor(l->name);
-    atomic_store(&l->s->answer, (uint64_t)l->hash << 32 | (uint32_t)(it ? l->s->guard ? it->guard : it->attack : 0));
+    uint64_t answer = (uint64_t)l->hash << 32 | (uint32_t)(it ? l->s->guard ? it->guard : it->attack : 0);
+    static pthread_mutex_t one = PTHREAD_MUTEX_INITIALIZER;  // (two look-ups may end in the other order: the last piece asked stays)
+    pthread_mutex_lock(&one);
+    if (atomic_load(&l->s->asked) == l->hash) atomic_store(&l->s->answer, answer);
+    pthread_mutex_unlock(&one);
     free(l);
     return NULL;
 }
@@ -96,6 +105,25 @@ static DsTriggerEffect left(uint64_t link, LinkAction a, uint64_t now) {
     return aimed ? ds_trigger_resist(ZONE, 1) : DS_TRIGGER_OFF;
 }
 
+// Whether he could take out his bow now. With it in his hand the game itself says so (rt_bow_draw), but the first pull
+// comes before that. Attacks and dodges count too: ZR does nothing else there, and R2 does not come and go in a fight.
+static bool can_draw(LinkAction a) {
+    if (atomic_load(&hands_busy)) return false;
+    switch (a) {
+    case LINK_ACTION_PlayerWait: case LINK_ACTION_PlayerMove: case LINK_ACTION_PlayerTurnInner:
+    case LINK_ACTION_PlayerAtnWait: case LINK_ACTION_PlayerAtnMove:
+    case LINK_ACTION_PlayerSquatWait: case LINK_ACTION_PlayerSquatMove: case LINK_ACTION_PlayerFrontRoll:
+    case LINK_ACTION_PlayerJump: case LINK_ACTION_PlayerFall: case LINK_ACTION_PlayerLand: case LINK_ACTION_PlayerStopInAir:
+    case LINK_ACTION_PlayerBackJump: case LINK_ACTION_PlayerBackJumpLand:
+    case LINK_ACTION_PlayerSideStep: case LINK_ACTION_PlayerSideStepLand:
+    case LINK_ACTION_PlayerRideJump: case LINK_ACTION_PlayerHorseJump: case LINK_ACTION_PlayerShieldRideMove:
+    case LINK_ACTION_PlayerCutNormal: case LINK_ACTION_PlayerCutDash: case LINK_ACTION_PlayerCutAfterJump:
+    case LINK_ACTION_PlayerCutTurn: case LINK_ACTION_PlayerGuardSlip: case LINK_ACTION_PlayerGuardJust: return true;
+    default: return false;
+    }
+}
+void effects_triggers_hands_busy(void) { atomic_store(&hands_busy, true); }
+
 void effects_triggers_frame(void) {
     static bool on;  // L2 has something
     LinkAction a = (LinkAction)atomic_load(&last);
@@ -109,6 +137,7 @@ void effects_triggers_frame(void) {
                          : a == LINK_ACTION_PlayerIce && since < FROZEN_MS     ? ds_trigger_resist(FROM_REST, 5)
                                                                                : DS_TRIGGER_OFF;
     if (both) ds_trigger_hold(DS_TRIGGER_R2, both);
+    else if (can_draw(a)) effects_triggers_bow();
     DsTriggerEffect l2 = both ? both : left(atomic_load(&link_at), a, now);
     if (l2) ds_trigger_hold(DS_TRIGGER_L2, l2);
     if (on && !l2) ds_trigger_hold(DS_TRIGGER_L2, DS_TRIGGER_OFF);  // (at once: only when it ends)
@@ -120,6 +149,7 @@ void effects_triggers_action(LinkAction a, uint64_t action) {
     atomic_store(&link_at, link);
     atomic_store(&last_ms, now);
     LinkAction before = (LinkAction)atomic_exchange(&last, a);
+    atomic_store(&hands_busy, false);
     if (before == LINK_ACTION_PlayerElectric || before == LINK_ACTION_PlayerIce)
         ds_trigger_hold(DS_TRIGGER_R2, DS_TRIGGER_OFF);
     if (a == LINK_ACTION_PlayerGuardSlip) atomic_store(&blow_until, now + 120);
@@ -128,42 +158,28 @@ void effects_triggers_action(LinkAction a, uint64_t action) {
 
 void effects_triggers_parry(void) { atomic_store(&parry_until, now_ms() + 60); }
 
-// ---- R2: the bow
+// ---- R2: the bow's string
 
-static bool in_the_air(LinkAction a) {
-    return a == LINK_ACTION_PlayerJump || a == LINK_ACTION_PlayerFall || a == LINK_ACTION_PlayerStopInAir ||
-           a == LINK_ACTION_PlayerRideJump || a == LINK_ACTION_PlayerWallJump;
-}
+// It is there before the finger pulls: a spring over the whole travel, light at first and hard at the end, that stays
+// as it is while he aims. How it feels, by hand: tools/dualsense/bow_feel.c.
+static const struct { int from, to; } k_feel[BOW_COUNT] = {[BOW_SOFT] = {1, 5}, [BOW_MEDIUM] = {2, 7}, [BOW_HARD] = {3, 8}};
+static BowFeel feel = BOW_MEDIUM;
+void effects_triggers_bow_feel(BowFeel f) { feel = f; }
 
-// Fully drawn, the string hums, each arrow in its own way; a bow about to break (3 shots left), unevenly.
-static DsTriggerEffect hum(const DsItem *bow, const char *arrow, uint64_t now) {
-    unsigned slot = (unsigned)(now / 90), uneven = (slot * 2654435761u) >> 29;  // 0..7, another every 90 ms
-    if (bow->name && bow->value > 0 && bow->value <= 300)
-        return ds_trigger_vibrate(ZONE, 2 + (int)uneven / 2, 15 + (int)uneven * 6);
-    if (!strncmp(arrow, "Fire", 4)) return ds_trigger_vibrate(ZONE, 2 + (int)uneven / 4, 40 + (int)uneven * 5);
-    if (!strncmp(arrow, "Ice", 3)) return ds_trigger_vibrate(ZONE, 2, 25);
-    if (!strncmp(arrow, "Electric", 8)) return ds_trigger_vibrate(ZONE, 3, 110);
-    if (!strncmp(arrow, "Bomb", 4)) return ds_trigger_vibrate(ZONE, 4, 12);
-    if (!strncmp(arrow, "Ancient", 7)) return ds_trigger_vibrate(ZONE, 3, 80);
-    return ds_trigger_vibrate(ZONE, 3, 40);
-}
+enum { NOCK_MS = 350 };
 
-// R2, which draws it, pushes back harder as the string tightens. Only past the point where the game reads R2 as pressed:
-// a finger that gives way does not let the arrow go.
-void effects_triggers_bow(float drawn) {
-    if (!(drawn > 0)) {
-        ds_trigger_hold(DS_TRIGGER_R2, DS_TRIGGER_OFF);
-        return;
-    }
-    if (!ds_triggers_in_use()) return;
+void effects_triggers_bow(void) {
+    if (!ds_triggers_in_use() || now_ms() < atomic_load(&nocked_at)) return;
+    LinkAction a = (LinkAction)atomic_load(&last);
+    if (a == LINK_ACTION_PlayerElectric || a == LINK_ACTION_PlayerIce) return;  // (R2 is theirs)
     DsItem bow = ds_equipped_item(DS_ITEM_BOW), arrow = ds_equipped_item(DS_ITEM_ARROW);
-    if (bow.name && !arrow.name) return;  // (no arrows: loose)
-    if (drawn >= 1) {
-        ds_trigger_hold(DS_TRIGGER_R2, hum(&bow, arrow.name ? arrow.name : "", now_ms()));
-        return;
-    }
-    int attack = bow.name ? stat_of(&bow_attack, bow.name) : -1;
-    int top = attack < 0 ? 5 : attack < 12 ? 4 : attack < 30 ? 5 : 6;  // (a light bow, a heavy one)
-    if (in_the_air((LinkAction)atomic_load(&last))) top -= 2;  // (time runs slowly: a softer pull)
-    ds_trigger_hold(DS_TRIGGER_R2, ds_trigger_resist(ZONE, 1 + (int)(drawn * (float)top)));
+    if (!bow.name || !arrow.name || arrow.value <= 0 || framepace_in_event()) return;  // (it goes loose by itself)
+    int attack = stat_of(&bow_attack, bow.name);
+    int weight = attack < 0 ? 0 : attack < 12 ? -1 : attack < 30 ? 0 : 1;  // (a light bow, a heavy one)
+    ds_trigger_hold(DS_TRIGGER_R2, ds_trigger_slope(FROM_REST, k_feel[feel].from, k_feel[feel].to + weight));
+}
+
+void effects_triggers_bow_shot(void) {
+    atomic_store(&nocked_at, now_ms() + NOCK_MS);
+    ds_trigger_hold(DS_TRIGGER_R2, DS_TRIGGER_OFF);
 }

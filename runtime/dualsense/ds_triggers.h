@@ -11,7 +11,8 @@
 // The trigger's travel is ten zones, 0 (loose) to 9 (fully pressed). The game reads L2 / R2 as pressed from half way
 // (runtime/hle/input.c): a resistance from DS_TRIGGER_PAST_PRESS on can never push the finger back over that point and
 // let go of the button; one from an earlier zone moves there by itself once the trigger is pressed. Strengths are
-// 1..8; DS_TRIGGER_MAX_STRENGTH is the most any effect gets, so that the trigger always reaches its end.
+// 1..8; DS_TRIGGER_MAX_STRENGTH is the most a steady effect gets, so that the trigger always reaches its end. A slope may
+// end at 8: it gets there little by little.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -27,6 +28,7 @@ typedef uint32_t DsTriggerEffect;  // packed, so that it is passed on atomically
 #define DS_TRIGGER_OFF ((DsTriggerEffect)0)
 DsTriggerEffect ds_trigger_resist(int zone, int strength);           // pushes back from zone on
 DsTriggerEffect ds_trigger_vibrate(int zone, int strength, int hz);  // shakes from zone on
+DsTriggerEffect ds_trigger_slope(int zone, int from, int to);        // a spring: pushes back with from at zone, to at the end
 
 void ds_trigger_hold(DsTrigger t, DsTriggerEffect e);
 // Whether what is held reaches a trigger now: a DualSense that takes the reports, the setting on, and the game with the

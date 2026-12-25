@@ -36,6 +36,7 @@ void rt_log_capped(void) {}
 bool framepace_paused(void) { return false; }
 uint64_t plat_now_ns(void) { return SDL_GetTicksNS() + 10000000000ull; }
 void effects_moves_ride(void) {}
+void effects_triggers_hands_busy(void) {}
 
 enum { VARIANTS = 3, GROUNDS = 7, STEPS = 0, CLIMBING, HORSE, MODES };
 enum { T_VARIANT, T_MODE = T_VARIANT + VARIANTS, T_GROUND = T_MODE + MODES, T_NO_PAD = T_GROUND + GROUNDS, T_NO_HAPTICS, T_GONE, TEXTS };

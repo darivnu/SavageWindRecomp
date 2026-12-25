@@ -1171,6 +1171,15 @@ test-ds-effects: $(B)/test_ds_effects
 
 .PHONY: test-ds-effects
 
+# Link's bow in the hand, without the game: R2 as the string, in three strengths (tools/dualsense/bow_feel.c)
+BOW_FEEL := tools/dualsense/bow_feel.c runtime/hle/vibration.c $(addprefix runtime/dualsense/,effects_bow.c effects_triggers.c \
+            ds_triggers.c ds_effects.c ds_haptics_out.c hd_haptics.c vib_capture.c)
+$(B)/bow_feel: $(BOW_FEEL) runtime/settings.h runtime/vibration.h $(wildcard runtime/dualsense/*.h)
+	@mkdir -p $(B)
+	$(CC) -O2 -Wall $(OSFLAGS) $(DEPINC) -Iruntime -o $@ $(BOW_FEEL) $(TEST_LD) -lSDL3 -lpthread -lm
+bow-feel: $(B)/bow_feel
+.PHONY: bow-feel
+
 # How a logged session felt (tools/dualsense/effects_report.c): build/effects_report log.txt [capture.csv]
 $(B)/effects_report: tools/dualsense/effects_report.c runtime/dualsense/ds_effects.c runtime/dualsense/ds_effects.h \
                      runtime/dualsense/ds_effects_table.h $(HD_HAPTICS)

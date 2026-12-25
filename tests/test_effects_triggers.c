@@ -23,6 +23,12 @@ DsTriggerEffect ds_trigger_vibrate(int zone, int strength, int hz) {
     hz_now = hz;
     return (DsTriggerEffect)(2000 + zone * 100 + strength);
 }
+DsTriggerEffect ds_trigger_slope(int zone, int from, int to) {
+    assert(from >= 1 && to > from && to <= 8 + 1);  // (8 is the most there is: ds_triggers.c clamps)
+    return (DsTriggerEffect)(30000 + zone * 100 + from * 10 + to);
+}
+static bool in_event;
+bool framepace_in_event(void) { return in_event; }
 void ds_trigger_hold(DsTrigger t, DsTriggerEffect e) { now_on[t] = e; }
 #define L2 now_on[DS_TRIGGER_L2]
 #define R2 now_on[DS_TRIGGER_R2]
@@ -104,7 +110,7 @@ int main(void) {
     // Nobody to feel it (another controller, adaptive_triggers = 0): no work, and back again when there is.
     frame(); assert(L2 == 1605);
     in_use = false; pouch_reads = 0; R2 = 9999;
-    frame(); effects_triggers_bow(.5f); effects_triggers_bow(1); assert(L2 == 9999 && R2 == 9999 && !pouch_reads);
+    frame(); effects_triggers_bow(); assert(L2 == 9999 && R2 == 9999 && !pouch_reads);
     in_use = true; frame(); assert(L2 == 1605 && pouch_reads);
     ST8(link + 0xc40, 0); frame(); assert(L2 == DS_TRIGGER_OFF);
 
@@ -116,31 +122,42 @@ int main(void) {
     ACT(PlayerDead); frame(); assert(!R2 && L2 == 9999);
 #endif
 
-    // The bow: harder as it is drawn, by its attack; softer in the air.
+    // The bow's string: there while he could shoot, the same however far it is drawn, harder with a stronger bow.
+#define BOW() (R2 = 9999, effects_triggers_bow())
     gear[DS_ITEM_ARROW] = (DsItem){"NormalArrow", 20};
-    effects_triggers_bow(.99f); assert(R2 == 1605);  // (the bow is not known: a normal one)
+    gear[DS_ITEM_BOW] = (DsItem){"Weapon_Bow_999", 2000};
+    BOW(); assert(R2 == 30127);  // (nothing is known of this bow: a normal one)
 #ifndef _WIN32
-    gear[DS_ITEM_BOW] = (DsItem){"Weapon_Bow_001", 2000};
-    settle(&bow_attack, "Weapon_Bow_001"); effects_triggers_bow(.99f); assert(R2 == 1604);
-    gear[DS_ITEM_BOW] = (DsItem){"Weapon_Bow_009", 2000};
-    settle(&bow_attack, "Weapon_Bow_009");
-    DsTriggerEffect before = 0;
-    for (int i = 1; i < 100; i++, before = R2) { effects_triggers_bow((float)i / 100); assert(R2 >= before); }
-    assert(R2 == 1606);
-    ACT(PlayerJump); effects_triggers_bow(.99f); assert(R2 == 1604);
-    ACT(PlayerWait);
+    gear[DS_ITEM_BOW].name = "Weapon_Bow_001"; settle(&bow_attack, "Weapon_Bow_001"); BOW(); assert(R2 == 30126);
+    gear[DS_ITEM_BOW].name = "Weapon_Bow_009"; settle(&bow_attack, "Weapon_Bow_009"); BOW(); assert(R2 == 30128);
+    // It is there before he takes the bow out, whatever he does that lets him; on a wall, on the cycle and in anything
+    // else it is not, and the next action brings it back.
+#define FRAME_R2() (R2 = 9999, effects_triggers_frame(), R2)
+    ACT(PlayerMove); assert(FRAME_R2() == 30128);
+    effects_triggers_hands_busy(); assert(FRAME_R2() == 9999);
+    ACT(PlayerFall); assert(FRAME_R2() == 30128);
+    ACT(PlayerSwimMove); assert(FRAME_R2() == 9999);
+    ACT(PlayerGrabWait); assert(FRAME_R2() == 9999);
+    ACT(PlayerTalk); assert(FRAME_R2() == 9999);
+    ACT(PlayerCutNormal); assert(FRAME_R2() == 30128);
+    // Shocked or frozen, R2 is not the string's.
+    ACT(PlayerIce); BOW(); assert(R2 == 9999);
+    ACT(PlayerWait); BOW(); assert(R2 == 30128);
 #endif
-    // Fully drawn: each arrow's own hum; an uneven one when the bow is about to break. No arrows, or shot: loose.
-    gear[DS_ITEM_BOW] = (DsItem){"Weapon_Bow_009", 2000};
-    effects_triggers_bow(1); assert(R2 == 2603 && hz_now == 40);
-    gear[DS_ITEM_ARROW].name = "ElectricArrow"; effects_triggers_bow(1); assert(hz_now == 110);
-    gear[DS_ITEM_ARROW].name = "BombArrow_A"; effects_triggers_bow(1); assert(hz_now == 12);
-    gear[DS_ITEM_BOW].value = 300;
-    int first = 0, changes = 0;
-    for (int i = 0; i < 20; i++, first = hz_now) { ms += 90; effects_triggers_bow(1); changes += hz_now != first; }
-    assert(changes > 10);
-    effects_triggers_bow(0); assert(R2 == DS_TRIGGER_OFF);
-    gear[DS_ITEM_ARROW].name = NULL; effects_triggers_bow(.5f); assert(R2 == DS_TRIGGER_OFF);
+    // Shot: loose at once, and for a moment, until the next arrow is on the string.
+    effects_triggers_bow_shot(); assert(R2 == DS_TRIGGER_OFF);
+    ms += 300; BOW(); assert(R2 == 9999);
+    ms += 60; BOW(); assert(R2 != 9999);
+    // No arrows, no bow, a cutscene: nothing is asked for, and it runs out by itself.
+    gear[DS_ITEM_ARROW].value = 0; BOW(); assert(R2 == 9999);
+    gear[DS_ITEM_ARROW].value = 20; in_event = true; BOW(); assert(R2 == 9999); in_event = false;
+    DsItem bow = gear[DS_ITEM_BOW];
+    gear[DS_ITEM_BOW].name = NULL; BOW(); assert(R2 == 9999);
+    gear[DS_ITEM_BOW] = bow; BOW(); assert(R2 != 9999);
+    // The three feels, each harder than the one before (tools/dualsense/bow_feel.c).
+    DsTriggerEffect medium = R2;
+    effects_triggers_bow_feel(BOW_SOFT); BOW(); assert(R2 < medium);
+    effects_triggers_bow_feel(BOW_HARD); BOW(); assert(R2 > medium);
     puts("effects_triggers: shield, blow, parry, broken guard, shock, ice and bow checks passed");
     return 0;
 }
