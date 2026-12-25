@@ -5,8 +5,9 @@
 //   ds_probe haptic   <out-prefix>   tones on channel 3, 4, both, sweep; accel RMS per segment
 //   ds_probe triggers <out-prefix>   trigger effects via SDL_SendGamepadEffect; accel RMS per segment
 //   ds_probe all      <out-prefix>   the three in order
-//   ds_probe tone     <out-prefix> [none|rumble|rumble-restore01|rumble-restore00|rumble-held|interrupt]
-//                                    short 120 Hz tones on channel 3, 4 and both, after a rumble step
+//   ds_probe tone     <out-prefix> [none|rumble|rumble-restore01|rumble-restore00|rumble-held|interrupt|triggers]
+//                                    short 120 Hz tones on channel 3, 4 and both, after a rumble step; triggers:
+//                                    trigger effects sent every 50 ms in the middle of a long one
 //   ds_probe volume   <out-prefix> <0..1>  set the system volume of the DualSense output (macOS)
 //   ds_probe response <out-prefix> [Hz:amp,...]  40-640 Hz at four amplitudes, or the given points,
 //                                    on channel 3 and on channel 4
@@ -476,8 +477,12 @@ static int run_haptic(const char *prefix) {
 // ---------------------------------------------------------------- tone, response
 
 // Play `plan` on a fresh 4-channel stream and report every entry after the preroll.
+static void trig_off(Uint8 *d);
+static void trig_feedback(Uint8 *d, int position, int strength);
+static bool send_triggers(SDL_Gamepad *pad, const Uint8 *right, const Uint8 *left, const char *what);
+
 static int play_and_report(SDL_Gamepad *pad, const char *mode, const char *prefix, const Tone *plan, int nplan,
-                           bool interrupt) {
+                           int interrupt) {
     size_t frames = 0, f = 0;
     for (int i = 0; i < nplan; i++) frames += (size_t)(plan[i].len * RATE);
     float *buf = SDL_calloc(frames * CHANNELS, sizeof(float));
@@ -502,7 +507,18 @@ static int play_and_report(SDL_Gamepad *pad, const char *mode, const char *prefi
     SDL_FlushAudioStream(stream);
     Uint64 t0 = SDL_GetTicksNS();
     SDL_ResumeAudioStreamDevice(stream);
-    if (interrupt) { // 200 ms of rumble in the middle of the audio
+    if (interrupt == 2) { // a second of trigger changes in the middle of the audio, as a bow being drawn sends
+        Uint8 effect[11];
+        record_for(pad, 2500);
+        for (int i = 0; i < 20; i++) {
+            trig_feedback(effect, 6, 1 + i % 6);
+            send_triggers(pad, effect, effect, "L2+R2 resistance");
+            record_for(pad, 50);
+        }
+        trig_off(effect);
+        send_triggers(pad, effect, effect, "off");
+    }
+    if (interrupt == 1) { // 200 ms of rumble in the middle of the audio
         record_for(pad, 2500);
         out("rumble 0x8000 on at %.3f s", (SDL_GetTicksNS() - t0) / 1e9);
         SDL_RumbleGamepad(pad, 0x8000, 0x8000, 1000);
@@ -510,7 +526,7 @@ static int play_and_report(SDL_Gamepad *pad, const char *mode, const char *prefi
         SDL_RumbleGamepad(pad, 0, 0, 0);
         out(", 0,0 at %.3f s\n", (SDL_GetTicksNS() - t0) / 1e9);
     }
-    record_for(pad, (Uint64)(t * 1000) + 300 - (interrupt ? 2700 : 0));
+    record_for(pad, (Uint64)(t * 1000) + 300 - (interrupt == 2 ? 3500 : interrupt ? 2700 : 0));
     SDL_DestroyAudioStream(stream);
     SDL_free(buf);
     report_segments(mode, seg, nplan - 1, t0);
@@ -529,7 +545,7 @@ static void send_audio_mode(SDL_Gamepad *pad, Uint8 bits1) {
 
 static int run_tone(const char *prefix, const char *before) {
     static const char *const steps[] = {"none", "rumble", "rumble-restore01", "rumble-restore00", "rumble-held",
-                                        "interrupt"};
+                                        "interrupt", "triggers"};
     int step = -1;
     for (int i = 0; i < (int)SDL_arraysize(steps); i++) if (!strcmp(before, steps[i])) step = i;
     if (step < 0) {
@@ -576,8 +592,8 @@ static int run_tone(const char *prefix, const char *before) {
         {"ch3+ch4 120Hz after", 1.5, (1 << 2) | (1 << 3), 120, 120, 0},
         {"silence 2", 1.0, 0, 0, 0, 0},
     };
-    int rc = step == 5 ? play_and_report(pad, "tone", prefix, longtone, (int)SDL_arraysize(longtone), true)
-                       : play_and_report(pad, "tone", prefix, plan, (int)SDL_arraysize(plan), false);
+    int rc = step >= 5 ? play_and_report(pad, "tone", prefix, longtone, (int)SDL_arraysize(longtone), step - 4)
+                       : play_and_report(pad, "tone", prefix, plan, (int)SDL_arraysize(plan), 0);
     if (step == 4) {
         SDL_RumbleGamepad(pad, 0, 0, 0);
         SDL_Delay(300);
@@ -620,7 +636,7 @@ static int run_response(const char *prefix, const char *points) {
             plan[n++] = (Tone){"silence", 0.8, 0, 0, 0, 0};
         }
     }
-    int rc = play_and_report(pad, "response", prefix, plan, n, false);
+    int rc = play_and_report(pad, "response", prefix, plan, n, 0);
     SDL_CloseGamepad(pad);
     return rc;
 }

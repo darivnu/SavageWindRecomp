@@ -11,6 +11,7 @@
 #include "../settings.h"
 #include "../dualsense/ds_effects.h"
 #include "../dualsense/ds_haptics_out.h"
+#include "../dualsense/ds_triggers.h"
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static VibrationValue values[2] = {{0, 160, 0, 320}, {0, 160, 0, 320}};
@@ -134,6 +135,7 @@ void vibration_pad_closed(SDL_Gamepad *gone) {
     while (inflight_pad == gone) pthread_cond_wait(&rumble_done_cond, &rumble_lock);
     pthread_mutex_unlock(&rumble_lock);
     ds_haptics_out_pad_closed(gone);
+    ds_triggers_pad_closed(gone);
 }
 
 void vibration_flush(void) {
@@ -165,6 +167,7 @@ void vibration_update(SDL_Gamepad *pad, bool focused) {
     }
     pthread_mutex_lock(&lock);
     float scale = (float)g_settings.rumble_strength / 100.0f;
+    bool triggers = focused && permitted;  // (not the rumble switch: adaptive_triggers is theirs)
     bool on = focused && permitted && g_settings.rumble;
     uint16_t low = on && !haptics ? (uint16_t)lroundf(fmaxf(values[0].low_amplitude, values[1].low_amplitude) * scale * 65535) : 0;
     uint16_t high = on && !haptics ? (uint16_t)lroundf(fmaxf(values[0].high_amplitude, values[1].high_amplitude) * scale * 65535) : 0;
@@ -176,6 +179,7 @@ void vibration_update(SDL_Gamepad *pad, bool focused) {
         for (int i = 0; i < 2; i++) ds_haptics_out_feed(i, haptics_live ? &values[i] : &rest);
     }
     pthread_mutex_unlock(&lock);
+    ds_triggers_update(pad, triggers, low || high || last_low || last_high);
     uint64_t now = SDL_GetTicks();
     // A short lease stops the motors if the event loop stalls; refresh unchanged effects while it is alive.
     if (!changed && low == last_low && high == last_high && (!(low || high) || now - last_ms < 50)) return;

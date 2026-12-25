@@ -246,12 +246,16 @@ static void note_state(DsHapticsState s, SDL_Gamepad *pad) {
     else LOG("[haptics] mode: classic rumble (%s)\n", ds_haptics_state_text(s));
 }
 
+bool ds_haptics_is_dualsense(SDL_Gamepad *pad) {
+    uint16_t vendor = SDL_GetGamepadVendor(pad), product = SDL_GetGamepadProduct(pad);
+    return SDL_GetGamepadType(pad) == SDL_GAMEPAD_TYPE_PS5 ||
+           (vendor == SONY_VENDOR && (product == DUALSENSE_PRODUCT || product == DUALSENSE_EDGE_PRODUCT));
+}
+
 static DsHapticsPad describe(SDL_Gamepad *pad) {
     DsHapticsPad d = {pad != NULL, false, false};
     if (!pad) return d;
-    uint16_t vendor = SDL_GetGamepadVendor(pad), product = SDL_GetGamepadProduct(pad);
-    d.dualsense = SDL_GetGamepadType(pad) == SDL_GAMEPAD_TYPE_PS5 ||
-                  (vendor == SONY_VENDOR && (product == DUALSENSE_PRODUCT || product == DUALSENSE_EDGE_PRODUCT));
+    d.dualsense = ds_haptics_is_dualsense(pad);
     d.wireless = SDL_GetGamepadConnectionState(pad) == SDL_JOYSTICK_CONNECTION_WIRELESS;
     return d;
 }
@@ -259,6 +263,7 @@ static DsHapticsPad describe(SDL_Gamepad *pad) {
 bool ds_haptics_out_update(SDL_Gamepad *pad) {
     atomic_store(&map_left, g_settings.haptics_map[0]);
     atomic_store(&map_right, g_settings.haptics_map[1]);
+    if (atomic_load(&ready)) hd_haptics_set_low_freq_scale(&haptics, g_settings.haptics_low_freq_scale);
     uint64_t now = SDL_GetTicks();
     if (pad != cur_pad) {
         close_stream("controller changed");
