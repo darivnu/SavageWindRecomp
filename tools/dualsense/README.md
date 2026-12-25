@@ -1,3 +1,40 @@
+# DualSense tools
+
+| File | What it is |
+|---|---|
+| `ds_probe.c`, `run.cmd`, `run.vbs` | standalone probe of the controller: haptics through USB audio, triggers (below) |
+| `hd_haptics_wav.c` | renders a vibration CSV to a 4-channel .wav; example inputs in `sequences/` |
+| `vib_capture_run.sh`, `scenarios/` | plays a scripted scenario in the game, hidden and on a copy of a save, and captures its vibration |
+| `vib_capture_report.py` | plots and tables of those captures |
+| `effects_report.c` | how a whole session came out, from its log: how long the controller vibrates, what each effect takes up, what reaches the limiter and what plays together (`make effects-report`) |
+
+How the haptics work, which effects there are and how to add one: `docs/dualsense/` (in Spanish). The effects are data:
+`runtime/dualsense/ds_effects_table.h`, one line each.
+
+## Debugging in the game
+
+Environment variables, alone or together. They write to the game's log:
+
+| Variable | Logs |
+|---|---|
+| `SAVAGEWIND_HAPTICS_EVENTS=1` | every effect asked for, also the ones that do not play and why (`off`, `paused`); weapon wear, blows and their side, trigger changes |
+| `SAVAGEWIND_LINK_ACTIONS=1` | each of Link's actions as it starts |
+| `SAVAGEWIND_LOG_CONTACTS=1` | every contact event (steps, hits, landings, Stasis, trees), from any actor |
+| `SAVAGEWIND_VIBRATION=1` | the vibration the game itself asks for |
+| `SAVAGEWIND_VIB_CAPTURE=<file.csv>` | the same, to a file that `hd_haptics_wav` reads |
+| `SAVAGEWIND_HAPTICS_TEST=1` | nothing: a pulse on each side when the controller opens, past every gain |
+
+When something is not felt:
+
+1. Not in the log: the event does not arrive. Look at the actions and the contacts.
+2. In the log with `: off` or `: paused`: the effects are off, the game has no focus or is paused, or the mode is Classic.
+3. In the log and still not felt: try `SAVAGEWIND_HAPTICS_TEST=1`. If its pulse is not felt either, the output is the problem. On Windows, check that the volume of the DualSense is at 100 %.
+4. A whole family missing: its hook may not be there. Look for `left out` in the log of `make gen` and run `tools/test_game_sites.py`. Some hooks also say `[gamelib] ... not recognized` as the game starts, but not all.
+
+For a hidden test run add `SAVAGEWIND_HIDDEN=1`, `SAVAGEWIND_NO_AUDIO=1` and `SDL_VIDEO_ALLOW_SCREENSAVER=1`, and point `SAVAGEWIND_SAVE_DIR` and `SAVAGEWIND_SETTINGS` at copies. `SAVAGEWIND_CONTROL=<port>` lets `tools/swctl.py` drive it (`docs/CONTROL.md`).
+
+If you copy `build/` from another worktree, touch the sources that differ first: copied objects can be newer than them, and `make` then leaves them out.
+
 # ds_probe: DualSense probe, hands off
 
 Standalone program (C + SDL3) that checks the two foundations of DualSense support:
