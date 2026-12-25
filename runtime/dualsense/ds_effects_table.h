@@ -22,6 +22,7 @@ X(SHOCKED,       HIT,  120, 120, 0.60f, 0.70f,  1, 350, 150, 500)
 X(FROZEN,        HIT,  120,  60, 0.40f, 0.60f,  5, 120, 200, 500)
 X(ICE_BREAK,     HIT,  120,  70, 0.70f, 0.75f,  1,  30,  90, 300)
 X(GUARD_BREAK,   HIT,   80,  50, 0.30f, 0.85f,  1,  50, 150, 300)
+X(SHIELD_BREAK,  HIT,  120,  50, 0.55f, 1.00f,  1,  40, 160, 300)
 X(FALL_DAMAGE,   HIT,   70,  42, 0.15f, 1.00f,  1,  50, 180, 300)
 
 // Movement: steps, horse, paraglider, climbing, swimming

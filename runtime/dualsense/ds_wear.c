@@ -21,7 +21,8 @@ void ds_gear_worn(DsGear gear, int32_t oldv, int32_t newv) {
     if (newv > 0 || oldv <= 0) return;  // (worn, not broken)
     switch (gear) {
     case DS_GEAR_SWORD: case DS_GEAR_LSWORD: case DS_GEAR_SPEAR: ds_effect_play(DS_EFFECT_WEAPON_BREAK, 1, 0); break;
-    case DS_GEAR_BOW: case DS_GEAR_SHIELD: case DS_GEAR_OTHER: break;
+    case DS_GEAR_SHIELD: ds_effect_play(DS_EFFECT_SHIELD_BREAK, 1, -.7f); break;  // (on the left arm)
+    case DS_GEAR_BOW: case DS_GEAR_OTHER: break;
     }
 }
 
