@@ -75,13 +75,11 @@ lados y el escudo a la izquierda, su brazo. La descarga, el hielo y la caída no
 
 Los dos suenan más en el lado derecho, la mano de la cuerda.
 
-## Caída libre y teletransporte
+## Caída libre
 
 `runtime/dualsense/effects_fall.c`, con un enganche de solo lectura: mientras cae a más de 12 m/s suena `FALL_WIND`, un
 viento que sube de fuerza y de tono con la velocidad. Al abrir la paravela acaba la acción de caer y suena solo el suyo.
 `haptics_steps` baja también `FALL_WIND`.
-
-Al teletransportarse suena `WARP` una vez (`effects_moves.c`): un zumbido largo que sube.
 
 ## Carga del giratorio y Magnesis
 

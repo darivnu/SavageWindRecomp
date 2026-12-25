@@ -99,9 +99,8 @@ X(GALE_JUMP,     HIT,  120,  55, 0.45f, 0.90f,  3,  90, 380, 300)  // ... and th
 X(FURY,          HIT,  120,  50, 0.55f, 1.00f,  1, 220, 380, 500)
 X(GRACE,         HIT,   50,  80, 0.00f, 0.50f, 700, 200, 700, 1000)  // warm: it grows and goes, with no edge
 
-// Free fall (effects_fall.c) and teleporting (effects_moves.c)
+// Free fall (effects_fall.c)
 X(FALL_WIND,     STEP,  60,  60, 0.85f, 0.34f, 120,  1, 120,   0)  // held; the speed gives its strength and pitch
-X(WARP,          HIT,   50, 130, 0.35f, 0.40f, 600, 900, 450, 3000)  // a long rise while he comes apart
 
 #ifdef DS_EFFECTS_TEST  // (tests/test_ds_effects.c)
 X(TEST_STEP,     STEP, 100, 100, 0, 0.50f,  2,  40,  40,  0)
