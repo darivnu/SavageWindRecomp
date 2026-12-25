@@ -66,11 +66,9 @@ const char *ds_haptics_state_text(DsHapticsState s) {
     return "?";
 }
 
-DsHapticsState ds_haptics_out_state(void) { return (DsHapticsState)atomic_load(&state); }
-
 const char *ds_haptics_out_status(void) {
     static _Thread_local char buf[192];
-    DsHapticsState s = ds_haptics_out_state();
+    DsHapticsState s = (DsHapticsState)atomic_load(&state);
     if (s == DS_HAPTICS_ON) snprintf(buf, sizeof buf, "DualSense haptics (%s)", device_name);
     else snprintf(buf, sizeof buf, "classic rumble (%s)", ds_haptics_state_text(s));
     return buf;
