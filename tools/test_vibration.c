@@ -469,7 +469,7 @@ int main(void) {
     // the motors; and the strength scales them.
     vibration_clear();
     now += 200;
-#define EFFECT_PEAK() (ds_effect_play(DS_EFFECT_SWORD_HIT, 1, -1), pull(4800, pk), pull_peak())
+#define EFFECT_PEAK() (ds_effect_play(DS_EFFECT_HIT_SWORD, 1, -1), pull(4800, pk), pull_peak())
     update_sync(ds_pad, true); float effect = EFFECT_PEAK(); assert(effect > .5f);
     pull(24000, pk);
     g_settings.haptics_strength = 50; update_sync(ds_pad, true);
@@ -481,7 +481,7 @@ int main(void) {
     g_settings.rumble = false; update_sync(ds_pad, true); assert(EFFECT_PEAK() == 0);
     g_settings.rumble = true;
     g_settings.vibration_mode = VIBRATION_MODE_CLASSIC; update_sync(ds_pad, true);
-    ds_effect_play(DS_EFFECT_SWORD_HIT, 1, 0); update_sync(ds_pad, true);
+    ds_effect_play(DS_EFFECT_HIT_SWORD, 1, 0); update_sync(ds_pad, true);
     assert(motor_low == 0 && motor_high == 0 && streams_open == 0);
     g_settings.vibration_mode = VIBRATION_MODE_HAPTICS; now += 3000; update_sync(ds_pad, true);
     pull(4800, pk); assert(pull_peak() == 0);  // (what was asked meanwhile does not come out late)

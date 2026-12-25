@@ -24,6 +24,9 @@ static float force, at_side;
 void ds_effect_play(DsEffect e, float intensity, float side) { played = e; force = intensity; at_side = side; }
 uint64_t plat_now_ns(void) { return 1500000000ull; }
 
+static LinkAction told = LINK_ACTION_COUNT;
+void ds_weapon_action(LinkAction a) { told = a; }
+
 int main(void) {
 #ifdef _WIN32
     _putenv_s("SAVAGEWIND_LINK_ACTIONS", "1");
@@ -39,6 +42,7 @@ int main(void) {
     // (the action's address is not read: 0 here would crash)
     rt_link_action(k_actions[LINK_ACTION_PlayerLargeDamage].crc, 0);
     assert(logs == 1 && !strcmp(last, "[link_action] 1.500 PlayerLargeDamage\n"));
+    assert(told == LINK_ACTION_PlayerLargeDamage);
     rt_link_action(0x12345678, 0);
     assert(logs == 1);
     assert(played == DS_EFFECT_DAMAGE_HEAVY && force == 1 && at_side == 0);

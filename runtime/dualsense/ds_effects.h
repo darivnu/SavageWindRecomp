@@ -1,7 +1,7 @@
 // Haptic effects of our own, on top of the game's vibration: a game event plays one on the DualSense's actuators
 // (docs/dualsense/efectos.md). Only while the DualSense haptics are playing; never on the motors (Classic).
 //
-//     ds_effect_play(DS_EFFECT_SWORD_HIT, 1.0f, 0.3f);   // a one-shot: a hit, a step
+//     ds_effect_play(DS_EFFECT_HIT_SWORD, 1.0f, 0.3f);   // a one-shot: a hit, a step
 //     ds_effect_hold(DS_EFFECT_BOW_DRAW, .5f, 1, 1 + t);  // a lasting one: call it every game frame while it lasts
 //
 // Both may be called from any thread, guest threads included: they never block, allocate or do I/O (the optional log
